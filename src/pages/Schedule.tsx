@@ -1,18 +1,21 @@
-import { motion } from "framer-motion";
-import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp, HandHelping, UserPlus, Check, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useViewRole } from "@/components/AppLayout";
+import { useToast } from "@/hooks/use-toast";
 
-const shifts = ["Morning", "Mid", "Evening"];
-const days = Array.from({ length: 31 }, (_, i) => i + 1);
+const shiftTypes = ["Morning", "Mid", "Evening"];
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Assignment = { name: string; role: string };
 
-const mockSchedule: Record<string, Assignment[]> = {};
 const staffPool = [
   { name: "Dr. Chen", role: "MD" },
   { name: "Dr. Adams", role: "MD" },
@@ -24,18 +27,26 @@ const staffPool = [
   { name: "T. Harris", role: "Front Desk" },
 ];
 
-// Generate mock data — leave some cells empty to represent open shifts
-days.forEach((day) => {
-  shifts.forEach((shift) => {
-    const key = `${day}-${shift}`;
-    const required = shift === "Mid" ? 2 : 3;
-    const start = (day + shifts.indexOf(shift)) % staffPool.length;
-    // Simulate gaps: some cells are understaffed
-    const isGap = (day === 3 && shift === "Evening") || (day === 5 && shift === "Morning") || (day === 7 && shift === "Mid") || (day === 2 && shift === "Evening") || (day === 6 && shift === "Evening");
-    const count = isGap ? Math.max(0, required - (day % 2 === 0 ? 2 : 1)) : required;
-    mockSchedule[key] = Array.from({ length: count }, (_, i) => staffPool[(start + i) % staffPool.length]);
+function buildInitialSchedule() {
+  const schedule: Record<string, Assignment[]> = {};
+  const days = Array.from({ length: 7 }, (_, i) => i + 1);
+  days.forEach((day) => {
+    shiftTypes.forEach((shift) => {
+      const key = `${day}-${shift}`;
+      const required = shift === "Mid" ? 2 : 3;
+      const start = (day + shiftTypes.indexOf(shift)) % staffPool.length;
+      const isGap =
+        (day === 3 && shift === "Evening") ||
+        (day === 5 && shift === "Morning") ||
+        (day === 7 && shift === "Mid") ||
+        (day === 2 && shift === "Evening") ||
+        (day === 6 && shift === "Evening");
+      const count = isGap ? Math.max(0, required - (day % 2 === 0 ? 2 : 1)) : required;
+      schedule[key] = Array.from({ length: count }, (_, i) => staffPool[(start + i) % staffPool.length]);
+    });
   });
-});
+  return schedule;
+}
 
 const roleColor: Record<string, string> = {
   MD: "text-role-md bg-role-md/10",
@@ -44,31 +55,19 @@ const roleColor: Record<string, string> = {
   "Front Desk": "text-role-frontdesk bg-role-frontdesk/10",
 };
 
-// Active premiums — mirrors the defaults from Settings
-const shiftPremiums: Record<string, number> = {
-  Evening: 15,
-  Weekend: 25,
-  Holiday: 50,
-};
-
-const globalPremium = 0; // 0 means off
+const shiftPremiums: Record<string, number> = { Evening: 15, Weekend: 25, Holiday: 50 };
+const globalPremium = 0;
 
 function getShiftPremium(shift: string, dayOfMonth: number): number {
   let premium = shiftPremiums[shift] || 0;
-  // Days 1-7 map to Sun(0)..Sat(6); day 6,7 = Fri/Sat = weekend
-  const dayOfWeek = (dayOfMonth) % 7; // simplified
+  const dayOfWeek = dayOfMonth % 7;
   if (dayOfWeek === 0 || dayOfWeek === 6) {
     premium = Math.max(premium, shiftPremiums["Weekend"] || 0);
   }
-  premium += globalPremium;
-  return premium;
+  return premium + globalPremium;
 }
 
-function isOpenShift(key: string, shift: string): boolean {
-  const assignments = mockSchedule[key] || [];
-  const required = shift === "Mid" ? 2 : 3;
-  return assignments.length < required;
-}
+const PROVIDER_SELF = { name: "Dr. Sarah Chen", role: "MD" };
 
 const PremiumBadge = ({ premium }: { premium: number }) => (
   <TooltipProvider delayDuration={200}>
@@ -88,32 +87,87 @@ const PremiumBadge = ({ premium }: { premium: number }) => (
 );
 
 const Schedule = () => {
-  // Count open shifts with premiums for the summary
-  const openWithPremium: { day: number; shift: string; premium: number; needed: number }[] = [];
-  days.slice(0, 7).forEach((day) => {
-    shifts.forEach((shift) => {
+  const { role } = useViewRole();
+  const { toast } = useToast();
+  const isAdmin = role === "admin";
+
+  const [schedule, setSchedule] = useState<Record<string, Assignment[]>>(buildInitialSchedule);
+  const [selectedCell, setSelectedCell] = useState<{ day: number; shift: string } | null>(null);
+  const [assignStaff, setAssignStaff] = useState("");
+
+  const getRequired = (shift: string) => (shift === "Mid" ? 2 : 3);
+
+  const handleCellClick = (day: number, shift: string) => {
+    const key = `${day}-${shift}`;
+    const assignments = schedule[key] || [];
+    if (assignments.length < getRequired(shift)) {
+      setSelectedCell({ day, shift });
+      setAssignStaff("");
+    }
+  };
+
+  const handleProviderClaim = () => {
+    if (!selectedCell) return;
+    const key = `${selectedCell.day}-${selectedCell.shift}`;
+    setSchedule((prev) => ({
+      ...prev,
+      [key]: [...(prev[key] || []), PROVIDER_SELF],
+    }));
+    toast({
+      title: "Shift Claimed!",
+      description: `You've picked up the ${selectedCell.shift} shift on Mar ${selectedCell.day}.`,
+    });
+    setSelectedCell(null);
+  };
+
+  const handleAdminAssign = () => {
+    if (!selectedCell || !assignStaff) return;
+    const person = staffPool.find((s) => s.name === assignStaff);
+    if (!person) return;
+    const key = `${selectedCell.day}-${selectedCell.shift}`;
+    setSchedule((prev) => ({
+      ...prev,
+      [key]: [...(prev[key] || []), person],
+    }));
+    toast({
+      title: "Staff Assigned",
+      description: `${person.name} assigned to ${selectedCell.shift} on Mar ${selectedCell.day}.`,
+    });
+    setSelectedCell(null);
+  };
+
+  // Compute open shifts with premiums for banner
+  const openWithPremium: { day: number; shift: string; premium: number }[] = [];
+  Array.from({ length: 7 }, (_, i) => i + 1).forEach((day) => {
+    shiftTypes.forEach((shift) => {
       const key = `${day}-${shift}`;
-      if (isOpenShift(key, shift)) {
+      const assignments = schedule[key] || [];
+      if (assignments.length < getRequired(shift)) {
         const premium = getShiftPremium(shift, day);
-        const required = shift === "Mid" ? 2 : 3;
-        const assigned = (mockSchedule[key] || []).length;
-        if (premium > 0) {
-          openWithPremium.push({ day, shift, premium, needed: required - assigned });
-        }
+        if (premium > 0) openWithPremium.push({ day, shift, premium });
       }
     });
   });
 
+  // For admin assign dialog: filter out already-assigned staff
+  const getAvailableStaff = () => {
+    if (!selectedCell) return staffPool;
+    const key = `${selectedCell.day}-${selectedCell.shift}`;
+    const assigned = schedule[key] || [];
+    const assignedNames = new Set(assigned.map((a) => a.name));
+    return staffPool.filter((s) => !assignedNames.has(s.name));
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
-    >
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Schedule</h1>
-          <p className="text-muted-foreground mt-1">March 2026 — Draft</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+            {isAdmin ? "Schedule" : "My Schedule"}
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            March 2026 — {isAdmin ? "Draft" : "Click open shifts to pick them up"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 border border-border rounded-lg">
@@ -125,20 +179,24 @@ const Schedule = () => {
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
-          <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2">
-            <Sparkles className="w-4 h-4" />
-            Regenerate
-          </Button>
-          <Button>Publish</Button>
+          {isAdmin && (
+            <>
+              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2">
+                <Sparkles className="w-4 h-4" />
+                Regenerate
+              </Button>
+              <Button>Publish</Button>
+            </>
+          )}
         </div>
       </div>
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        {Object.entries(roleColor).map(([role, cls]) => (
-          <div key={role} className="flex items-center gap-1.5">
+        {Object.entries(roleColor).map(([r, cls]) => (
+          <div key={r} className="flex items-center gap-1.5">
             <div className={`w-3 h-3 rounded ${cls}`} />
-            <span className="text-muted-foreground">{role}</span>
+            <span className="text-muted-foreground">{r}</span>
           </div>
         ))}
         <div className="h-4 w-px bg-border mx-1" />
@@ -168,7 +226,7 @@ const Schedule = () => {
                     {openWithPremium.length} open shift{openWithPremium.length !== 1 ? "s" : ""} with active premiums
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Premiums range from +{Math.min(...openWithPremium.map((s) => s.premium))}% to +{Math.max(...openWithPremium.map((s) => s.premium))}% above base rate
+                    {isAdmin ? "Assign staff or wait for providers to claim" : "Tap an open shift to pick it up at a premium rate"}
                   </p>
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
@@ -189,11 +247,10 @@ const Schedule = () => {
         </motion.div>
       )}
 
-      {/* Schedule Grid - Scrollable */}
+      {/* Schedule Grid */}
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           <div className="min-w-[1200px]">
-            {/* Header row */}
             <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border">
               <div className="p-3 text-xs font-medium text-muted-foreground">Shift</div>
               {dayNames.map((d) => (
@@ -201,8 +258,7 @@ const Schedule = () => {
               ))}
             </div>
 
-            {/* Week rows - show first week as sample */}
-            {shifts.map((shift) => (
+            {shiftTypes.map((shift) => (
               <div key={shift} className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border/50 last:border-0">
                 <div className="p-3 flex items-center">
                   <span className="text-xs font-semibold">{shift}</span>
@@ -210,8 +266,8 @@ const Schedule = () => {
                 {Array.from({ length: 7 }, (_, i) => {
                   const day = i + 1;
                   const key = `${day}-${shift}`;
-                  const assignments = mockSchedule[key] || [];
-                  const required = shift === "Mid" ? 2 : 3;
+                  const assignments = schedule[key] || [];
+                  const required = getRequired(shift);
                   const open = assignments.length < required;
                   const premium = open ? getShiftPremium(shift, day) : 0;
                   const needed = required - assignments.length;
@@ -219,13 +275,14 @@ const Schedule = () => {
                   return (
                     <div
                       key={i}
+                      onClick={() => open && handleCellClick(day, shift)}
                       className={cn(
-                        "p-2 border-l border-border/30 min-h-[5rem] transition-colors cursor-pointer relative",
-                        open && premium > 0
-                          ? "bg-amber-500/5 hover:bg-amber-500/10 border-l-amber-500/30"
-                          : open
-                            ? "bg-destructive/5 hover:bg-destructive/10"
-                            : "hover:bg-muted/30"
+                        "p-2 border-l border-border/30 min-h-[5rem] transition-colors relative group",
+                        open
+                          ? premium > 0
+                            ? "bg-amber-500/5 hover:bg-amber-500/10 border-l-amber-500/30 cursor-pointer"
+                            : "bg-destructive/5 hover:bg-destructive/10 cursor-pointer"
+                          : "hover:bg-muted/30"
                       )}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -239,13 +296,24 @@ const Schedule = () => {
                           </div>
                         ))}
                         {open && (
-                          <div className={cn(
-                            "text-[10px] font-medium px-1.5 py-1 rounded border border-dashed text-center",
-                            premium > 0
-                              ? "border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10"
-                              : "border-destructive/40 text-destructive/70"
-                          )}>
-                            {needed} open{premium > 0 && ` · +${premium}%`}
+                          <div
+                            className={cn(
+                              "text-[10px] font-medium px-1.5 py-1 rounded border border-dashed text-center transition-all",
+                              premium > 0
+                                ? "border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 group-hover:bg-amber-500/20"
+                                : "border-destructive/40 text-destructive/70 group-hover:bg-destructive/10"
+                            )}
+                          >
+                            <span className="group-hover:hidden">
+                              {needed} open{premium > 0 && ` · +${premium}%`}
+                            </span>
+                            <span className="hidden group-hover:inline-flex items-center gap-1">
+                              {isAdmin ? (
+                                <><UserPlus className="w-3 h-3 inline" /> Assign</>
+                              ) : (
+                                <><HandHelping className="w-3 h-3 inline" /> Pick Up</>
+                              )}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -271,6 +339,110 @@ const Schedule = () => {
           </ul>
         </CardContent>
       </Card>
+
+      {/* Claim / Assign Dialog */}
+      <Dialog open={!!selectedCell} onOpenChange={(open) => !open && setSelectedCell(null)}>
+        <DialogContent className="sm:max-w-md">
+          {selectedCell && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  {isAdmin ? (
+                    <><UserPlus className="w-5 h-5 text-primary" /> Assign Staff</>
+                  ) : (
+                    <><HandHelping className="w-5 h-5 text-primary" /> Pick Up Shift</>
+                  )}
+                </DialogTitle>
+                <DialogDescription>
+                  {selectedCell.shift} shift — March {selectedCell.day}, 2026
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 pt-2">
+                {/* Shift details */}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                  <div>
+                    <p className="text-sm font-semibold">{selectedCell.shift} Shift</p>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedCell.shift === "Morning" ? "8:00 AM – 4:00 PM" : selectedCell.shift === "Mid" ? "12:00 PM – 12:00 AM" : "4:00 PM – 12:00 AM"}
+                    </p>
+                  </div>
+                  {(() => {
+                    const premium = getShiftPremium(selectedCell.shift, selectedCell.day);
+                    return premium > 0 ? (
+                      <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-0 gap-1">
+                        <DollarSign className="w-3 h-3" />
+                        +{premium}% Premium
+                      </Badge>
+                    ) : null;
+                  })()}
+                </div>
+
+                {/* Currently assigned */}
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground mb-2">Currently Assigned</p>
+                  <div className="space-y-1.5">
+                    {(schedule[`${selectedCell.day}-${selectedCell.shift}`] || []).map((a, i) => (
+                      <div key={i} className={`text-sm font-medium px-2 py-1 rounded ${roleColor[a.role]}`}>
+                        {a.name} · {a.role}
+                      </div>
+                    ))}
+                    {(schedule[`${selectedCell.day}-${selectedCell.shift}`] || []).length === 0 && (
+                      <p className="text-xs text-muted-foreground italic">No one assigned yet</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Action */}
+                {isAdmin ? (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1.5">Select Staff Member</p>
+                      <Select value={assignStaff} onValueChange={setAssignStaff}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose staff to assign..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getAvailableStaff().map((s) => (
+                            <SelectItem key={s.name} value={s.name}>
+                              <span className="flex items-center gap-2">
+                                {s.name}
+                                <Badge variant="outline" className="text-[10px] ml-1">{s.role}</Badge>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setSelectedCell(null)}>Cancel</Button>
+                      <Button onClick={handleAdminAssign} disabled={!assignStaff} className="gap-1.5">
+                        <Check className="w-4 h-4" />
+                        Assign
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-lg border border-primary/30 bg-primary/5">
+                      <p className="text-sm">
+                        You'll be added as <span className="font-semibold">{PROVIDER_SELF.name}</span> ({PROVIDER_SELF.role}) to this shift.
+                      </p>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setSelectedCell(null)}>Cancel</Button>
+                      <Button onClick={handleProviderClaim} className="gap-1.5">
+                        <HandHelping className="w-4 h-4" />
+                        Claim Shift
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };
