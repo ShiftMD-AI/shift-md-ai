@@ -39,8 +39,24 @@
     /* Role colors */
     --role-md: 224 40% 20%;
     --role-pa: 174 84% 30%;
+    --role-np: 262 52% 42%;
     --role-ma: 215 14% 45%;
     --role-frontdesk: 30 20% 55%;
+
+    /* Shift type colors */
+    --shift-morning: 38 92% 50%;
+    --shift-mid: 199 89% 48%;
+    --shift-evening: 234 62% 55%;
+    --shift-oncall: 346 77% 50%;
+
+    /* Leave colors */
+    --leave-pto: 174 84% 30%;
+    --leave-sick: 0 72% 51%;
+    --leave-cme: 262 52% 42%;
+
+    /* Pay period alternating */
+    --payperiod-a: 210 20% 98%;
+    --payperiod-b: 210 15% 94%;
 
     /* Status colors */
     --status-covered: 152 60% 42%;

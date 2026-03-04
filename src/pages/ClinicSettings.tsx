@@ -265,13 +265,50 @@ const ClinicSettings = () => {
       </div>
 
       <Tabs defaultValue="shift-rules" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
+          <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
           <TabsTrigger value="shift-defs">Shift Definitions</TabsTrigger>
           <TabsTrigger value="coverage">Coverage</TabsTrigger>
         </TabsList>
+
+        {/* Pay Period Configuration */}
+        <TabsContent value="pay-periods" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock className="w-4 h-4 text-secondary" />
+                Pay Period Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm">Pay Period Cadence</Label>
+                <Select defaultValue="biweekly">
+                  <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="biweekly">Bi-weekly (every 2 weeks)</SelectItem>
+                    <SelectItem value="9-day">Every 9 working days</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <ToggleField
+                label="Show Pay Period Shading"
+                description="Alternating subtle background on schedule calendar"
+                checked={true}
+                onChange={() => {}}
+              />
+              <div className="flex justify-end">
+                <Button onClick={() => toast({ title: "Pay Periods Saved" })} className="gap-2">
+                  <Save className="w-4 h-4" />Save
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* Shift Rules — the new main content */}
         <TabsContent value="shift-rules" className="space-y-5">

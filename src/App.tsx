@@ -7,6 +7,7 @@ import AppLayout from "@/components/AppLayout";
 import Dashboard from "@/pages/Dashboard";
 import StaffRoster from "@/pages/StaffRoster";
 import Schedule from "@/pages/Schedule";
+import MasterSchedule from "@/pages/MasterSchedule";
 import Availability from "@/pages/Availability";
 import ShiftSwaps from "@/pages/ShiftSwaps";
 import ClinicSettings from "@/pages/ClinicSettings";
@@ -16,6 +17,10 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+const wrap = (Page: React.ComponentType) => (
+  <AppLayout><Page /></AppLayout>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -23,70 +28,15 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route
-            path="/"
-            element={
-              <AppLayout>
-                <Dashboard />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/staff"
-            element={
-              <AppLayout>
-                <StaffRoster />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/schedule"
-            element={
-              <AppLayout>
-                <Schedule />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/availability"
-            element={
-              <AppLayout>
-                <Availability />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/staff/:id"
-            element={
-              <AppLayout>
-                <StaffProfile />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <AppLayout>
-                <AdminPanel />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/swaps"
-            element={
-              <AppLayout>
-                <ShiftSwaps />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <AppLayout>
-                <ClinicSettings />
-              </AppLayout>
-            }
-          />
+          <Route path="/" element={wrap(Dashboard)} />
+          <Route path="/staff" element={wrap(StaffRoster)} />
+          <Route path="/schedule" element={wrap(Schedule)} />
+          <Route path="/team" element={wrap(MasterSchedule)} />
+          <Route path="/availability" element={wrap(Availability)} />
+          <Route path="/staff/:id" element={wrap(StaffProfile)} />
+          <Route path="/admin" element={wrap(AdminPanel)} />
+          <Route path="/swaps" element={wrap(ShiftSwaps)} />
+          <Route path="/settings" element={wrap(ClinicSettings)} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
