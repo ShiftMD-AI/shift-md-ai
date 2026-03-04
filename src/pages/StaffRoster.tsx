@@ -1,5 +1,6 @@
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, Filter, ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ const item = {
 };
 
 const StaffRoster = () => {
+  const navigate = useNavigate();
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <motion.div variants={item} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -73,7 +75,7 @@ const StaffRoster = () => {
                 </thead>
                 <tbody>
                   {staffMembers.map((member) => (
-                    <tr key={member.id} className="border-b border-border/50 last:border-0 hover:bg-muted/50 transition-colors cursor-pointer">
+                    <tr key={member.id} onClick={() => navigate(`/staff/${member.id}`)} className="border-b border-border/50 last:border-0 hover:bg-muted/50 transition-colors cursor-pointer">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
@@ -97,9 +99,12 @@ const StaffRoster = () => {
                         <span className="text-sm">{member.seniority} yrs</span>
                       </td>
                       <td className="p-4">
-                        <Badge variant={member.status === "submitted" ? "default" : "outline"} className="text-xs">
-                          {member.status === "submitted" ? "Submitted" : "Pending"}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={member.status === "submitted" ? "default" : "outline"} className="text-xs">
+                            {member.status === "submitted" ? "Submitted" : "Pending"}
+                          </Badge>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        </div>
                       </td>
                     </tr>
                   ))}
