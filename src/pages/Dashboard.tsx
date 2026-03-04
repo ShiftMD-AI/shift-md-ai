@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Users,
@@ -6,6 +7,7 @@ import {
   CalendarCheck,
   Sparkles,
   TrendingUp,
+  ChevronRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,10 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import ScheduleCalendarMini from "@/components/ScheduleCalendarMini";
 
 const stats = [
-  { label: "Total Staff", value: "18", icon: Users, trend: "+2 this month" },
-  { label: "Scheduled Hours", value: "1,284", icon: Clock, trend: "96% filled" },
-  { label: "Coverage Gaps", value: "3", icon: AlertTriangle, variant: "warning" as const },
-  { label: "Availability In", value: "14/18", icon: CalendarCheck, trend: "4 pending" },
+  { label: "Total Staff", value: "18", icon: Users, trend: "+2 this month", href: "/staff" },
+  { label: "Scheduled Hours", value: "1,284", icon: Clock, trend: "96% filled", href: "/schedule" },
+  { label: "Coverage Gaps", value: "3", icon: AlertTriangle, variant: "warning" as const, href: "/schedule" },
+  { label: "Availability In", value: "14/18", icon: CalendarCheck, trend: "4 pending", href: "/availability" },
 ];
 
 const container = {
@@ -29,6 +31,7 @@ const item = {
 };
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-8">
       {/* Header */}
@@ -46,7 +49,11 @@ const Dashboard = () => {
       {/* Stats */}
       <motion.div variants={item} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => (
-          <Card key={stat.label} className="border-border/60">
+          <Card
+            key={stat.label}
+            className="border-border/60 cursor-pointer hover:border-primary/30 hover:shadow-md transition-all group"
+            onClick={() => navigate(stat.href)}
+          >
             <CardContent className="p-4 md:p-5">
               <div className="flex items-start justify-between">
                 <div>
@@ -64,8 +71,11 @@ const Dashboard = () => {
                     </Badge>
                   )}
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                  <stat.icon className="w-5 h-5 text-muted-foreground" />
+                <div className="flex flex-col items-center gap-1">
+                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                    <stat.icon className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
               </div>
             </CardContent>
