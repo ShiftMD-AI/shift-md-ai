@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, CalendarCheck, Clock, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Clock, Save, Trash2, Sparkles, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +24,29 @@ const staffData: Record<string, {
   "8": { name: "Tom Harris", role: "Front Desk", type: "PT", hours: "80", seniority: 1, email: "tom.harris@clinic.com" },
 };
 
+// Other staff submissions (mock data representing who has submitted)
+const otherStaffSubmissions: Record<string, { name: string; role: string; status: "submitted" | "pending"; availableDays: number[]; preferredShifts: string[] }> = {
+  "1": { name: "Dr. Sarah Chen", role: "MD", status: "submitted", availableDays: [1,2,3,4,5,8,9,10,11,12,15,16,17,18,19,22,23,24,25,26,29,30,31], preferredShifts: ["morning"] },
+  "2": { name: "Dr. James Adams", role: "MD", status: "submitted", availableDays: [1,2,3,5,6,8,9,10,12,13,15,16,17,19,20,22,23,24,26,27,29,30], preferredShifts: ["morning","mid"] },
+  "3": { name: "PA Mike Torres", role: "PA", status: "pending", availableDays: [], preferredShifts: [] },
+  "4": { name: "PA Lisa White", role: "PA", status: "submitted", availableDays: [1,3,5,8,10,12,15,17,19,22,24,26,29,31], preferredShifts: ["evening"] },
+  "5": { name: "MA Jessica Park", role: "MA", status: "submitted", availableDays: [1,2,3,4,5,6,8,9,10,11,12,13,15,16,17,18,19,20,22,23,24,25,26,27,29,30,31], preferredShifts: ["morning","mid"] },
+  "6": { name: "MA David Kim", role: "MA", status: "pending", availableDays: [], preferredShifts: [] },
+  "7": { name: "Rachel Green", role: "Front Desk", status: "submitted", availableDays: [1,2,3,4,5,8,9,10,11,12,15,16,17,18,19,22,23,24,25,26,29,30,31], preferredShifts: ["morning"] },
+  "8": { name: "Tom Harris", role: "Front Desk", status: "pending", availableDays: [], preferredShifts: [] },
+};
+
 const shiftOptions = [
   { id: "morning", label: "Morning (8AM–4PM)" },
   { id: "mid", label: "Mid (12PM–12AM)" },
   { id: "evening", label: "Evening (4PM–12AM)" },
 ];
+
+const shiftColors: Record<string, string> = {
+  morning: "bg-role-md/15 text-role-md border-role-md/30",
+  mid: "bg-role-pa/15 text-role-pa border-role-pa/30",
+  evening: "bg-role-ma/15 text-role-ma border-role-ma/30",
+};
 
 const roleBadgeClass: Record<string, string> = {
   MD: "bg-role-md text-primary-foreground",
@@ -52,6 +70,8 @@ const StaffProfile = () => {
   const [preferredShifts, setPreferredShifts] = useState<string[]>([]);
   const [avoidShifts, setAvoidShifts] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
+  const [simulating, setSimulating] = useState(false);
+  const [simulatedSchedule, setSimulatedSchedule] = useState<{ day: number; shift: string }[] | null>(null);
 
   if (!staff) {
     return (
@@ -101,6 +121,44 @@ const StaffProfile = () => {
     });
   };
 
+  // Simulate schedule based on current preferences + other submitted staff
+  const runSimulation = () => {
+    if (availableDays.length === 0) {
+      toast({ title: "No availability set", description: "Mark your available days first before simulating.", variant: "destructive" });
+      return;
+    }
+    setSimulating(true);
+    setSimulatedSchedule(null);
+
+    // Simulate AI processing delay
+    setTimeout(() => {
+      const monthlyHoursTarget = parseInt(staff.hours);
+      const shiftHours = 8;
+      const maxShifts = Math.floor(monthlyHoursTarget / shiftHours);
+      const preferred = preferredShifts.length > 0 ? preferredShifts : ["morning", "mid", "evening"];
+
+      const schedule: { day: number; shift: string }[] = [];
+      const shuffledDays = [...availableDays].sort(() => Math.random() - 0.3);
+
+      for (const day of shuffledDays) {
+        if (schedule.length >= maxShifts) break;
+        // Pick preferred shift, weighted by preference
+        const shift = preferred[Math.floor(Math.random() * preferred.length)];
+        // Don't double-schedule same day
+        if (!schedule.find(s => s.day === day)) {
+          schedule.push({ day, shift });
+        }
+      }
+
+      schedule.sort((a, b) => a.day - b.day);
+      setSimulatedSchedule(schedule);
+      setSimulating(false);
+    }, 1500);
+  };
+
+  const submittedCount = Object.values(otherStaffSubmissions).filter(s => s.status === "submitted").length;
+  const totalStaff = Object.keys(otherStaffSubmissions).length;
+
   const initials = staff.name.split(" ").map((n) => n[0]).join("").slice(0, 2);
 
   return (
@@ -130,6 +188,7 @@ const StaffProfile = () => {
         <TabsList>
           <TabsTrigger value="availability">Availability</TabsTrigger>
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
+          <TabsTrigger value="simulate">Simulate</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
         </TabsList>
 
@@ -286,6 +345,104 @@ const StaffProfile = () => {
                   </Button>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Simulate Tab */}
+        <TabsContent value="simulate" className="space-y-4">
+          {/* Who has submitted */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Staff Submissions ({submittedCount}/{totalStaff})</CardTitle>
+              <p className="text-xs text-muted-foreground">Based on who has submitted availability so far</p>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {Object.entries(otherStaffSubmissions)
+                  .filter(([key]) => key !== id)
+                  .map(([key, s]) => (
+                    <div key={key} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 text-xs">
+                      <div className={`w-2 h-2 rounded-full ${s.status === "submitted" ? "bg-status-covered" : "bg-muted-foreground/30"}`} />
+                      <span className="truncate">{s.name.split(" ").slice(-1)[0]}</span>
+                      <Badge variant={s.status === "submitted" ? "default" : "outline"} className="text-[10px] ml-auto px-1.5 py-0">
+                        {s.status === "submitted" ? "In" : "—"}
+                      </Badge>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Simulate button */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                Schedule Simulation
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Preview a possible schedule based on your availability ({availableDays.length} days), preferences, and other submitted staff
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button onClick={runSimulation} disabled={simulating} className="gap-2 w-full sm:w-auto">
+                {simulating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                {simulating ? "Simulating..." : "Run Simulation"}
+              </Button>
+
+              {simulatedSchedule && (
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{simulatedSchedule.length} shifts</span>
+                    <span>{simulatedSchedule.length * 8}h total (target: {staff.hours}h)</span>
+                  </div>
+
+                  {/* Simulated calendar */}
+                  <div className="grid grid-cols-7 gap-1 mb-1">
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                      <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">
+                        {d}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: daysInMonth }, (_, i) => {
+                      const day = i + 1;
+                      const scheduled = simulatedSchedule.find(s => s.day === day);
+                      return (
+                        <div
+                          key={day}
+                          className={`aspect-square rounded-lg text-xs font-medium flex flex-col items-center justify-center border ${
+                            scheduled
+                              ? shiftColors[scheduled.shift]
+                              : "bg-muted/30 text-muted-foreground border-transparent"
+                          }`}
+                        >
+                          <span>{day}</span>
+                          {scheduled && (
+                            <span className="text-[9px] leading-none mt-0.5 capitalize">{scheduled.shift.slice(0, 3)}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Legend */}
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
+                    {shiftOptions.map(s => (
+                      <div key={s.id} className="flex items-center gap-1.5">
+                        <div className={`w-3 h-3 rounded border ${shiftColors[s.id]}`} />
+                        {s.label.split(" ")[0]}
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="text-xs text-muted-foreground italic">
+                    ⚠ This is a preview only — your actual schedule may differ based on clinic coverage needs and admin adjustments.
+                  </p>
+                </motion.div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
