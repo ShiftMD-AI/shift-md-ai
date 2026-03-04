@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Settings2, CalendarClock, Users, Bell, Save } from "lucide-react";
+import { Settings2, CalendarClock, Users, Bell, Save, MapPin } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,42 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+const locations = [
+  {
+    id: "loc-1",
+    name: "Chandler Urgent Care",
+    address: "3000 S Alma School Rd, Chandler, AZ 85248",
+    staffCount: 12,
+    shiftsToday: 6,
+    coverageStatus: "full" as const,
+  },
+  {
+    id: "loc-2",
+    name: "Gilbert Urgent Care",
+    address: "1501 N Gilbert Rd, Gilbert, AZ 85234",
+    staffCount: 9,
+    shiftsToday: 5,
+    coverageStatus: "partial" as const,
+  },
+  {
+    id: "loc-3",
+    name: "Scottsdale Urgent Care",
+    address: "7301 E Shea Blvd, Scottsdale, AZ 85260",
+    staffCount: 14,
+    shiftsToday: 7,
+    coverageStatus: "full" as const,
+  },
+  {
+    id: "loc-4",
+    name: "Mesa Urgent Care",
+    address: "460 N Mesa Dr, Mesa, AZ 85201",
+    staffCount: 8,
+    shiftsToday: 4,
+    coverageStatus: "gap" as const,
+  },
+];
 
 const staffSubmissions = [
   { name: "Dr. Sarah Chen", role: "MD", submitted: true, date: "Feb 20" },
@@ -54,12 +90,64 @@ const AdminPanel = () => {
         <p className="text-muted-foreground mt-1">Manage availability windows, deadlines & notifications</p>
       </div>
 
-      <Tabs defaultValue="collection" className="space-y-4">
+      <Tabs defaultValue="locations" className="space-y-4">
         <TabsList>
+          <TabsTrigger value="locations">Locations</TabsTrigger>
           <TabsTrigger value="collection">Collection Window</TabsTrigger>
           <TabsTrigger value="submissions">Submissions</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
+
+        {/* Locations */}
+        <TabsContent value="locations" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-secondary" />
+                  All Locations
+                </CardTitle>
+                <Badge variant="outline" className="text-xs">{locations.length} locations</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3">
+                {locations.map((loc) => (
+                  <div
+                    key={loc.id}
+                    className="flex items-center justify-between p-4 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <MapPin className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold">{loc.name}</p>
+                        <p className="text-xs text-muted-foreground">{loc.address}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className="text-sm font-medium">{loc.staffCount} staff</p>
+                        <p className="text-xs text-muted-foreground">{loc.shiftsToday} shifts today</p>
+                      </div>
+                      <Badge
+                        className={cn(
+                          "text-xs border-0",
+                          loc.coverageStatus === "full" && "bg-status-covered/15 text-status-covered",
+                          loc.coverageStatus === "partial" && "bg-status-partial/15 text-status-partial",
+                          loc.coverageStatus === "gap" && "bg-status-gap/15 text-status-gap"
+                        )}
+                      >
+                        {loc.coverageStatus === "full" ? "Full Coverage" : loc.coverageStatus === "partial" ? "Partial" : "Gaps"}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* Collection Window */}
         <TabsContent value="collection" className="space-y-4">
