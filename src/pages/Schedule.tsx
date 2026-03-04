@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp, HandHelping, UserPlus, Check, X, Bell, Clock } from "lucide-react";
+import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp, HandHelping, UserPlus, Check, X, Bell, Clock, ShieldCheck, ShieldX, Hourglass } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +15,17 @@ const shiftTypes = ["Morning", "Mid", "Evening"];
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Assignment = { name: string; role: string };
+type PendingClaim = {
+  id: string;
+  provider: Assignment;
+  shift: string;
+  day: number;
+  timestamp: Date;
+  status: "pending" | "approved" | "rejected";
+};
 type AdminNotification = {
   id: string;
-  type: "claimed" | "unclaimed";
+  type: "claimed" | "unclaimed" | "pending" | "approved" | "rejected";
   provider: string;
   shift: string;
   day: number;
@@ -107,7 +115,9 @@ const Schedule = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const unreadCount = adminNotifications.filter((n) => !n.read).length;
 
-  const addNotification = (type: "claimed" | "unclaimed", provider: string, shift: string, day: number) => {
+  const [pendingClaims, setPendingClaims] = useState<PendingClaim[]>([]);
+
+  const addNotification = (type: "claimed" | "unclaimed" | "pending" | "approved" | "rejected", provider: string, shift: string, day: number) => {
     setAdminNotifications((prev) => [
       { id: `${Date.now()}`, type, provider, shift, day, timestamp: new Date(), read: false },
       ...prev,
@@ -118,7 +128,33 @@ const Schedule = () => {
     setAdminNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
+  const handleApproveClaim = (claim: PendingClaim) => {
+    const key = `${claim.day}-${claim.shift}`;
+    setSchedule((prev) => ({
+      ...prev,
+      [key]: [...(prev[key] || []), claim.provider],
+    }));
+    setPendingClaims((prev) => prev.map((c) => c.id === claim.id ? { ...c, status: "approved" as const } : c));
+    addNotification("approved", claim.provider.name, claim.shift, claim.day);
+    toast({
+      title: "Claim Approved",
+      description: `${claim.provider.name} has been assigned to ${claim.shift} on Mar ${claim.day}.`,
+    });
+  };
+
+  const handleRejectClaim = (claim: PendingClaim) => {
+    setPendingClaims((prev) => prev.map((c) => c.id === claim.id ? { ...c, status: "rejected" as const } : c));
+    addNotification("rejected", claim.provider.name, claim.shift, claim.day);
+    toast({
+      title: "Claim Rejected",
+      description: `${claim.provider.name}'s request for ${claim.shift} on Mar ${claim.day} was rejected.`,
+    });
+  };
+
   const getRequired = (shift: string) => (shift === "Mid" ? 2 : 3);
+
+  const getPendingForCell = (day: number, shift: string) =>
+    pendingClaims.filter((c) => c.day === day && c.shift === shift && c.status === "pending");
 
   const handleCellClick = (day: number, shift: string) => {
     const key = `${day}-${shift}`;
@@ -138,39 +174,38 @@ const Schedule = () => {
 
   const handleConfirmClaim = () => {
     if (!selectedCell) return;
-    const key = `${selectedCell.day}-${selectedCell.shift}`;
-    const previousAssignments = [...(schedule[key] || [])];
     const claimedShift = { ...selectedCell };
 
-    setSchedule((prev) => ({
-      ...prev,
-      [key]: [...(prev[key] || []), PROVIDER_SELF],
-    }));
+    const newClaim: PendingClaim = {
+      id: `${Date.now()}`,
+      provider: PROVIDER_SELF,
+      shift: claimedShift.shift,
+      day: claimedShift.day,
+      timestamp: new Date(),
+      status: "pending",
+    };
 
-    addNotification("claimed", PROVIDER_SELF.name, claimedShift.shift, claimedShift.day);
+    setPendingClaims((prev) => [...prev, newClaim]);
+    addNotification("pending", PROVIDER_SELF.name, claimedShift.shift, claimedShift.day);
 
     toast({
-      title: "Shift Claimed!",
-      description: `You've picked up the ${claimedShift.shift} shift on Mar ${claimedShift.day}.`,
+      title: "Claim Submitted",
+      description: `Your request for the ${claimedShift.shift} shift on Mar ${claimedShift.day} is pending admin approval.`,
       action: (
         <Button
           variant="outline"
           size="sm"
           className="gap-1 shrink-0"
           onClick={() => {
-            const undoKey = `${claimedShift.day}-${claimedShift.shift}`;
-            setSchedule((prev) => ({
-              ...prev,
-              [undoKey]: previousAssignments,
-            }));
+            setPendingClaims((prev) => prev.filter((c) => c.id !== newClaim.id));
             addNotification("unclaimed", PROVIDER_SELF.name, claimedShift.shift, claimedShift.day);
             toast({
-              title: "Shift Unclaimed",
-              description: `Removed yourself from ${claimedShift.shift} on Mar ${claimedShift.day}.`,
+              title: "Claim Withdrawn",
+              description: `Withdrew request for ${claimedShift.shift} on Mar ${claimedShift.day}.`,
             });
           }}
         >
-          <X className="w-3 h-3" /> Undo
+          <X className="w-3 h-3" /> Withdraw
         </Button>
       ),
     });
@@ -276,28 +311,48 @@ const Schedule = () => {
                             No notifications yet
                           </div>
                         ) : (
-                          adminNotifications.map((n) => (
+                          adminNotifications.map((n) => {
+                            const pendingClaim = n.type === "pending" ? pendingClaims.find(
+                              (c) => c.provider.name === n.provider && c.shift === n.shift && c.day === n.day && c.status === "pending"
+                            ) : null;
+                            return (
                             <div key={n.id} className={cn("flex items-start gap-3 p-3 border-b border-border/50 last:border-0", !n.read && "bg-primary/5")}>
                               <div className={cn(
                                 "w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5",
+                                n.type === "pending" ? "bg-amber-500/15 text-amber-600" :
+                                n.type === "approved" ? "bg-emerald-500/15 text-emerald-600" :
+                                n.type === "rejected" ? "bg-destructive/15 text-destructive" :
                                 n.type === "claimed" ? "bg-emerald-500/15 text-emerald-600" : "bg-destructive/15 text-destructive"
                               )}>
-                                {n.type === "claimed" ? <HandHelping className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
+                                {n.type === "pending" ? <Hourglass className="w-3.5 h-3.5" /> :
+                                 n.type === "approved" ? <ShieldCheck className="w-3.5 h-3.5" /> :
+                                 n.type === "rejected" ? <ShieldX className="w-3.5 h-3.5" /> :
+                                 n.type === "claimed" ? <HandHelping className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium">
-                                  {n.provider} {n.type === "claimed" ? "claimed" : "unclaimed"} a shift
+                                  {n.provider} {n.type === "pending" ? "requested" : n.type === "approved" ? "approved for" : n.type === "rejected" ? "rejected from" : n.type === "claimed" ? "claimed" : "unclaimed"} a shift
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                   {n.shift} shift — Mar {n.day}, 2026
                                 </p>
+                                {pendingClaim && (
+                                  <div className="flex gap-1.5 mt-2">
+                                    <Button size="sm" className="h-6 text-[11px] gap-1 px-2" onClick={() => handleApproveClaim(pendingClaim)}>
+                                      <ShieldCheck className="w-3 h-3" /> Approve
+                                    </Button>
+                                    <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2" onClick={() => handleRejectClaim(pendingClaim)}>
+                                      <ShieldX className="w-3 h-3" /> Reject
+                                    </Button>
+                                  </div>
+                                )}
                                 <p className="text-[10px] text-muted-foreground/70 flex items-center gap-1 mt-0.5">
                                   <Clock className="w-2.5 h-2.5" />
                                   {n.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                               </div>
                             </div>
-                          ))
+                          );})
                         )}
                       </div>
                     </motion.div>
@@ -418,6 +473,12 @@ const Schedule = () => {
                             {a.name}
                           </div>
                         ))}
+                        {getPendingForCell(day, shift).map((pc) => (
+                          <div key={pc.id} className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-dashed border-amber-500/40 flex items-center gap-1">
+                            <Hourglass className="w-2.5 h-2.5" />
+                            {pc.provider.name}
+                          </div>
+                        ))}
                         {open && (
                           <div
                             className={cn(
@@ -516,6 +577,34 @@ const Schedule = () => {
                   </div>
                 </div>
 
+                {/* Pending Claims (admin view) */}
+                {isAdmin && selectedCell && getPendingForCell(selectedCell.day, selectedCell.shift).length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Pending Requests</p>
+                    <div className="space-y-2">
+                      {getPendingForCell(selectedCell.day, selectedCell.shift).map((pc) => (
+                        <div key={pc.id} className="flex items-center justify-between p-2 rounded-lg border border-amber-500/30 bg-amber-500/5">
+                          <div className="flex items-center gap-2">
+                            <Hourglass className="w-3.5 h-3.5 text-amber-600" />
+                            <div>
+                              <p className="text-sm font-medium">{pc.provider.name}</p>
+                              <p className="text-[10px] text-muted-foreground">{pc.provider.role} · {pc.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                            </div>
+                          </div>
+                          <div className="flex gap-1.5">
+                            <Button size="sm" className="h-7 text-xs gap-1 px-2" onClick={() => { handleApproveClaim(pc); setSelectedCell(null); }}>
+                              <ShieldCheck className="w-3 h-3" /> Approve
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 px-2" onClick={() => { handleRejectClaim(pc); setSelectedCell(null); }}>
+                              <ShieldX className="w-3 h-3" /> Reject
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Action */}
                 {isAdmin ? (
                   <div className="space-y-3">
@@ -551,30 +640,30 @@ const Schedule = () => {
                       <>
                         <div className="p-3 rounded-lg border border-primary/30 bg-primary/5">
                           <p className="text-sm">
-                            You'll be added as <span className="font-semibold">{PROVIDER_SELF.name}</span> ({PROVIDER_SELF.role}) to this shift.
+                            You'll submit a request as <span className="font-semibold">{PROVIDER_SELF.name}</span> ({PROVIDER_SELF.role}). An admin must approve before you're assigned.
                           </p>
                         </div>
                         <div className="flex justify-end gap-2">
                           <Button variant="outline" onClick={() => setSelectedCell(null)}>Cancel</Button>
                           <Button onClick={handleProviderClaim} className="gap-1.5">
                             <HandHelping className="w-4 h-4" />
-                            Claim Shift
+                            Request Shift
                           </Button>
                         </div>
                       </>
                     ) : (
                       <>
                         <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10">
-                          <p className="text-sm font-semibold mb-1">Are you sure?</p>
+                          <p className="text-sm font-semibold mb-1">Submit this request?</p>
                           <p className="text-xs text-muted-foreground">
-                            You're about to commit to the <strong>{selectedCell.shift}</strong> shift on <strong>Mar {selectedCell.day}</strong>. You can undo this immediately after confirming.
+                            Your claim for the <strong>{selectedCell.shift}</strong> shift on <strong>Mar {selectedCell.day}</strong> will be sent to an admin for approval. You can withdraw it afterwards.
                           </p>
                         </div>
                         <div className="flex justify-end gap-2">
                           <Button variant="outline" onClick={() => setConfirmingClaim(false)}>Go Back</Button>
                           <Button onClick={handleConfirmClaim} className="gap-1.5">
                             <Check className="w-4 h-4" />
-                            Confirm Claim
+                            Submit Request
                           </Button>
                         </div>
                       </>
