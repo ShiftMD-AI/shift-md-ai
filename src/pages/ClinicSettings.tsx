@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck } from "lucide-react";
+import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -218,6 +219,27 @@ const ClinicSettings = () => {
     }));
   };
 
+  type ShiftPremium = { shiftName: string; premium: number; enabled: boolean };
+
+  const [premiums, setPremiums] = useState<ShiftPremium[]>([
+    { shiftName: "Morning", premium: 0, enabled: false },
+    { shiftName: "Mid", premium: 10, enabled: false },
+    { shiftName: "Evening", premium: 15, enabled: true },
+    { shiftName: "Weekend (any)", premium: 25, enabled: true },
+    { shiftName: "Holiday", premium: 50, enabled: true },
+  ]);
+
+  const [globalPremium, setGlobalPremium] = useState(0);
+  const [globalPremiumEnabled, setGlobalPremiumEnabled] = useState(false);
+
+  const updatePremium = (index: number, field: keyof ShiftPremium, value: any) => {
+    setPremiums((prev) => prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)));
+  };
+
+  const handleSavePremiums = () => {
+    toast({ title: "Premiums Saved", description: "Shift rate premiums have been updated." });
+  };
+
   const isLocationOverride = selectedLocation !== "global" && rulesMap[selectedLocation] !== undefined;
 
   const handleSave = () => {
@@ -245,6 +267,7 @@ const ClinicSettings = () => {
       <Tabs defaultValue="shift-rules" className="space-y-4">
         <TabsList>
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
+          <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
           <TabsTrigger value="shift-defs">Shift Definitions</TabsTrigger>
           <TabsTrigger value="coverage">Coverage</TabsTrigger>
@@ -353,6 +376,134 @@ const ClinicSettings = () => {
             <Button onClick={handleSave} className="gap-2">
               <Save className="w-4 h-4" />
               Save Rules
+            </Button>
+          </div>
+        </TabsContent>
+
+        {/* Shift Premiums */}
+        <TabsContent value="incentives" className="space-y-4">
+          {/* Global Premium Override */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-primary" />
+                  Global Rate Premium
+                </CardTitle>
+                <Switch checked={globalPremiumEnabled} onCheckedChange={setGlobalPremiumEnabled} />
+              </div>
+            </CardHeader>
+            {globalPremiumEnabled && (
+              <CardContent>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Apply a blanket premium across all open shifts to boost pickup rates
+                </p>
+                <div className="flex items-center gap-4">
+                  <Slider
+                    value={[globalPremium]}
+                    onValueChange={([v]) => setGlobalPremium(v)}
+                    max={100}
+                    step={5}
+                    className="flex-1"
+                  />
+                  <div className="flex items-center gap-1 min-w-[4rem] justify-end">
+                    <span className="text-lg font-bold text-primary">+{globalPremium}%</span>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  {globalPremium === 0
+                    ? "No global premium applied"
+                    : `All open shifts pay ${globalPremium}% above base rate`}
+                </p>
+              </CardContent>
+            )}
+          </Card>
+
+          {/* Per-Shift Premiums */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-secondary" />
+                  Per-Shift Premiums
+                </CardTitle>
+                <Badge variant="outline" className="text-xs">
+                  {premiums.filter((p) => p.enabled).length} active
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-xs text-muted-foreground mb-2">
+                Set percentage-based rate premiums for specific shift types to incentivize coverage
+              </p>
+              {premiums.map((p, i) => (
+                <div
+                  key={p.shiftName}
+                  className={cn(
+                    "p-4 rounded-lg border transition-colors",
+                    p.enabled ? "border-primary/30 bg-primary/5" : "border-border/50 bg-muted/20"
+                  )}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        checked={p.enabled}
+                        onCheckedChange={(v) => updatePremium(i, "enabled", v)}
+                      />
+                      <span className="text-sm font-semibold">{p.shiftName}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Percent className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className={cn("text-sm font-bold", p.enabled ? "text-primary" : "text-muted-foreground")}>
+                        +{p.premium}%
+                      </span>
+                    </div>
+                  </div>
+                  {p.enabled && (
+                    <div className="flex items-center gap-4 mt-3">
+                      <Slider
+                        value={[p.premium]}
+                        onValueChange={([v]) => updatePremium(i, "premium", v)}
+                        max={100}
+                        step={5}
+                        className="flex-1"
+                      />
+                      <Input
+                        type="number"
+                        value={p.premium}
+                        onChange={(e) => updatePremium(i, "premium", Math.min(100, Math.max(0, Number(e.target.value))))}
+                        className="w-20 text-center h-9"
+                        min={0}
+                        max={100}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Summary */}
+          <Card>
+            <CardContent className="pt-5">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-accent/50 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5 text-accent-foreground" />
+                </div>
+                <div className="text-sm">
+                  <p className="font-semibold mb-1">Premium Stacking</p>
+                  <p className="text-muted-foreground text-xs">
+                    Per-shift premiums stack with the global premium. For example, a Weekend shift with +25% and a global +10% would pay +35% above base rate.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end">
+            <Button onClick={handleSavePremiums} className="gap-2">
+              <Save className="w-4 h-4" />
+              Save Premiums
             </Button>
           </div>
         </TabsContent>
