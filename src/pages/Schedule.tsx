@@ -106,17 +106,50 @@ const Schedule = () => {
     }
   };
 
+  const [confirmingClaim, setConfirmingClaim] = useState(false);
+
   const handleProviderClaim = () => {
     if (!selectedCell) return;
+    setConfirmingClaim(true);
+  };
+
+  const handleConfirmClaim = () => {
+    if (!selectedCell) return;
     const key = `${selectedCell.day}-${selectedCell.shift}`;
+    const previousAssignments = [...(schedule[key] || [])];
+    const claimedShift = { ...selectedCell };
+
     setSchedule((prev) => ({
       ...prev,
       [key]: [...(prev[key] || []), PROVIDER_SELF],
     }));
+
     toast({
       title: "Shift Claimed!",
-      description: `You've picked up the ${selectedCell.shift} shift on Mar ${selectedCell.day}.`,
+      description: `You've picked up the ${claimedShift.shift} shift on Mar ${claimedShift.day}.`,
+      action: (
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1 shrink-0"
+          onClick={() => {
+            const undoKey = `${claimedShift.day}-${claimedShift.shift}`;
+            setSchedule((prev) => ({
+              ...prev,
+              [undoKey]: previousAssignments,
+            }));
+            toast({
+              title: "Shift Unclaimed",
+              description: `Removed yourself from ${claimedShift.shift} on Mar ${claimedShift.day}.`,
+            });
+          }}
+        >
+          <X className="w-3 h-3" /> Undo
+        </Button>
+      ),
     });
+
+    setConfirmingClaim(false);
     setSelectedCell(null);
   };
 
@@ -341,7 +374,7 @@ const Schedule = () => {
       </Card>
 
       {/* Claim / Assign Dialog */}
-      <Dialog open={!!selectedCell} onOpenChange={(open) => !open && setSelectedCell(null)}>
+      <Dialog open={!!selectedCell} onOpenChange={(open) => { if (!open) { setSelectedCell(null); setConfirmingClaim(false); } }}>
         <DialogContent className="sm:max-w-md">
           {selectedCell && (
             <>
@@ -424,18 +457,38 @@ const Schedule = () => {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="p-3 rounded-lg border border-primary/30 bg-primary/5">
-                      <p className="text-sm">
-                        You'll be added as <span className="font-semibold">{PROVIDER_SELF.name}</span> ({PROVIDER_SELF.role}) to this shift.
-                      </p>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={() => setSelectedCell(null)}>Cancel</Button>
-                      <Button onClick={handleProviderClaim} className="gap-1.5">
-                        <HandHelping className="w-4 h-4" />
-                        Claim Shift
-                      </Button>
-                    </div>
+                    {!confirmingClaim ? (
+                      <>
+                        <div className="p-3 rounded-lg border border-primary/30 bg-primary/5">
+                          <p className="text-sm">
+                            You'll be added as <span className="font-semibold">{PROVIDER_SELF.name}</span> ({PROVIDER_SELF.role}) to this shift.
+                          </p>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button variant="outline" onClick={() => setSelectedCell(null)}>Cancel</Button>
+                          <Button onClick={handleProviderClaim} className="gap-1.5">
+                            <HandHelping className="w-4 h-4" />
+                            Claim Shift
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10">
+                          <p className="text-sm font-semibold mb-1">Are you sure?</p>
+                          <p className="text-xs text-muted-foreground">
+                            You're about to commit to the <strong>{selectedCell.shift}</strong> shift on <strong>Mar {selectedCell.day}</strong>. You can undo this immediately after confirming.
+                          </p>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button variant="outline" onClick={() => setConfirmingClaim(false)}>Go Back</Button>
+                          <Button onClick={handleConfirmClaim} className="gap-1.5">
+                            <Check className="w-4 h-4" />
+                            Confirm Claim
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
