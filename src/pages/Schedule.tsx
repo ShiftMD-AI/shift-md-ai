@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
+import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
@@ -27,10 +28,17 @@ const Schedule = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
 
-  const [schedule] = useState(() => buildMockSchedule());
+  const [schedule, setSchedule] = useState(() => buildMockSchedule());
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
-  const [viewWeek, setViewWeek] = useState(0); // 0 = week 1 (days 1-7)
+  const [viewWeek, setViewWeek] = useState(0);
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [scheduleKey, setScheduleKey] = useState(0);
+
+  const handleGenerate = (_prompt: string) => {
+    setSchedule(buildMockSchedule());
+    setScheduleKey((k) => k + 1);
+  };
 
   const payPeriods = useMemo(() => generatePayPeriods(daysInMonth), []);
 
@@ -71,10 +79,11 @@ const Schedule = () => {
           </div>
           {isAdmin && (
             <>
-              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2">
+              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
                 <Sparkles className="w-4 h-4" />Regenerate
               </Button>
               <Button>Publish</Button>
+              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} />
             </>
           )}
         </div>
@@ -115,6 +124,7 @@ const Schedule = () => {
       </div>
 
       {/* Schedule Grid */}
+      <motion.div key={scheduleKey} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
       <Card className="overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -213,6 +223,7 @@ const Schedule = () => {
           </div>
         </CardContent>
       </Card>
+      </motion.div>
 
       {/* Pay Period Summary (Provider view) */}
       {!isAdmin && (
