@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   Settings,
   Stethoscope,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
   { href: "/schedule", icon: Calendar, label: "Schedule" },
   { href: "/swaps", icon: ArrowLeftRight, label: "Shift Swaps" },
+  { href: "/admin", icon: ShieldCheck, label: "Admin" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 

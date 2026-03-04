@@ -10,6 +10,8 @@ import Schedule from "@/pages/Schedule";
 import Availability from "@/pages/Availability";
 import ShiftSwaps from "@/pages/ShiftSwaps";
 import ClinicSettings from "@/pages/ClinicSettings";
+import StaffProfile from "@/pages/StaffProfile";
+import AdminPanel from "@/pages/AdminPanel";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -50,6 +52,22 @@ const App = () => (
             element={
               <AppLayout>
                 <Availability />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/staff/:id"
+            element={
+              <AppLayout>
+                <StaffProfile />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AppLayout>
+                <AdminPanel />
               </AppLayout>
             }
           />
