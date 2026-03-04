@@ -64,6 +64,7 @@ export default {
         role: {
           md: "hsl(var(--role-md))",
           pa: "hsl(var(--role-pa))",
+          np: "hsl(var(--role-np))",
           ma: "hsl(var(--role-ma))",
           frontdesk: "hsl(var(--role-frontdesk))",
         },
@@ -71,6 +72,21 @@ export default {
           covered: "hsl(var(--status-covered))",
           gap: "hsl(var(--status-gap))",
           partial: "hsl(var(--status-partial))",
+        },
+        shift: {
+          morning: "hsl(var(--shift-morning))",
+          mid: "hsl(var(--shift-mid))",
+          evening: "hsl(var(--shift-evening))",
+          oncall: "hsl(var(--shift-oncall))",
+        },
+        leave: {
+          pto: "hsl(var(--leave-pto))",
+          sick: "hsl(var(--leave-sick))",
+          cme: "hsl(var(--leave-cme))",
+        },
+        payperiod: {
+          a: "hsl(var(--payperiod-a))",
+          b: "hsl(var(--payperiod-b))",
         },
       },
       borderRadius: {

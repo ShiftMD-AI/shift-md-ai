@@ -1,0 +1,317 @@
+// ============================================================
+// ShiftMD — Shared types & mock data
+// ============================================================
+
+// ---------- Enums / Literals ----------
+export type Role = "MD" | "PA" | "NP" | "MA" | "Front Desk";
+export type EmploymentType = "FT" | "PT";
+export type ShiftType = "Morning" | "Mid" | "Evening" | "On-Call";
+export type LeaveType = "PTO" | "Sick" | "CME";
+export type PayPeriodCadence = "biweekly" | "9-day" | "monthly";
+
+export type RotationFrequency = 2 | 3 | 4 | 5 | "custom";
+
+// ---------- Staff ----------
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: Role;
+  type: EmploymentType;
+  monthlyHours: number;
+  seniority: number;
+  email: string;
+  initials: string;
+  onCallEligible: boolean;
+  rotationPattern?: {
+    frequency: RotationFrequency;
+    blockFridayBefore: boolean;
+    blockMondayTuesdayAfter: boolean;
+  };
+  leaveBank: {
+    pto: { total: number; used: number };
+    sick: { total: number; used: number };
+    cme: { total: number; used: number };
+  };
+  availabilityStatus: "submitted" | "pending";
+  submittedDate?: string;
+}
+
+// ---------- Schedule ----------
+export interface ShiftAssignment {
+  staffId: string;
+  staffName: string;
+  role: Role;
+}
+
+export interface ScheduleCell {
+  day: number;
+  shift: ShiftType;
+  assignments: ShiftAssignment[];
+  required: number;
+}
+
+// ---------- Pay Periods ----------
+export interface PayPeriod {
+  id: string;
+  startDay: number;
+  endDay: number;
+  index: number; // 0-based for alternating shading
+}
+
+// ---------- On-Call Tracking ----------
+export interface OnCallSummary {
+  staffId: string;
+  staffName: string;
+  thisPayPeriod: number;
+  yearToDate: number;
+}
+
+// ---------- Leave Request ----------
+export interface LeaveRequest {
+  id: string;
+  staffId: string;
+  staffName: string;
+  leaveType: LeaveType;
+  startDay: number;
+  endDay: number;
+  status: "approved" | "pending" | "denied";
+}
+
+// ============================================================
+// MOCK DATA
+// ============================================================
+
+export const staffMembers: StaffMember[] = [
+  {
+    id: "1", name: "Dr. Sarah Chen", role: "MD", type: "FT", monthlyHours: 160,
+    seniority: 5, email: "sarah.chen@clinic.com", initials: "SC", onCallEligible: true,
+    rotationPattern: { frequency: 5, blockFridayBefore: true, blockMondayTuesdayAfter: true },
+    leaveBank: { pto: { total: 20, used: 4 }, sick: { total: 10, used: 1 }, cme: { total: 5, used: 2 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 20",
+  },
+  {
+    id: "2", name: "Dr. James Adams", role: "MD", type: "FT", monthlyHours: 160,
+    seniority: 8, email: "james.adams@clinic.com", initials: "JA", onCallEligible: true,
+    rotationPattern: { frequency: 4, blockFridayBefore: false, blockMondayTuesdayAfter: true },
+    leaveBank: { pto: { total: 25, used: 10 }, sick: { total: 10, used: 0 }, cme: { total: 5, used: 5 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 18",
+  },
+  {
+    id: "3", name: "PA Mike Torres", role: "PA", type: "FT", monthlyHours: 140,
+    seniority: 3, email: "mike.torres@clinic.com", initials: "MT", onCallEligible: true,
+    leaveBank: { pto: { total: 15, used: 3 }, sick: { total: 10, used: 2 }, cme: { total: 3, used: 0 } },
+    availabilityStatus: "pending",
+  },
+  {
+    id: "4", name: "PA Lisa White", role: "PA", type: "PT", monthlyHours: 80,
+    seniority: 2, email: "lisa.white@clinic.com", initials: "LW", onCallEligible: true,
+    leaveBank: { pto: { total: 10, used: 8 }, sick: { total: 5, used: 1 }, cme: { total: 2, used: 1 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 22",
+  },
+  {
+    id: "5", name: "NP Andrea Bell", role: "NP", type: "FT", monthlyHours: 160,
+    seniority: 4, email: "andrea.bell@clinic.com", initials: "AB", onCallEligible: true,
+    rotationPattern: { frequency: 3, blockFridayBefore: true, blockMondayTuesdayAfter: false },
+    leaveBank: { pto: { total: 18, used: 6 }, sick: { total: 10, used: 3 }, cme: { total: 5, used: 1 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 21",
+  },
+  {
+    id: "6", name: "MA Jessica Park", role: "MA", type: "FT", monthlyHours: 160,
+    seniority: 4, email: "jessica.park@clinic.com", initials: "JP", onCallEligible: false,
+    leaveBank: { pto: { total: 15, used: 2 }, sick: { total: 10, used: 0 }, cme: { total: 0, used: 0 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 19",
+  },
+  {
+    id: "7", name: "MA David Kim", role: "MA", type: "FT", monthlyHours: 160,
+    seniority: 1, email: "david.kim@clinic.com", initials: "DK", onCallEligible: false,
+    leaveBank: { pto: { total: 15, used: 12 }, sick: { total: 10, used: 4 }, cme: { total: 0, used: 0 } },
+    availabilityStatus: "pending",
+  },
+  {
+    id: "8", name: "Rachel Green", role: "Front Desk", type: "FT", monthlyHours: 160,
+    seniority: 6, email: "rachel.green@clinic.com", initials: "RG", onCallEligible: false,
+    leaveBank: { pto: { total: 15, used: 5 }, sick: { total: 10, used: 2 }, cme: { total: 0, used: 0 } },
+    availabilityStatus: "submitted", submittedDate: "Feb 21",
+  },
+  {
+    id: "9", name: "Tom Harris", role: "Front Desk", type: "PT", monthlyHours: 80,
+    seniority: 1, email: "tom.harris@clinic.com", initials: "TH", onCallEligible: false,
+    leaveBank: { pto: { total: 8, used: 7 }, sick: { total: 5, used: 3 }, cme: { total: 0, used: 0 } },
+    availabilityStatus: "pending",
+  },
+];
+
+// ---------- Helper: Role colors ----------
+export const roleColorMap: Record<Role, string> = {
+  MD: "text-role-md bg-role-md/10",
+  PA: "text-role-pa bg-role-pa/10",
+  NP: "text-role-np bg-role-np/10",
+  MA: "text-role-ma bg-role-ma/10",
+  "Front Desk": "text-role-frontdesk bg-role-frontdesk/10",
+};
+
+export const roleBadgeMap: Record<Role, string> = {
+  MD: "bg-role-md text-primary-foreground",
+  PA: "bg-role-pa text-secondary-foreground",
+  NP: "bg-role-np text-primary-foreground",
+  MA: "bg-role-ma text-primary-foreground",
+  "Front Desk": "bg-role-frontdesk text-primary-foreground",
+};
+
+export const shiftColorMap: Record<ShiftType, string> = {
+  Morning: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  Mid: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
+  Evening: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
+  "On-Call": "bg-rose-500/15 text-rose-700 dark:text-rose-400",
+};
+
+// ---------- Pay Period Config ----------
+export const payPeriodConfig: { cadence: PayPeriodCadence } = { cadence: "biweekly" };
+
+export function generatePayPeriods(daysInMonth: number): PayPeriod[] {
+  // Biweekly: 1-14, 15-end
+  return [
+    { id: "pp-1", startDay: 1, endDay: 14, index: 0 },
+    { id: "pp-2", startDay: 15, endDay: daysInMonth, index: 1 },
+  ];
+}
+
+// ---------- Schedule Builder ----------
+export const shiftTypes: ShiftType[] = ["Morning", "Mid", "Evening", "On-Call"];
+export const dayShiftTypes: ShiftType[] = ["Morning", "Mid", "Evening"];
+
+const DAYS_IN_MARCH = 31;
+const FIRST_DOW = 0; // Sunday
+
+export function getDayOfWeek(day: number): number {
+  return (FIRST_DOW + day - 1) % 7;
+}
+
+export function isWeekend(day: number): boolean {
+  const dow = getDayOfWeek(day);
+  return dow === 0 || dow === 6;
+}
+
+export const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const dayNamesShort = ["S", "M", "T", "W", "T", "F", "S"];
+export const daysInMonth = DAYS_IN_MARCH;
+export const firstDayOfWeek = FIRST_DOW;
+
+export function buildMockSchedule(): Record<string, ShiftAssignment[]> {
+  const schedule: Record<string, ShiftAssignment[]> = {};
+  const eligible = staffMembers.filter((s) => ["MD", "PA", "NP"].includes(s.role));
+  const support = staffMembers.filter((s) => ["MA", "Front Desk"].includes(s.role));
+
+  for (let day = 1; day <= DAYS_IN_MARCH; day++) {
+    // Day shifts
+    for (const shift of dayShiftTypes) {
+      const key = `${day}-${shift}`;
+      const required = shift === "Mid" ? 2 : 3;
+      const isGap = (day === 3 && shift === "Evening") || (day === 15 && shift === "Morning") || (day === 22 && shift === "Mid");
+      const count = isGap ? Math.max(0, required - 1) : required;
+
+      const assignments: ShiftAssignment[] = [];
+      for (let i = 0; i < count; i++) {
+        const pool = i < 2 ? eligible : support;
+        const member = pool[(day + i + shiftTypes.indexOf(shift)) % pool.length];
+        assignments.push({ staffId: member.id, staffName: member.name, role: member.role });
+      }
+      schedule[key] = assignments;
+    }
+
+    // On-call — assign to 1 eligible provider
+    const onCallProvider = eligible[(day * 3) % eligible.length];
+    schedule[`${day}-On-Call`] = [{ staffId: onCallProvider.id, staffName: onCallProvider.name, role: onCallProvider.role }];
+  }
+
+  return schedule;
+}
+
+// ---------- On-Call Summaries ----------
+export function buildOnCallSummaries(schedule: Record<string, ShiftAssignment[]>): OnCallSummary[] {
+  const counts: Record<string, { name: string; count: number }> = {};
+  for (let day = 1; day <= DAYS_IN_MARCH; day++) {
+    const assignments = schedule[`${day}-On-Call`] || [];
+    for (const a of assignments) {
+      if (!counts[a.staffId]) counts[a.staffId] = { name: a.staffName, count: 0 };
+      counts[a.staffId].count++;
+    }
+  }
+  return Object.entries(counts).map(([id, { name, count }]) => ({
+    staffId: id,
+    staffName: name,
+    thisPayPeriod: Math.ceil(count / 2),
+    yearToDate: count + Math.floor(Math.random() * 8),
+  }));
+}
+
+// ---------- Leave Requests (mock) ----------
+export const leaveRequests: LeaveRequest[] = [
+  { id: "lr-1", staffId: "1", staffName: "Dr. Sarah Chen", leaveType: "PTO", startDay: 10, endDay: 12, status: "approved" },
+  { id: "lr-2", staffId: "4", staffName: "PA Lisa White", leaveType: "CME", startDay: 20, endDay: 21, status: "approved" },
+  { id: "lr-3", staffId: "7", staffName: "MA David Kim", leaveType: "Sick", startDay: 5, endDay: 5, status: "pending" },
+  { id: "lr-4", staffId: "2", staffName: "Dr. James Adams", leaveType: "PTO", startDay: 25, endDay: 28, status: "pending" },
+];
+
+// ---------- Rotation pattern calculator ----------
+export function calculateWorkingWeekends(
+  frequency: RotationFrequency,
+  startMonth: number, // 0-based
+  numMonths: number
+): { month: number; weekendDays: number[] }[] {
+  if (frequency === "custom") return [];
+  const results: { month: number; weekendDays: number[] }[] = [];
+  let weekendCounter = 0;
+
+  for (let m = startMonth; m < startMonth + numMonths; m++) {
+    const weekendDays: number[] = [];
+    // Simplified: every Nth weekend of the rolling period
+    for (let day = 1; day <= 31; day++) {
+      const dow = (new Date(2026, m % 12, day).getDay());
+      if (dow === 6) { // Saturday
+        weekendCounter++;
+        if (weekendCounter % (frequency as number) === 0) {
+          weekendDays.push(day);
+          if (day + 1 <= 31) weekendDays.push(day + 1); // Sunday
+        }
+      }
+    }
+    results.push({ month: m % 12, weekendDays });
+  }
+  return results;
+}
+
+// ---------- Swap Requests ----------
+export interface SwapRequest {
+  id: number;
+  requester: string;
+  date: string;
+  shift: ShiftType;
+  reason: string;
+  status: "pending" | "approved" | "denied";
+  candidates: string[];
+  acceptedBy?: string;
+}
+
+export const swapRequests: SwapRequest[] = [
+  { id: 1, requester: "PA Mike Torres", date: "Mar 15", shift: "Morning", reason: "Family event", status: "pending", candidates: ["PA Lisa White", "Dr. Adams"] },
+  { id: 2, requester: "MA David Kim", date: "Mar 22", shift: "Evening", reason: "Class conflict", status: "pending", candidates: ["MA Jessica Park"] },
+  { id: 3, requester: "Rachel Green", date: "Mar 8", shift: "Morning", reason: "Doctor appointment", status: "approved", candidates: ["Tom Harris"], acceptedBy: "Tom Harris" },
+];
+
+// ---------- Activity Feed ----------
+export interface ActivityItem {
+  text: string;
+  time: string;
+  type: "availability" | "schedule" | "swap" | "leave" | "oncall";
+}
+
+export const recentActivity: ActivityItem[] = [
+  { text: "Dr. Sarah Chen submitted availability for March", time: "2 hours ago", type: "availability" },
+  { text: "On-call schedule generated for March 2026", time: "6 hours ago", type: "oncall" },
+  { text: "Schedule draft generated for March 2026", time: "1 day ago", type: "schedule" },
+  { text: "PA Mike Torres requested shift swap on Mar 15", time: "2 days ago", type: "swap" },
+  { text: "PA Lisa White approved for CME leave Mar 20-21", time: "2 days ago", type: "leave" },
+  { text: "MA Jessica Park updated blackout dates", time: "3 days ago", type: "availability" },
+  { text: "Dr. James Adams requested PTO Mar 25-28", time: "4 days ago", type: "leave" },
+];

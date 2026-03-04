@@ -10,6 +10,7 @@ import {
   Stethoscope,
   ShieldCheck,
   User,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ const adminNav = [
   { href: "/staff", icon: Users, label: "Staff Roster" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
   { href: "/schedule", icon: Calendar, label: "Schedule" },
+  { href: "/team", icon: UsersRound, label: "Team View" },
   { href: "/swaps", icon: ArrowLeftRight, label: "Shift Swaps" },
   { href: "/admin", icon: ShieldCheck, label: "Admin" },
   { href: "/settings", icon: Settings, label: "Settings" },
@@ -36,6 +38,7 @@ const providerNav = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/staff/1", icon: User, label: "My Profile" },
   { href: "/schedule", icon: Calendar, label: "My Schedule" },
+  { href: "/team", icon: UsersRound, label: "Team View" },
   { href: "/swaps", icon: ArrowLeftRight, label: "Shift Swaps" },
 ];
 
