@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp, HandHelping, UserPlus, Check, X } from "lucide-react";
+import { Sparkles, ChevronLeft, ChevronRight, DollarSign, TrendingUp, HandHelping, UserPlus, Check, X, Bell, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,15 @@ const shiftTypes = ["Morning", "Mid", "Evening"];
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Assignment = { name: string; role: string };
-
+type AdminNotification = {
+  id: string;
+  type: "claimed" | "unclaimed";
+  provider: string;
+  shift: string;
+  day: number;
+  timestamp: Date;
+  read: boolean;
+};
 const staffPool = [
   { name: "Dr. Chen", role: "MD" },
   { name: "Dr. Adams", role: "MD" },
@@ -95,6 +103,21 @@ const Schedule = () => {
   const [selectedCell, setSelectedCell] = useState<{ day: number; shift: string } | null>(null);
   const [assignStaff, setAssignStaff] = useState("");
 
+  const [adminNotifications, setAdminNotifications] = useState<AdminNotification[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const unreadCount = adminNotifications.filter((n) => !n.read).length;
+
+  const addNotification = (type: "claimed" | "unclaimed", provider: string, shift: string, day: number) => {
+    setAdminNotifications((prev) => [
+      { id: `${Date.now()}`, type, provider, shift, day, timestamp: new Date(), read: false },
+      ...prev,
+    ]);
+  };
+
+  const markAllRead = () => {
+    setAdminNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
   const getRequired = (shift: string) => (shift === "Mid" ? 2 : 3);
 
   const handleCellClick = (day: number, shift: string) => {
@@ -124,6 +147,8 @@ const Schedule = () => {
       [key]: [...(prev[key] || []), PROVIDER_SELF],
     }));
 
+    addNotification("claimed", PROVIDER_SELF.name, claimedShift.shift, claimedShift.day);
+
     toast({
       title: "Shift Claimed!",
       description: `You've picked up the ${claimedShift.shift} shift on Mar ${claimedShift.day}.`,
@@ -138,6 +163,7 @@ const Schedule = () => {
               ...prev,
               [undoKey]: previousAssignments,
             }));
+            addNotification("unclaimed", PROVIDER_SELF.name, claimedShift.shift, claimedShift.day);
             toast({
               title: "Shift Unclaimed",
               description: `Removed yourself from ${claimedShift.shift} on Mar ${claimedShift.day}.`,
@@ -214,6 +240,70 @@ const Schedule = () => {
           </div>
           {isAdmin && (
             <>
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 relative"
+                  onClick={() => { setShowNotifications(!showNotifications); if (!showNotifications) markAllRead(); }}
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
+                      {unreadCount}
+                    </span>
+                  )}
+                </Button>
+                <AnimatePresence>
+                  {showNotifications && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.95 }}
+                      className="absolute right-0 top-11 w-80 z-50 rounded-lg border bg-popover text-popover-foreground shadow-lg"
+                    >
+                      <div className="flex items-center justify-between p-3 border-b">
+                        <p className="text-sm font-semibold">Shift Notifications</p>
+                        {adminNotifications.length > 0 && (
+                          <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => setAdminNotifications([])}>
+                            Clear all
+                          </Button>
+                        )}
+                      </div>
+                      <div className="max-h-64 overflow-y-auto">
+                        {adminNotifications.length === 0 ? (
+                          <div className="p-6 text-center text-sm text-muted-foreground">
+                            No notifications yet
+                          </div>
+                        ) : (
+                          adminNotifications.map((n) => (
+                            <div key={n.id} className={cn("flex items-start gap-3 p-3 border-b border-border/50 last:border-0", !n.read && "bg-primary/5")}>
+                              <div className={cn(
+                                "w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5",
+                                n.type === "claimed" ? "bg-emerald-500/15 text-emerald-600" : "bg-destructive/15 text-destructive"
+                              )}>
+                                {n.type === "claimed" ? <HandHelping className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium">
+                                  {n.provider} {n.type === "claimed" ? "claimed" : "unclaimed"} a shift
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {n.shift} shift — Mar {n.day}, 2026
+                                </p>
+                                <p className="text-[10px] text-muted-foreground/70 flex items-center gap-1 mt-0.5">
+                                  <Clock className="w-2.5 h-2.5" />
+                                  {n.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2">
                 <Sparkles className="w-4 h-4" />
                 Regenerate
