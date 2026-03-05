@@ -1,8 +1,6 @@
 import { ReactNode, createContext, useContext, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Users,
   Calendar,
   CalendarCheck,
   ArrowLeftRight,
@@ -11,8 +9,10 @@ import {
   ShieldCheck,
   User,
   UsersRound,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import BetaBadge from "@/components/BetaBadge";
 
 type ViewRole = "admin" | "provider";
 
@@ -23,23 +23,28 @@ const ViewRoleContext = createContext<{ role: ViewRole; setRole: (r: ViewRole) =
 
 export const useViewRole = () => useContext(ViewRoleContext);
 
-const adminNav = [
-  { href: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/staff", icon: Users, label: "Staff Roster" },
+interface NavTab {
+  href: string;
+  icon: typeof Calendar;
+  label: string;
+  beta?: boolean;
+}
+
+const adminTabs: NavTab[] = [
+  { href: "/", icon: Calendar, label: "Schedule" },
+  { href: "/team", icon: UsersRound, label: "Team" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
-  { href: "/schedule", icon: Calendar, label: "Schedule" },
-  { href: "/team", icon: UsersRound, label: "Team View" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Shift Swaps" },
-  { href: "/admin", icon: ShieldCheck, label: "Admin" },
-  { href: "/settings", icon: Settings, label: "Settings" },
+  { href: "/staff", icon: Users, label: "Staff", beta: true },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps", beta: true },
+  { href: "/admin", icon: ShieldCheck, label: "Admin", beta: true },
+  { href: "/settings", icon: Settings, label: "Settings", beta: true },
 ];
 
-const providerNav = [
-  { href: "/", icon: LayoutDashboard, label: "Dashboard" },
+const providerTabs: NavTab[] = [
+  { href: "/", icon: Calendar, label: "My Schedule" },
+  { href: "/team", icon: UsersRound, label: "Team" },
   { href: "/staff/1", icon: User, label: "My Profile" },
-  { href: "/schedule", icon: Calendar, label: "My Schedule" },
-  { href: "/team", icon: UsersRound, label: "Team View" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Shift Swaps" },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps", beta: true },
 ];
 
 interface AppLayoutProps {
@@ -49,152 +54,115 @@ interface AppLayoutProps {
 const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const [role, setRole] = useState<ViewRole>("admin");
-  const navItems = role === "admin" ? adminNav : providerNav;
+  const tabs = role === "admin" ? adminTabs : providerTabs;
+
+  const isActive = (href: string) => {
+    if (href === "/") return location.pathname === "/";
+    return location.pathname.startsWith(href);
+  };
 
   return (
     <ViewRoleContext.Provider value={{ role, setRole }}>
-      <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <aside className="hidden md:flex w-64 flex-col bg-sidebar border-r border-sidebar-border">
-          {/* Logo */}
-          <div className="flex items-center gap-3 px-6 py-5 border-b border-sidebar-border">
-            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-sidebar-primary">
-              <Stethoscope className="w-5 h-5 text-sidebar-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-sidebar-primary-foreground tracking-tight">
-                ShiftMD
-              </h1>
-              <p className="text-xs text-sidebar-foreground/60">AI Scheduling</p>
-            </div>
-          </div>
+      <div className="min-h-screen flex flex-col">
+        {/* Top Header */}
+        <header className="sticky top-0 z-50 bg-sidebar border-b border-sidebar-border">
+          <div className="max-w-7xl mx-auto px-4 md:px-6">
+            {/* Top row: Logo + Role toggle */}
+            <div className="flex items-center justify-between h-14">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-sidebar-primary">
+                  <Stethoscope className="w-4 h-4 text-sidebar-primary-foreground" />
+                </div>
+                <div>
+                  <h1 className="text-base font-bold text-sidebar-primary-foreground tracking-tight leading-none">
+                    ShiftMD
+                  </h1>
+                  <p className="text-[10px] text-sidebar-foreground/50 leading-none mt-0.5">AI Scheduling</p>
+                </div>
+              </div>
 
-          {/* Role Toggle */}
-          <div className="px-3 pt-4 pb-2">
-            <div className="flex rounded-lg bg-sidebar-accent/50 p-1">
-              <button
-                onClick={() => setRole("admin")}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-all",
-                  role === "admin"
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                )}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Admin
-              </button>
-              <button
-                onClick={() => setRole("provider")}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-all",
-                  role === "provider"
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                )}
-              >
-                <Stethoscope className="w-3.5 h-3.5" />
-                Provider
-              </button>
-            </div>
-          </div>
+              <div className="flex items-center gap-3">
+                {/* Role Toggle */}
+                <div className="flex rounded-lg bg-sidebar-accent/50 p-0.5">
+                  <button
+                    onClick={() => setRole("admin")}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                      role === "admin"
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                        : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    Admin
+                  </button>
+                  <button
+                    onClick={() => setRole("provider")}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                      role === "provider"
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                        : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <Stethoscope className="w-3 h-3" />
+                    Provider
+                  </button>
+                </div>
 
-          {/* Nav */}
-          <nav className="flex-1 px-3 py-2 space-y-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.href;
-              return (
+                {/* User avatar */}
+                <div className="hidden sm:flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
+                    {role === "admin" ? "AM" : "DR"}
+                  </div>
+                  <span className="text-xs text-sidebar-foreground/70 hidden md:block">
+                    {role === "admin" ? "Admin" : "Dr. Chen"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tab row */}
+            <nav className="flex gap-0.5 -mb-px overflow-x-auto scrollbar-none">
+              {tabs.map((tab) => (
                 <Link
-                  key={item.href}
-                  to={item.href}
+                  key={tab.href}
+                  to={tab.href}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent text-sidebar-primary"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
+                    "flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+                    isActive(tab.href)
+                      ? "border-sidebar-primary text-sidebar-primary-foreground"
+                      : "border-transparent text-sidebar-foreground/50 hover:text-sidebar-foreground/80 hover:border-sidebar-foreground/20"
                   )}
                 >
-                  <item.icon className="w-4.5 h-4.5" />
-                  {item.label}
+                  <tab.icon className="w-4 h-4" />
+                  {tab.label}
+                  {tab.beta && <BetaBadge />}
                 </Link>
-              );
-            })}
-          </nav>
-
-          {/* Footer */}
-          <div className="px-4 py-4 border-t border-sidebar-border">
-            <div className="flex items-center gap-3 px-2">
-              <div className="w-8 h-8 rounded-full bg-sidebar-muted flex items-center justify-center text-xs font-semibold text-sidebar-foreground">
-                {role === "admin" ? "AM" : "DR"}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-sidebar-accent-foreground truncate">
-                  {role === "admin" ? "Admin Manager" : "Dr. Sarah Chen"}
-                </p>
-                <p className="text-xs text-sidebar-foreground/60 truncate">
-                  {role === "admin" ? "admin@clinic.com" : "s.chen@clinic.com"}
-                </p>
-              </div>
-            </div>
+              ))}
+            </nav>
           </div>
-        </aside>
-
-        {/* Mobile header */}
-        <div className="md:hidden fixed top-0 inset-x-0 z-50 h-14 bg-sidebar border-b border-sidebar-border flex items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-sidebar-primary">
-              <Stethoscope className="w-4 h-4 text-sidebar-primary-foreground" />
-            </div>
-            <span className="text-base font-bold text-sidebar-primary-foreground">ShiftMD</span>
-          </div>
-          <div className="flex rounded-lg bg-sidebar-accent/50 p-0.5">
-            <button
-              onClick={() => setRole("admin")}
-              className={cn(
-                "px-2.5 py-1.5 rounded-md text-[10px] font-semibold transition-all",
-                role === "admin"
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                  : "text-sidebar-foreground/60"
-              )}
-            >
-              Admin
-            </button>
-            <button
-              onClick={() => setRole("provider")}
-              className={cn(
-                "px-2.5 py-1.5 rounded-md text-[10px] font-semibold transition-all",
-                role === "provider"
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                  : "text-sidebar-foreground/60"
-              )}
-            >
-              Provider
-            </button>
-          </div>
-        </div>
+        </header>
 
         {/* Mobile bottom nav */}
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-50 h-16 bg-sidebar border-t border-sidebar-border flex items-center justify-around px-2">
-          {navItems.slice(0, 5).map((item) => {
-            const isActive = location.pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={cn(
-                  "flex flex-col items-center gap-1 px-2 py-1 rounded-lg text-xs transition-colors",
-                  isActive ? "text-sidebar-primary" : "text-sidebar-foreground/60"
-                )}
-              >
-                <item.icon className="w-5 h-5" />
-                <span>{item.label.split(" ")[0]}</span>
-              </Link>
-            );
-          })}
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-50 h-14 bg-sidebar border-t border-sidebar-border flex items-center justify-around px-1">
+          {tabs.slice(0, 5).map((tab) => (
+            <Link
+              key={tab.href}
+              to={tab.href}
+              className={cn(
+                "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] transition-colors",
+                isActive(tab.href) ? "text-sidebar-primary" : "text-sidebar-foreground/50"
+              )}
+            >
+              <tab.icon className="w-4.5 h-4.5" />
+              <span>{tab.label.split(" ")[0]}</span>
+            </Link>
+          ))}
         </div>
 
         {/* Main content */}
-        <main className="flex-1 md:ml-0 mt-14 md:mt-0 mb-16 md:mb-0 overflow-auto">
+        <main className="flex-1 mb-14 md:mb-0 overflow-auto">
           <div className="p-4 md:p-8 max-w-7xl mx-auto">{children}</div>
         </main>
       </div>
