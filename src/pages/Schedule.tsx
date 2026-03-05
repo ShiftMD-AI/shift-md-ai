@@ -148,8 +148,8 @@ const Schedule = () => {
     return filtered;
   };
 
-  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); };
-  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); };
+  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
+  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
 
   const toggleAvailDay = (day: number) => {
     if (availSubmitted) return;
@@ -228,7 +228,7 @@ const Schedule = () => {
               )}
             </>
           )}
-          {isAdmin && isCurrent && (
+          {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
                 <Sparkles className="w-4 h-4" />Regenerate
@@ -436,7 +436,7 @@ const Schedule = () => {
           )}
 
           {/* Future month (admin) — not yet generated */}
-          {isFuture && isAdmin && (
+          {isFuture && isAdmin && !isDraft && (
             <div className="flex items-center justify-between gap-2 text-sm bg-muted/50 border border-border rounded-[var(--radius)] px-4 py-3">
               <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been generated yet.</span>
               <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
@@ -445,8 +445,8 @@ const Schedule = () => {
             </div>
           )}
 
-          {/* Schedule Grid — show for current & past */}
-          {(isCurrent || isPast) && (
+          {/* Schedule Grid — show for current, past, or generated draft */}
+          {(isCurrent || isPast || (isFuture && isAdmin && isDraft)) && (
             <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
               <Card className="overflow-hidden">
                 <CardContent className="p-0">
