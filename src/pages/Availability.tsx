@@ -4,6 +4,8 @@ import {
   CalendarCheck, Clock, Send, ChevronDown, ChevronRight, Bell, Mail, MessageSquare,
   AlertCircle, Filter, Users, CalendarDays, Sun, Moon, Sunset, Phone, Eye,
 } from "lucide-react";
+import { useViewRole } from "@/components/AppLayout";
+import ProviderAvailabilityView from "@/components/ProviderAvailabilityView";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +42,7 @@ const totalCount = submissionStatus.length;
 const missingStaff = submissionStatus.filter((s) => !s.submitted);
 
 const Availability = () => {
+  const { role } = useViewRole();
   const { toast } = useToast();
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -67,6 +70,10 @@ const Availability = () => {
   });
 
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+
+  if (role === "provider") {
+    return <ProviderAvailabilityView />;
+  }
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
