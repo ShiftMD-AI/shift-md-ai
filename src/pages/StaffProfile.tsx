@@ -3,12 +3,14 @@ import { useParams, Link } from "react-router-dom";
 import { useViewRole } from "@/components/AppLayout";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, CalendarCheck, Clock, Save, Trash2, Sparkles, Loader2,
-  Briefcase, HeartPulse, GraduationCap, RotateCcw, Phone, ChevronRight, Bot,
+  ArrowLeft, Save, Briefcase, HeartPulse, GraduationCap, RotateCcw, Phone,
+  User, MapPin, Award, Heart, Building2, Calendar,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,9 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
-  staffMembers, roleBadgeMap, daysInMonth, firstDayOfWeek, leaveRequests,
-  prefillAvailability,
-  type RotationFrequency, type LeaveType,
+  staffMembers, roleBadgeMap, leaveRequests,
+  type LeaveType,
 } from "@/lib/mockData";
 
 const shiftOptions = [
@@ -35,19 +36,18 @@ const StaffProfile = () => {
   const isAdmin = viewRole === "admin";
   const staff = staffMembers.find((s) => s.id === (id || ""));
 
-  const prefill = staff ? prefillAvailability(staff) : { available: [], blackout: [] };
-  const [availableDays, setAvailableDays] = useState<number[]>(prefill.available);
-  const [blackoutDays, setBlackoutDays] = useState<number[]>(prefill.blackout);
-  const [selectionMode, setSelectionMode] = useState<"available" | "blackout">("available");
   const [preferredShifts, setPreferredShifts] = useState<string[]>([]);
-  const [aiPrefilled, setAiPrefilled] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
-  const [notes, setNotes] = useState("");
   const [rotationFreq, setRotationFreq] = useState<string>(
     staff?.rotationPattern?.frequency?.toString() || ""
   );
   const [blockFriday, setBlockFriday] = useState(staff?.rotationPattern?.blockFridayBefore ?? false);
   const [blockMonTue, setBlockMonTue] = useState(staff?.rotationPattern?.blockMondayTuesdayAfter ?? false);
+
+  // Profile fields
+  const [homeClinic, setHomeClinic] = useState("Valley Urgent Care — Main Campus");
+  const [certifications, setCertifications] = useState("ACLS, BLS, PALS");
+  const [hobbies, setHobbies] = useState("");
+  const [bio, setBio] = useState("");
 
   if (!staff) {
     return (
@@ -58,29 +58,14 @@ const StaffProfile = () => {
     );
   }
 
-  const toggleDay = (day: number) => {
-    if (selectionMode === "available") {
-      setBlackoutDays((prev) => prev.filter((d) => d !== day));
-      setAvailableDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]);
-    } else {
-      setAvailableDays((prev) => prev.filter((d) => d !== day));
-      setBlackoutDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]);
-    }
-    setAiPrefilled(false); // user modified the AI suggestion
-  };
-
-  const handleSubmit = () => {
-    setSubmitted(true);
-    toast({ title: "Availability Submitted", description: `${staff.name}'s availability for March 2026 has been saved.` });
-  };
-
   const handleSaveRotation = () => {
     toast({ title: "Rotation Pattern Saved", description: `Working every ${rotationFreq}th weekend with blocking preferences saved.` });
   };
 
-  const ptoRemaining = staff.leaveBank.pto.total - staff.leaveBank.pto.used;
-  const sickRemaining = staff.leaveBank.sick.total - staff.leaveBank.sick.used;
-  const cmeRemaining = staff.leaveBank.cme.total - staff.leaveBank.cme.used;
+  const handleSaveProfile = () => {
+    toast({ title: "Profile Saved", description: "Your profile has been updated." });
+  };
+
   const staffLeaves = leaveRequests.filter((lr) => lr.staffId === staff.id);
 
   return (
@@ -105,114 +90,88 @@ const StaffProfile = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="availability" className="space-y-4">
+      <Tabs defaultValue="profile" className="space-y-4">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="availability">Availability</TabsTrigger>
+          <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="leave">Leave Bank</TabsTrigger>
           <TabsTrigger value="rotation">Rotation</TabsTrigger>
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
         </TabsList>
 
-        {/* Availability Tab */}
-        <TabsContent value="availability" className="space-y-4">
-          {/* AI Prefill Banner */}
-          {aiPrefilled && !submitted && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-start gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5"
-            >
-              <Bot className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">AI-Prefilled Availability</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  This calendar was pre-populated based on your rotation pattern
-                  {staff.rotationPattern ? ` (every ${staff.rotationPattern.frequency}th weekend)` : ""}
-                  {staff.rotationPattern?.blockFridayBefore ? ", Friday blocking" : ""}
-                  {staff.rotationPattern?.blockMondayTuesdayAfter ? ", Mon-Tue recovery" : ""}
-                  , and approved leave. Review and adjust before submitting.
-                </p>
-              </div>
-              <Badge variant="secondary" className="text-[10px] shrink-0 gap-1">
-                <Sparkles className="w-3 h-3" />
-                AI Generated
-              </Badge>
-            </motion.div>
-          )}
+        {/* Profile Tab */}
+        <TabsContent value="profile" className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <User className="w-4 h-4 text-secondary" />Employee Info
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Role</Label>
+                    <p className="text-sm font-medium mt-0.5">{staff.role}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Employment</Label>
+                    <p className="text-sm font-medium mt-0.5">{staff.type === "FT" ? "Full-Time" : "Part-Time"}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Tenure</Label>
+                    <p className="text-sm font-medium mt-0.5">{staff.seniority} year{staff.seniority !== 1 ? "s" : ""}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Monthly Hours</Label>
+                    <p className="text-sm font-medium mt-0.5">{staff.monthlyHours}h</p>
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Email</Label>
+                  <p className="text-sm font-medium mt-0.5">{staff.email}</p>
+                </div>
+              </CardContent>
+            </Card>
 
-          {submitted && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-3 p-3 rounded-lg border border-status-covered/30 bg-status-covered/5"
-            >
-              <CalendarCheck className="w-5 h-5 text-status-covered" />
-              <p className="text-sm font-medium text-status-covered">Availability submitted for March 2026</p>
-            </motion.div>
-          )}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-secondary" />Clinic Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-xs">Home Clinic</Label>
+                  <Input value={homeClinic} onChange={(e) => setHomeClinic(e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label className="text-xs">Certifications</Label>
+                  <Input value={certifications} onChange={(e) => setCertifications(e.target.value)} placeholder="e.g. ACLS, BLS, PALS" className="mt-1" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
           <Card>
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg">March 2026 Availability</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1">Deadline: <span className="font-semibold text-foreground">Feb 25, 2026</span></p>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant={selectionMode === "available" ? "default" : "outline"} onClick={() => setSelectionMode("available")} className="text-xs gap-1.5">
-                    <CalendarCheck className="w-3.5 h-3.5" />Available
-                  </Button>
-                  <Button size="sm" variant={selectionMode === "blackout" ? "destructive" : "outline"} onClick={() => setSelectionMode("blackout")} className="text-xs gap-1.5">
-                    <Trash2 className="w-3.5 h-3.5" />Blackout
-                  </Button>
-                </div>
-              </div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Heart className="w-4 h-4 text-secondary" />About
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-7 gap-1 mb-1">
-                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                  <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1.5">{d}</div>
-                ))}
+            <CardContent className="space-y-4">
+              <div>
+                <Label className="text-xs">Hobbies & Interests</Label>
+                <Input value={hobbies} onChange={(e) => setHobbies(e.target.value)} placeholder="e.g. Trail running, cooking, photography" className="mt-1" />
               </div>
-              <div className="grid grid-cols-7 gap-1">
-                {Array.from({ length: firstDayOfWeek }, (_, i) => <div key={`e-${i}`} />)}
-                {Array.from({ length: daysInMonth }, (_, i) => {
-                  const day = i + 1;
-                  const isAvailable = availableDays.includes(day);
-                  const isBlackout = blackoutDays.includes(day);
-                  return (
-                    <button key={day} onClick={() => toggleDay(day)} disabled={submitted}
-                      className={cn("aspect-square rounded-lg text-sm font-medium flex items-center justify-center transition-all cursor-pointer border-2",
-                        isBlackout ? "bg-destructive/15 text-destructive border-destructive/40" :
-                        isAvailable ? "bg-status-covered/15 text-status-covered border-status-covered/40" :
-                        "bg-muted text-muted-foreground border-transparent hover:border-muted-foreground/20",
-                        submitted && "opacity-60 cursor-not-allowed"
-                      )}>
-                      {day}
-                    </button>
-                  );
-                })}
+              <div>
+                <Label className="text-xs">Bio</Label>
+                <Textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="A short bio for your teammates..." className="mt-1 min-h-[80px]" />
               </div>
-              <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
-                <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-status-covered/30 border border-status-covered/40" />Available ({availableDays.length})</div>
-                <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive/30 border border-destructive/40" />Blackout ({blackoutDays.length})</div>
-              </div>
+              <Button onClick={handleSaveProfile} className="gap-2">
+                <Save className="w-4 h-4" />Save Profile
+              </Button>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Notes</CardTitle></CardHeader>
-            <CardContent>
-              <Textarea placeholder="Additional scheduling notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[80px]" disabled={submitted} />
-            </CardContent>
-          </Card>
-          {!submitted && (
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                {aiPrefilled && <><Sparkles className="w-3 h-3" /> AI-suggested — review before submitting</>}
-              </p>
-              <Button onClick={handleSubmit} className="gap-2"><Save className="w-4 h-4" />Submit Availability</Button>
-            </div>
-          )}
         </TabsContent>
 
         {/* Leave Bank Tab */}
@@ -241,7 +200,6 @@ const StaffProfile = () => {
             })}
           </div>
 
-          {/* Leave History */}
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-base">Leave Requests</CardTitle></CardHeader>
             <CardContent>
@@ -312,7 +270,6 @@ const StaffProfile = () => {
             </CardContent>
           </Card>
 
-          {/* 3-Month Rolling Preview */}
           {rotationFreq && (
             <Card>
               <CardHeader className="pb-2">
