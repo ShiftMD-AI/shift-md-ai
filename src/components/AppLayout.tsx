@@ -1,6 +1,7 @@
 import { ReactNode, createContext, useContext, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOrganization } from "@/hooks/useOrganization";
 import { useSubscription } from "@/hooks/useSubscription";
 import TrialWarningBanner from "@/components/TrialWarningBanner";
 import {
@@ -11,12 +12,8 @@ import {
   Stethoscope,
   ShieldCheck,
   LogOut,
-  User,
-  UsersRound,
-  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
 import NotificationBell from "@/components/NotificationBell";
 import ShiftBuddyChat from "@/components/ShiftBuddyChat";
 
@@ -37,19 +34,14 @@ interface NavTab {
 
 const adminTabs: NavTab[] = [
   { href: "/", icon: Calendar, label: "Schedule" },
-  { href: "/team", icon: UsersRound, label: "Team" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
-  { href: "/staff", icon: Users, label: "Staff" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps" },
-  { href: "/admin", icon: ShieldCheck, label: "Admin" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 const providerTabs: NavTab[] = [
   { href: "/", icon: Calendar, label: "Schedule" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
-  { href: "/staff/1", icon: User, label: "My Profile" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps" },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Requests" },
 ];
 
 interface AppLayoutProps {
@@ -59,10 +51,16 @@ interface AppLayoutProps {
 const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut, user } = useAuth();
+  const { signOut, user, isDemo } = useAuth();
+  const { data: orgInfo } = useOrganization();
   const { showTrialWarning, daysRemaining } = useSubscription();
-  const [role, setRole] = useState<ViewRole>("admin");
-  const tabs = role === "admin" ? adminTabs : providerTabs;
+
+  // For demo users: allow toggling. For real users: detect from DB.
+  const detectedRole: ViewRole = orgInfo?.role ?? "admin";
+  const [demoRoleOverride, setDemoRoleOverride] = useState<ViewRole>("admin");
+  const effectiveRole = isDemo ? demoRoleOverride : detectedRole;
+
+  const tabs = effectiveRole === "admin" ? adminTabs : providerTabs;
 
   const handleSignOut = async () => {
     await signOut();
@@ -75,7 +73,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   };
 
   return (
-    <ViewRoleContext.Provider value={{ role, setRole }}>
+    <ViewRoleContext.Provider value={{ role: effectiveRole, setRole: setDemoRoleOverride }}>
       <div className="min-h-screen flex flex-col">
         {/* Trial warning banner */}
         {showTrialWarning && daysRemaining !== null && (
@@ -84,7 +82,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         {/* Top Header */}
         <header className="sticky top-0 z-50 bg-sidebar border-b border-sidebar-border">
           <div className="max-w-7xl mx-auto px-4 md:px-6">
-            {/* Top row: Logo + Role toggle */}
+            {/* Top row: Logo + actions */}
             <div className="flex items-center justify-between h-14">
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-sidebar-primary">
@@ -99,45 +97,47 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               </div>
 
               <div className="flex items-center gap-3">
-                {/* Role Toggle */}
-                <div className="flex rounded-lg bg-sidebar-accent/50 p-0.5">
-                  <button
-                    onClick={() => setRole("admin")}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
-                      role === "admin"
-                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                        : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                    )}
-                  >
-                    <ShieldCheck className="w-3 h-3" />
-                    Admin
-                  </button>
-                  <button
-                    onClick={() => setRole("provider")}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
-                      role === "provider"
-                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                        : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
-                    )}
-                  >
-                    <Stethoscope className="w-3 h-3" />
-                    Provider
-                  </button>
-                </div>
+                {/* Role Toggle — only for demo account */}
+                {isDemo && (
+                  <div className="flex rounded-lg bg-sidebar-accent/50 p-0.5">
+                    <button
+                      onClick={() => setDemoRoleOverride("admin")}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                        demoRoleOverride === "admin"
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                          : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      <ShieldCheck className="w-3 h-3" />
+                      Admin
+                    </button>
+                    <button
+                      onClick={() => setDemoRoleOverride("provider")}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                        demoRoleOverride === "provider"
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                          : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      <Stethoscope className="w-3 h-3" />
+                      Provider
+                    </button>
+                  </div>
+                )}
 
                 {/* Notification bell + User avatar & sign out */}
                 <NotificationBell />
                 <div className="hidden sm:flex items-center gap-2">
-                  <Link to="/my-profile" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                  <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
                       {(user?.email?.[0] || "U").toUpperCase()}
                     </div>
                     <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
                       {user?.email || "User"}
                     </span>
-                  </Link>
+                  </div>
                   <button onClick={handleSignOut} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors" title="Sign out">
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -168,7 +168,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
         {/* Mobile bottom nav */}
         <div className="md:hidden fixed bottom-0 inset-x-0 z-50 h-14 bg-sidebar border-t border-sidebar-border flex items-center justify-around px-1">
-          {tabs.slice(0, 5).map((tab) => (
+          {tabs.map((tab) => (
             <Link
               key={tab.href}
               to={tab.href}
@@ -178,7 +178,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               )}
             >
               <tab.icon className="w-4.5 h-4.5" />
-              <span>{tab.label.split(" ")[0]}</span>
+              <span>{tab.label}</span>
             </Link>
           ))}
         </div>
