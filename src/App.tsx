@@ -17,6 +17,7 @@ import AdminPanel from "@/pages/AdminPanel";
 import AdminOnboarding from "@/pages/AdminOnboarding";
 import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
+import ResetPassword from "@/pages/ResetPassword";
 import PlanSelection from "@/pages/PlanSelection";
 import NotFound from "./pages/NotFound";
 
@@ -86,6 +87,7 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/plans" element={<PlanGate />} />
             <Route path="/" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
