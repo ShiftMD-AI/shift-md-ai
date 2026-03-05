@@ -53,6 +53,10 @@ export type Database = {
           display_name: string | null
           id: string
           is_demo: boolean
+          notification_email: boolean
+          notification_in_app: boolean
+          notification_sms: boolean
+          phone_number: string | null
           plan_tier: Database["public"]["Enums"]["plan_tier"] | null
           subscription_status: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at: string | null
@@ -64,6 +68,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_demo?: boolean
+          notification_email?: boolean
+          notification_in_app?: boolean
+          notification_sms?: boolean
+          phone_number?: string | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
@@ -75,6 +83,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_demo?: boolean
+          notification_email?: boolean
+          notification_in_app?: boolean
+          notification_sms?: boolean
+          phone_number?: string | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
