@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useViewRole } from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { swapRequests, tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
+import { tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
+import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
 import TradingBlockCard from "@/components/TradingBlockCard";
 
 const mockSchedule = buildMockSchedule();
@@ -193,7 +194,12 @@ const ShiftSwaps = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
   const { toast } = useToast();
-  const [swaps, setSwaps] = useState(swapRequests);
+  const { data: fetchedSwaps = [] } = useShiftSwaps();
+  const [swaps, setSwaps] = useState<SwapRequest[]>([]);
+  
+  // Sync fetched swaps into local state for optimistic UI
+  useState(() => { setSwaps(fetchedSwaps); });
+  if (swaps.length === 0 && fetchedSwaps.length > 0) setSwaps(fetchedSwaps);
 
   const handleAction = (id: number, action: string) => {
     setSwaps((prev) =>

@@ -17,19 +17,28 @@
 - `useStaffMembers` hook — fetches from DB (mock for demo users)
 - `useScheduleAssignments` / `useSaveSchedule` / `useAssignStaff` hooks
 - StaffRoster page — uses `useStaffMembers` hook
-- Schedule page — uses `useStaffMembers` hook
+- Schedule page — uses `useStaffMembers` and `useLeaveRequests` hooks
 
 ---
 
-## Phase 2 — TODO
+## Phase 2 — COMPLETED
 
-1. **Shift swap persistence** — `shift_swaps` table
-2. **Leave request persistence** — `leave_requests` table  
-3. **Provider invite flow** — admin invites by email
-4. **Team rules persistence** — `team_rules` table
+### Database tables created:
+- `shift_swaps` — with `swap_status` enum (proposed/countered/agreed/pending_admin/approved/denied)
+- `leave_requests` — with `leave_type` enum (PTO/Sick/CME) and `leave_status` enum (pending/approved/denied)
+
+### Code refactored:
+- `useShiftSwaps` / `useUpdateSwapStatus` / `useCreateSwap` hooks
+- `useLeaveRequests` / `useCreateLeaveRequest` / `useUpdateLeaveStatus` hooks
+- ShiftSwaps page — uses `useShiftSwaps` hook
+- Schedule page — uses `useLeaveRequests` hook for assign dialog filtering
+
+---
 
 ## Phase 3 — TODO
 
-5. **Multi-tenant org support** — org creation in onboarding
-6. **Real notification triggers** — on schedule publish, swap proposed, etc.
-7. **Email verification** — enforce on signup
+1. **Admin onboarding** — wire org creation + admin role assignment
+2. **Provider invite flow** — admin invites by email
+3. **Team rules persistence** — `team_rules` table
+4. **Real notification triggers** — on schedule publish, swap proposed, etc.
+5. **Email verification** — enforce on signup
