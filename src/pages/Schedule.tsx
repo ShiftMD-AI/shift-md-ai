@@ -151,21 +151,15 @@ const Schedule = () => {
       {/* Getting Started Checklist */}
       {isAdmin && isCurrent && <GettingStartedChecklist />}
 
-      {/* Header */}
+      {/* Header — always stable */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-            {isAdmin ? "Schedule" : "My Schedule"}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {showAvailability
-              ? `${monthInfo.label} 2026 — Submit your availability`
-              : `${monthInfo.label} 2026 — ${isAdmin ? (isCurrent ? "Draft" : isPast ? "Published" : "Not yet generated") : "View your assignments"}`
-            }
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Month navigation */}
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+              {isAdmin ? "Schedule" : "My Schedule"}
+            </h1>
+          </div>
+          {/* Month navigation — always visible */}
           <div className="flex items-center gap-1 border border-border rounded-lg">
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={prevMonth} disabled={selectedMonth === 0}>
               <ChevronLeft className="w-4 h-4" />
@@ -177,10 +171,10 @@ const Schedule = () => {
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
-
-          {showScheduleGrid && (
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {showScheduleGrid && (isCurrent || isPast) && (
             <>
-              {/* Week/Month toggle */}
               <div className="flex rounded-lg border border-border p-0.5">
                 <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
                 <Button variant={viewMode === "month" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("month")}>Month</Button>
@@ -198,31 +192,40 @@ const Schedule = () => {
                   </Button>
                 </div>
               )}
-              {isAdmin && isCurrent ? (
-                <>
-                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                    <Sparkles className="w-4 h-4" />Regenerate
-                  </Button>
-                  <Button>Publish</Button>
-                  <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
-                </>
-              ) : !isAdmin && isCurrent ? (
-                <>
-                  <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
-                    <Sparkles className="w-4 h-4" />Suggest Changes
-                  </Button>
-                  <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
-                </>
-              ) : null}
+            </>
+          )}
+          {isAdmin && isCurrent && (
+            <>
+              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
+                <Sparkles className="w-4 h-4" />Regenerate
+              </Button>
+              <Button>Publish</Button>
+              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+            </>
+          )}
+          {!isAdmin && isCurrent && (
+            <>
+              <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
+                <Sparkles className="w-4 h-4" />Suggest Changes
+              </Button>
+              <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
             </>
           )}
         </div>
       </div>
 
+      {/* Subtitle — context for the selected month */}
+      <p className="text-sm text-muted-foreground -mt-3">
+        {showAvailability
+          ? "Submit your availability for this month"
+          : isPast ? "Published schedule" : isCurrent ? (isAdmin ? "Draft" : "Your current assignments") : isAdmin ? "Not yet generated" : ""
+        }
+      </p>
+
       {/* ── FUTURE MONTH: Availability Submission (Provider) ── */}
       {showAvailability && (
         <AnimatePresence mode="wait">
-          <motion.div key={`avail-${selectedMonth}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-4">
+          <motion.div key={`avail-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-4">
             {/* AI Prefill Banner */}
             {aiPrefilled && !availSubmitted && (
               <div className="flex items-start gap-3 p-3 rounded-[var(--radius)] border border-primary/20 bg-primary/5">
@@ -405,7 +408,7 @@ const Schedule = () => {
 
           {/* Schedule Grid — show for current & past */}
           {(isCurrent || isPast) && (
-            <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
               <Card className="overflow-hidden">
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
