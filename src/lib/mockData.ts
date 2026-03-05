@@ -496,7 +496,7 @@ export const tradingBlock: TradingBlockItem[] = [
     id: "tb-1",
     staffId: "5", staffName: "NP Andrea Bell", role: "NP",
     shifts: [{ day: 18, shift: "On-Call", coverage: "full" }],
-    note: "Conference conflict — happy to swap for any weekday shift",
+    note: "Conference conflict — happy to swap for any weekday shift. Will Zelle $200 💰",
     listedAt: "3 hours ago",
     willingToAccept: "anything",
     offers: [

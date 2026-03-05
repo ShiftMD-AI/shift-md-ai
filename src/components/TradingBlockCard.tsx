@@ -283,7 +283,12 @@ const TradingBlockCard = ({ schedule }: TradingBlockCardProps) => {
                       <ShiftBadge key={i} day={s.day} shift={s.shift} coverage={s.coverage} />
                     ))}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 truncate">{item.note}</p>
+                  {item.note && (
+                    <div className="flex items-start gap-1.5 mt-1.5 px-2 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/20">
+                      <MessageSquare className="w-3 h-3 text-amber-600 mt-0.5 shrink-0" />
+                      <p className="text-xs font-medium text-amber-700 dark:text-amber-400">{item.note}</p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
