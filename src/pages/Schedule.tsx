@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Sparkles, Bell, Phone, Sun, Moon, Sunset, Filter, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,8 @@ const shiftIcons: Record<ShiftType, typeof Sun> = {
   "On-Call": Phone,
 };
 
+const SELF_ID = "1";
+
 const Schedule = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
@@ -32,6 +34,8 @@ const Schedule = () => {
   const [schedule, setSchedule] = useState(() => buildMockSchedule());
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
+  const [justMe, setJustMe] = useState(false);
+  const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -49,13 +53,21 @@ const Schedule = () => {
     return pp?.index ?? 0;
   };
 
-  // Week view: 7 days at a time
+  const totalWeeks = Math.ceil(daysInMonth / 7);
   const weekStart = viewWeek * 7 + 1;
   const weekEnd = Math.min(weekStart + 6, daysInMonth);
-  const weekDays = Array.from({ length: weekEnd - weekStart + 1 }, (_, i) => weekStart + i);
-  const totalWeeks = Math.ceil(daysInMonth / 7);
+  const visibleDays = viewMode === "month"
+    ? Array.from({ length: daysInMonth }, (_, i) => i + 1)
+    : Array.from({ length: weekEnd - weekStart + 1 }, (_, i) => weekStart + i);
 
   const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+
+  const filterAssignments = (assignments: ShiftAssignment[]) => {
+    let filtered = assignments;
+    if (justMe) filtered = filtered.filter((a) => a.staffId === SELF_ID);
+    else if (filterRole !== "all") filtered = filtered.filter((a) => a.role === filterRole);
+    return filtered;
+  };
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
@@ -68,17 +80,24 @@ const Schedule = () => {
           <p className="text-muted-foreground mt-1">March 2026 — {isAdmin ? "Draft" : "View your assignments"}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 border border-border rounded-lg">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.max(0, viewWeek - 1))} disabled={viewWeek === 0}>
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <span className="text-sm font-medium px-2 min-w-[6rem] text-center">
-              Mar {weekStart}–{weekEnd}
-            </span>
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.min(totalWeeks - 1, viewWeek + 1))} disabled={viewWeek >= totalWeeks - 1}>
-              <ChevronRight className="w-4 h-4" />
-            </Button>
+          {/* Week/Month toggle */}
+          <div className="flex rounded-lg border border-border p-0.5">
+            <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
+            <Button variant={viewMode === "month" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("month")}>Month</Button>
           </div>
+          {viewMode === "week" && (
+            <div className="flex items-center gap-1 border border-border rounded-lg">
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.max(0, viewWeek - 1))} disabled={viewWeek === 0}>
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <span className="text-sm font-medium px-2 min-w-[6rem] text-center">
+                Mar {weekStart}–{weekEnd}
+              </span>
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.min(totalWeeks - 1, viewWeek + 1))} disabled={viewWeek >= totalWeeks - 1}>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
           {isAdmin ? (
             <>
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
@@ -100,7 +119,7 @@ const Schedule = () => {
 
       {/* Controls Row */}
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={filterRole} onValueChange={setFilterRole}>
+        <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
           <SelectTrigger className="w-36 h-9">
             <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
             <SelectValue placeholder="All Roles" />
@@ -114,6 +133,15 @@ const Schedule = () => {
             <SelectItem value="Front Desk">Front Desk</SelectItem>
           </SelectContent>
         </Select>
+        <Button
+          size="sm"
+          variant={justMe ? "default" : "outline"}
+          className="text-xs h-9 gap-1.5"
+          onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
+        >
+          <User className="w-3.5 h-3.5" />
+          Just Me
+        </Button>
         <div className="flex items-center gap-2">
           <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
           <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
@@ -143,19 +171,20 @@ const Schedule = () => {
                   <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-3 w-24 sticky left-0 bg-card z-10">
                     Shift
                   </th>
-                  {weekDays.map((day) => {
+                  {visibleDays.map((day) => {
                     const dow = getDayOfWeek(day);
                     const weekend = isWeekend(day);
                     return (
                       <th
                         key={day}
                         className={cn(
-                          "text-center text-xs font-medium p-3 min-w-[7rem]",
+                          "text-center text-xs font-medium p-2",
+                          viewMode === "month" ? "min-w-[3.5rem]" : "min-w-[7rem]",
                           weekend ? "text-destructive/70" : "text-muted-foreground"
                         )}
                       >
-                        <div>{dayNames[dow]}</div>
-                        <div className="text-base font-bold mt-0.5">{day}</div>
+                        <div>{viewMode === "month" ? dayNames[dow].slice(0, 1) : dayNames[dow]}</div>
+                        <div className={cn("font-bold mt-0.5", viewMode === "month" ? "text-sm" : "text-base")}>{day}</div>
                       </th>
                     );
                   })}
@@ -179,10 +208,10 @@ const Schedule = () => {
                           </div>
                         </div>
                       </td>
-                      {weekDays.map((day) => {
+                      {visibleDays.map((day) => {
                         const key = `${day}-${shift}`;
                         const assignments = schedule[key] || [];
-                        const filtered = filterRole === "all" ? assignments : assignments.filter((a) => a.role === filterRole);
+                        const filtered = filterAssignments(assignments);
                         const required = getRequired(shift);
                         const isShort = assignments.length < required;
                         const ppIdx = getPayPeriodIndex(day);
@@ -191,21 +220,24 @@ const Schedule = () => {
                           <td
                             key={day}
                             className={cn(
-                              "p-2 align-top transition-colors",
+                              "p-1.5 align-top transition-colors",
+                              viewMode === "week" && "p-2",
                               showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
-                              isShort && shift !== "On-Call" && "border-l-2 border-destructive/30"
+                              isShort && shift !== "On-Call" && !justMe && "border-l-2 border-destructive/30"
                             )}
                           >
-                            <div className="space-y-1 min-h-[3rem]">
+                            <div className={cn("space-y-0.5", viewMode === "week" ? "min-h-[3rem]" : "min-h-[1.5rem]")}>
                               {filtered.map((a, i) => (
                                 <TooltipProvider key={i} delayDuration={200}>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <div className={cn(
-                                        "text-[11px] font-medium px-1.5 py-0.5 rounded truncate cursor-default",
-                                        roleColorMap[a.role]
+                                        "font-medium px-1 py-0.5 rounded truncate cursor-default",
+                                        viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
+                                        roleColorMap[a.role],
+                                        justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40"
                                       )}>
-                                        {a.staffName.split(" ").slice(-1)[0]}
+                                        {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
                                       </div>
                                     </TooltipTrigger>
                                     <TooltipContent side="top" className="text-xs">
@@ -215,7 +247,7 @@ const Schedule = () => {
                                   </Tooltip>
                                 </TooltipProvider>
                               ))}
-                              {isShort && shift !== "On-Call" && (
+                              {isShort && shift !== "On-Call" && !justMe && viewMode === "week" && (
                                 <div className="text-[10px] text-destructive/70 italic">
                                   {required - assignments.length} needed
                                 </div>
@@ -249,14 +281,13 @@ const Schedule = () => {
           <CardContent>
             <div className="grid grid-cols-2 gap-4">
               {payPeriods.map((pp) => {
-                // Count self's shifts in this period
                 let dayShifts = 0;
                 let callShifts = 0;
                 for (let d = pp.startDay; d <= pp.endDay; d++) {
                   for (const s of dayShiftTypes) {
-                    if ((schedule[`${d}-${s}`] || []).some((a) => a.staffId === "1")) dayShifts++;
+                    if ((schedule[`${d}-${s}`] || []).some((a) => a.staffId === SELF_ID)) dayShifts++;
                   }
-                  if ((schedule[`${d}-On-Call`] || []).some((a) => a.staffId === "1")) callShifts++;
+                  if ((schedule[`${d}-On-Call`] || []).some((a) => a.staffId === SELF_ID)) callShifts++;
                 }
                 return (
                   <div key={pp.id} className={cn("p-4 rounded-lg border", pp.index % 2 === 0 ? "bg-card" : "bg-payperiod-b")}>
