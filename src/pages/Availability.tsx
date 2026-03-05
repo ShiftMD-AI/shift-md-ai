@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CalendarCheck, Clock, Send, ChevronDown, ChevronRight, Bell, Mail, MessageSquare,
-  AlertCircle, Filter, Users, CalendarDays, Sun, Moon, Sunset, Phone, Eye,
+  AlertCircle, Filter, Users, CalendarDays, Sun, Moon, Sunset, Phone, Eye, Loader2, Database,
 } from "lucide-react";
 import { useViewRole } from "@/components/AppLayout";
 import ProviderAvailabilityView from "@/components/ProviderAvailabilityView";
@@ -11,9 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, type Role } from "@/lib/mockData";
+import { useAllAvailability, type AvailabilitySubmission } from "@/hooks/useProviderAvailability";
 
 const allRoles: Role[] = ["MD", "PA", "NP", "MA", "Front Desk"];
 
@@ -47,7 +49,11 @@ const Availability = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
+  const [selectedDbUser, setSelectedDbUser] = useState<string | null>(null);
   const [expandedSection, setExpandedSection] = useState<string | null>("missing");
+
+  // Load real DB submissions
+  const { submissions: dbSubmissions, loading: dbLoading } = useAllAvailability(3, 2026);
 
   const toggleSection = (section: string) =>
     setExpandedSection((prev) => (prev === section ? null : section));
@@ -357,6 +363,174 @@ const Availability = () => {
                     );
                   })()}
                 </AnimatePresence>
+              </CardContent>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Card>
+
+      {/* ── Real DB Submissions ── */}
+      <Card>
+        <CardHeader className="pb-0 cursor-pointer" onClick={() => toggleSection("db-submissions")}>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Database className="w-4 h-4 text-primary" />
+              Provider Submissions ({dbSubmissions.length})
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              {dbLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+              <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", expandedSection === "db-submissions" && "rotate-180")} />
+            </div>
+          </div>
+        </CardHeader>
+        <AnimatePresence>
+          {expandedSection === "db-submissions" && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+              <CardContent className="pt-3 space-y-3">
+                {dbSubmissions.length === 0 && !dbLoading && (
+                  <p className="text-sm text-muted-foreground text-center py-4">No submissions yet for this month.</p>
+                )}
+
+                {dbSubmissions.length > 0 && (
+                  <>
+                    {/* Summary */}
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>{dbSubmissions.filter((s) => s.submittedAt).length} submitted</span>
+                      <span>{dbSubmissions.filter((s) => !s.submittedAt).length} in-progress</span>
+                    </div>
+
+                    {/* Grid */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-medium text-muted-foreground min-w-[150px]">Provider</th>
+                            {days.map((d) => {
+                              const dow = getDayOfWeek(d);
+                              const isWknd = dow === 0 || dow === 6;
+                              return (
+                                <th key={d} className={cn("px-0.5 py-1 text-center font-normal min-w-[24px]", isWknd && "text-muted-foreground/50")}>
+                                  <div className="text-[10px] text-muted-foreground">{dayNames[dow][0]}</div>
+                                  <div className={cn("text-[11px]", isWknd && "text-muted-foreground/60")}>{d}</div>
+                                </th>
+                              );
+                            })}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dbSubmissions.map((sub) => {
+                            const entryMap = new Map(sub.entries.map((e) => [e.day, e]));
+                            return (
+                              <tr
+                                key={sub.userId}
+                                className={cn(
+                                  "border-b border-border/30 hover:bg-muted/30 transition-colors cursor-pointer",
+                                  selectedDbUser === sub.userId && "bg-primary/5"
+                                )}
+                                onClick={() => setSelectedDbUser(selectedDbUser === sub.userId ? null : sub.userId)}
+                              >
+                                <td className="sticky left-0 z-10 bg-card px-3 py-2">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                                      {sub.displayName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                                    </div>
+                                    <div>
+                                      <p className="font-medium text-xs whitespace-nowrap">{sub.displayName}</p>
+                                      <div className="flex items-center gap-1">
+                                        {sub.submittedAt ? (
+                                          <Badge variant="outline" className="text-[9px] px-1 py-0 text-status-covered border-status-covered/40">Submitted</Badge>
+                                        ) : (
+                                          <Badge variant="outline" className="text-[9px] px-1 py-0 text-status-partial border-status-partial/40">In Progress</Badge>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                                {days.map((d) => {
+                                  const entry = entryMap.get(d);
+                                  return (
+                                    <td key={d} className="px-0.5 py-1.5 text-center">
+                                      <TooltipProvider delayDuration={150}>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <div className={cn(
+                                              "w-5 h-5 rounded-sm mx-auto",
+                                              entry?.type === "available" && "bg-status-covered/30",
+                                              entry?.type === "unavailable" && "bg-destructive/30",
+                                              entry?.type === "preferred" && "bg-primary/30",
+                                              !entry && "bg-muted/50"
+                                            )} />
+                                          </TooltipTrigger>
+                                          {entry && (
+                                            <TooltipContent side="top" className="text-xs max-w-[200px]">
+                                              <p className="font-semibold capitalize">{entry.type}</p>
+                                              {entry.location && <p className="text-muted-foreground">📍 {entry.location}</p>}
+                                              {entry.shift && <p className="text-muted-foreground">🕐 {entry.shift}</p>}
+                                              {entry.notes && <p className="text-muted-foreground mt-0.5">📝 {entry.notes}</p>}
+                                            </TooltipContent>
+                                          )}
+                                        </Tooltip>
+                                      </TooltipProvider>
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Legend */}
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-status-covered/30" /> Available</span>
+                      <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-destructive/30" /> Unavailable</span>
+                      <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-primary/30" /> Preferred</span>
+                      <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-muted/50" /> No Data</span>
+                    </div>
+
+                    {/* Selected user detail */}
+                    <AnimatePresence>
+                      {selectedDbUser && (() => {
+                        const sub = dbSubmissions.find((s) => s.userId === selectedDbUser);
+                        if (!sub) return null;
+                        return (
+                          <motion.div key={sub.userId} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                            <div className="p-3 rounded-lg border border-border bg-muted/20">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <Eye className="w-4 h-4 text-muted-foreground" />
+                                  <span className="font-semibold text-sm">{sub.displayName}</span>
+                                </div>
+                                <span className="text-xs text-muted-foreground">
+                                  {sub.submittedAt ? `Submitted ${new Date(sub.submittedAt).toLocaleDateString()}` : "Not yet submitted"}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-4 gap-4 text-sm">
+                                <div>
+                                  <p className="text-muted-foreground text-xs">Available</p>
+                                  <p className="font-semibold text-status-covered">{sub.entries.filter((e) => e.type === "available").length}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground text-xs">Unavailable</p>
+                                  <p className="font-semibold text-destructive">{sub.entries.filter((e) => e.type === "unavailable").length}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground text-xs">Preferred</p>
+                                  <p className="font-semibold text-primary">{sub.entries.filter((e) => e.type === "preferred").length}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground text-xs">General Notes</p>
+                                  <p className="text-xs">{sub.generalNotes || "—"}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })()}
+                    </AnimatePresence>
+                  </>
+                )}
               </CardContent>
             </motion.div>
           )}

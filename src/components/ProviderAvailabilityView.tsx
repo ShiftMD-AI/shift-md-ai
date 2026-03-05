@@ -1,27 +1,17 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CalendarCheck, Send, ChevronLeft, ChevronRight, Plus, X, MapPin, Clock, StickyNote, Lock,
+  CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { daysInMonth, getDayOfWeek, dayNames, shiftTypes, type ShiftType } from "@/lib/mockData";
-
-type AvailabilityType = "available" | "unavailable" | "preferred";
-
-interface DayEntry {
-  day: number;
-  type: AvailabilityType;
-  location?: string;
-  shift?: string;
-  notes?: string;
-}
+import { daysInMonth, getDayOfWeek, dayNames, shiftTypes } from "@/lib/mockData";
+import { useProviderAvailability, type AvailabilityType, type DayEntry } from "@/hooks/useProviderAvailability";
+import { useAuth } from "@/contexts/AuthContext";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
 
@@ -38,15 +28,19 @@ const typeBadgeColors: Record<AvailabilityType, string> = {
 };
 
 // Mock: March is published, future months are not
-const CURRENT_MONTH = 2; // March (0-indexed)
-const PUBLISHED_MONTHS = new Set([2]); // March is published
+const CURRENT_MONTH = 3; // March (1-indexed for DB)
+const CURRENT_YEAR = 2026;
+const PUBLISHED_MONTHS = new Set([3]); // March is published
 
 const ProviderAvailabilityView = () => {
-  const { toast } = useToast();
-  const [entries, setEntries] = useState<DayEntry[]>([]);
+  const { user } = useAuth();
+  const {
+    entries, generalNotes, setGeneralNotes, loading, saving, submittedAt,
+    saveDay: saveDayToDb, removeDay: removeDayFromDb, submitAvailability: submitToDb,
+  } = useProviderAvailability(CURRENT_MONTH, CURRENT_YEAR);
+
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [markMode, setMarkMode] = useState<AvailabilityType>("available");
-  const [generalNotes, setGeneralNotes] = useState("");
 
   const isPublished = PUBLISHED_MONTHS.has(CURRENT_MONTH);
 
@@ -54,6 +48,7 @@ const ProviderAvailabilityView = () => {
   const [detailLocation, setDetailLocation] = useState<string>("");
   const [detailShift, setDetailShift] = useState<string>("");
   const [detailNotes, setDetailNotes] = useState<string>("");
+  const [notesDebounce, setNotesDebounce] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   const entryMap = useMemo(() => {
     const map = new Map<number, DayEntry>();
@@ -85,37 +80,52 @@ const ProviderAvailabilityView = () => {
     }
   };
 
-  const saveDay = () => {
+  const handleSaveDay = async () => {
     if (selectedDay === null) return;
     const entry: DayEntry = {
       day: selectedDay,
       type: markMode,
-      ...(detailLocation && { location: detailLocation }),
-      ...(detailShift && { shift: detailShift }),
+      ...(detailLocation && detailLocation !== "any" && { location: detailLocation }),
+      ...(detailShift && detailShift !== "any" && { shift: detailShift }),
       ...(detailNotes.trim() && { notes: detailNotes.trim() }),
     };
-    setEntries((prev) => [...prev.filter((e) => e.day !== selectedDay), entry]);
-    toast({ title: `Day ${selectedDay} marked`, description: `Marked as ${markMode}` });
+    await saveDayToDb(entry);
     setSelectedDay(null);
   };
 
-  const removeDay = (day: number) => {
-    setEntries((prev) => prev.filter((e) => e.day !== day));
+  const handleRemoveDay = async (day: number) => {
+    await removeDayFromDb(day);
     if (selectedDay === day) setSelectedDay(null);
   };
 
-  const submitAvailability = () => {
-    if (entries.length === 0) {
-      toast({ title: "No entries", description: "Please mark at least one day.", variant: "destructive" });
-      return;
-    }
-    toast({ title: "Availability Submitted", description: `${entries.length} days submitted for March 2026.` });
+  const handleGeneralNotesChange = (value: string) => {
+    if (notesDebounce) clearTimeout(notesDebounce);
+    const timeout = setTimeout(() => {
+      setGeneralNotes(value);
+    }, 1000);
+    setNotesDebounce(timeout);
   };
 
   const markedCount = entries.length;
   const availableCount = entries.filter((e) => e.type === "available").length;
   const unavailableCount = entries.filter((e) => e.type === "unavailable").length;
   const preferredCount = entries.filter((e) => e.type === "preferred").length;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <p className="text-muted-foreground">Please sign in to submit availability.</p>
+      </div>
+    );
+  }
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
@@ -130,9 +140,15 @@ const ProviderAvailabilityView = () => {
               <Lock className="w-3 h-3" />Published — Locked
             </Badge>
           )}
+          {submittedAt && (
+            <Badge variant="outline" className="text-xs text-status-covered border-status-covered/30">
+              Submitted
+            </Badge>
+          )}
           <Badge variant="outline" className="text-xs">Deadline: Feb 25</Badge>
-          <Button onClick={submitAvailability} className="gap-1.5" disabled={isPublished}>
-            <Send className="w-4 h-4" />Submit
+          <Button onClick={submitToDb} className="gap-1.5" disabled={isPublished || saving}>
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            Submit
           </Button>
         </div>
       </div>
@@ -178,6 +194,7 @@ const ProviderAvailabilityView = () => {
                     variant={markMode === type ? "default" : "outline"}
                     className="h-7 text-[11px] capitalize"
                     onClick={() => setMarkMode(type)}
+                    disabled={isPublished}
                   >
                     {type}
                   </Button>
@@ -204,11 +221,13 @@ const ProviderAvailabilityView = () => {
                   <button
                     key={day}
                     onClick={() => handleDayClick(day)}
+                    disabled={isPublished}
                     className={cn(
                       "relative aspect-square rounded-md border text-sm font-medium transition-all flex flex-col items-center justify-center gap-0.5",
                       isSelected && "ring-2 ring-primary ring-offset-1 ring-offset-background",
                       entry ? cn(typeColors[entry.type], "border") : "border-border hover:bg-muted/50",
                       isWknd && !entry && "bg-muted/30",
+                      isPublished && "opacity-70 cursor-default",
                     )}
                   >
                     <span className={cn("text-xs", isWknd && !entry && "text-muted-foreground")}>{day}</span>
@@ -318,11 +337,12 @@ const ProviderAvailabilityView = () => {
                     </div>
 
                     <div className="flex gap-2 pt-1">
-                      <Button onClick={saveDay} className="flex-1 h-8 text-xs gap-1">
-                        <Plus className="w-3 h-3" />Save Day
+                      <Button onClick={handleSaveDay} className="flex-1 h-8 text-xs gap-1" disabled={saving}>
+                        {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                        Save Day
                       </Button>
                       {entryMap.has(selectedDay) && (
-                        <Button variant="outline" className="h-8 text-xs" onClick={() => removeDay(selectedDay)}>
+                        <Button variant="outline" className="h-8 text-xs" onClick={() => handleRemoveDay(selectedDay)}>
                           Clear
                         </Button>
                       )}
@@ -350,10 +370,11 @@ const ProviderAvailabilityView = () => {
             </CardHeader>
             <CardContent>
               <Textarea
-                value={generalNotes}
-                onChange={(e) => setGeneralNotes(e.target.value)}
+                defaultValue={generalNotes}
+                onChange={(e) => handleGeneralNotesChange(e.target.value)}
                 placeholder="Any overall preferences or notes for the scheduler..."
                 className="text-xs min-h-[70px] resize-none"
+                disabled={isPublished}
               />
             </CardContent>
           </Card>
@@ -383,14 +404,16 @@ const ProviderAvailabilityView = () => {
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         {entry.location && <span className="text-[10px]">{entry.location}</span>}
                         {entry.shift && <Badge variant="outline" className="text-[9px]">{entry.shift}</Badge>}
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-5 w-5"
-                          onClick={(e) => { e.stopPropagation(); removeDay(entry.day); }}
-                        >
-                          <X className="w-3 h-3" />
-                        </Button>
+                        {!isPublished && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-5 w-5"
+                            onClick={(e) => { e.stopPropagation(); handleRemoveDay(entry.day); }}
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}
