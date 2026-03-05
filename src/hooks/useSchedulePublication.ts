@@ -22,6 +22,39 @@ export function useSchedulePublications(month: number, year: number) {
   const [publications, setPublications] = useState<SchedulePublication[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Helper: create notifications for all providers
+  const createNotificationsForProviders = async (
+    title: string,
+    message: string,
+    type: string,
+    metadata: Record<string, any>
+  ) => {
+    try {
+      // Get all profiles (providers)
+      const { data: profiles, error } = await supabase
+        .from("profiles")
+        .select("user_id");
+      if (error) throw error;
+      if (!profiles || profiles.length === 0) return;
+
+      const notifications = profiles
+        .filter((p) => p.user_id !== user?.id) // Don't notify the admin who triggered this
+        .map((p) => ({
+          user_id: p.user_id,
+          title,
+          message,
+          type,
+          metadata,
+        }));
+
+      if (notifications.length > 0) {
+        await (supabase as any).from("notifications").insert(notifications);
+      }
+    } catch (err) {
+      console.error("Failed to create notifications:", err);
+    }
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -72,9 +105,24 @@ export function useSchedulePublications(month: number, year: number) {
         );
         if (error) throw error;
         await load();
+
+        // Create notifications for all providers
         const label = scopeType === "global"
           ? "all providers"
           : `${scopeType}: ${scopeValue}`;
+        const monthName = new Date(year, month - 1).toLocaleString("default", { month: "long" });
+        await createNotificationsForProviders(
+          "Schedule Published",
+          `The ${monthName} ${year} schedule has been published for ${label}. Your availability is now locked.`,
+          "schedule_published",
+          { month, year, scopeType, scopeValue }
+        );
+
+        // Trigger email notification edge function
+        supabase.functions.invoke("notify-schedule-change", {
+          body: { action: "publish", month, year, scopeType, scopeValue },
+        }).catch((err) => console.error("Email notification failed:", err));
+
         toast({ title: "Published", description: `Schedule published for ${label}.` });
       } catch (err: any) {
         toast({ title: "Error publishing", description: err.message, variant: "destructive" });
@@ -86,18 +134,36 @@ export function useSchedulePublications(month: number, year: number) {
   const unpublish = useCallback(
     async (id: string) => {
       try {
+        // Get publication info before deleting for notification
+        const pub = publications.find((p) => p.id === id);
         const { error } = await supabase
           .from("schedule_publications")
           .delete()
           .eq("id", id);
         if (error) throw error;
         await load();
+
+        if (pub) {
+          const label = pub.scopeType === "global" ? "all providers" : `${pub.scopeType}: ${pub.scopeValue}`;
+          const monthName = new Date(year, month - 1).toLocaleString("default", { month: "long" });
+          await createNotificationsForProviders(
+            "Schedule Unpublished",
+            `The ${monthName} ${year} schedule has been unpublished for ${label}. You may now edit your availability.`,
+            "schedule_unpublished",
+            { month, year, scopeType: pub.scopeType, scopeValue: pub.scopeValue }
+          );
+
+          supabase.functions.invoke("notify-schedule-change", {
+            body: { action: "unpublish", month, year, scopeType: pub.scopeType, scopeValue: pub.scopeValue },
+          }).catch((err) => console.error("Email notification failed:", err));
+        }
+
         toast({ title: "Unpublished", description: "Publication removed." });
       } catch (err: any) {
         toast({ title: "Error unpublishing", description: err.message, variant: "destructive" });
       }
     },
-    [load, toast]
+    [publications, load, toast, month, year]
   );
 
   const unpublishAll = useCallback(async () => {
@@ -109,6 +175,19 @@ export function useSchedulePublications(month: number, year: number) {
         .eq("year", year);
       if (error) throw error;
       await load();
+
+      const monthName = new Date(year, month - 1).toLocaleString("default", { month: "long" });
+      await createNotificationsForProviders(
+        "Schedule Unpublished",
+        `All ${monthName} ${year} schedule publications have been removed. You may now edit your availability.`,
+        "schedule_unpublished",
+        { month, year, scopeType: "global", scopeValue: null }
+      );
+
+      supabase.functions.invoke("notify-schedule-change", {
+        body: { action: "unpublish", month, year, scopeType: "global", scopeValue: null },
+      }).catch((err) => console.error("Email notification failed:", err));
+
       toast({ title: "All Unpublished", description: "All publications for this month removed." });
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });

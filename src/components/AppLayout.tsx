@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import BetaBadge from "@/components/BetaBadge";
+import NotificationBell from "@/components/NotificationBell";
 
 type ViewRole = "admin" | "provider";
 
@@ -126,7 +127,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   </button>
                 </div>
 
-                {/* User avatar & sign out */}
+                {/* Notification bell + User avatar & sign out */}
+                <NotificationBell />
                 <div className="hidden sm:flex items-center gap-2">
                   <Link to="/my-profile" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                     <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
