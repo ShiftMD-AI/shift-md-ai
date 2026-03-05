@@ -35,10 +35,31 @@
 
 ---
 
-## Phase 3 — TODO
+## Phase 3 — COMPLETED
 
-1. **Admin onboarding** — wire org creation + admin role assignment
-2. **Provider invite flow** — admin invites by email
-3. **Team rules persistence** — `team_rules` table
-4. **Real notification triggers** — on schedule publish, swap proposed, etc.
-5. **Email verification** — enforce on signup
+### Database tables created:
+- `team_rules` — org-scoped scheduling rules with RLS
+- `clinic_config` — shifts, coverage, pay periods, clinic info (JSONB config per type/location)
+
+### Notification triggers:
+- `notify_on_swap_insert` — notifies swap recipient
+- `notify_on_leave_status_change` — notifies staff on approve/deny
+- `notify_on_schedule_publish` — notifies all assigned staff
+- `notify_on_leave_request_insert` — notifies admins on new leave request
+
+### Admin onboarding wired:
+- Creates organization, admin role, staff records, clinic config, and team rules on launch
+- ProtectedRoute redirects users without an org to `/onboarding/admin`
+- Signup now shows email verification message instead of auto-login
+
+### Code created:
+- `useTeamRules` / `useCreateTeamRule` / `useUpdateTeamRule` / `useDeleteTeamRule` hooks
+
+---
+
+## Phase 4 — TODO
+
+1. **Provider invite edge function** — send email invites, link to provider onboarding
+2. **Wire ClinicSettings** — use `useTeamRules` hook instead of mock data
+3. **Wire ProviderOnboarding** — accept invite, create account, link to staff record
+4. **Clinic config hooks** — load/save shifts, coverage, pay periods from `clinic_config`

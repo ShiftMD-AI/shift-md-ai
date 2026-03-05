@@ -28,8 +28,7 @@ const Login = () => {
       if (error) {
         toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
       } else {
-        toast({ title: "Account created", description: "You're now logged in." });
-        navigate("/");
+        toast({ title: "Check your email", description: "We sent you a verification link. Please confirm your email to continue." });
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
