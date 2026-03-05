@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2,
+  CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { daysInMonth, getDayOfWeek, dayNames, shiftTypes } from "@/lib/mockData";
+import { dayNames, shiftTypes } from "@/lib/mockData";
 import { useProviderAvailability, type AvailabilityType, type DayEntry } from "@/hooks/useProviderAvailability";
 import { useIsAvailabilityLocked } from "@/hooks/useSchedulePublication";
 import { useAuth } from "@/contexts/AuthContext";
+import { getDaysInMonth, getDay, format, addMonths } from "date-fns";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
 
@@ -28,17 +29,23 @@ const typeBadgeColors: Record<AvailabilityType, string> = {
   preferred: "bg-primary/20 text-primary border-primary/30",
 };
 
-const CURRENT_MONTH = 3; // March (1-indexed for DB)
-const CURRENT_YEAR = 2026;
+const CURRENT_MONTH = new Date().getMonth() + 1; // 1-indexed
+const CURRENT_YEAR = new Date().getFullYear();
+const MAX_ADVANCE_MONTHS = 9;
+
+const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const ProviderAvailabilityView = () => {
   const { user } = useAuth();
+  const [viewMonth, setViewMonth] = useState(CURRENT_MONTH);
+  const [viewYear, setViewYear] = useState(CURRENT_YEAR);
+
   const {
     entries, generalNotes, setGeneralNotes, loading, saving, submittedAt,
     saveDay: saveDayToDb, removeDay: removeDayFromDb, submitAvailability: submitToDb,
-  } = useProviderAvailability(CURRENT_MONTH, CURRENT_YEAR);
+  } = useProviderAvailability(viewMonth, viewYear);
 
-  const { isLocked: isPublished, lockReasons, loading: lockLoading } = useIsAvailabilityLocked(CURRENT_MONTH, CURRENT_YEAR);
+  const { isLocked: isPublished, lockReasons, loading: lockLoading } = useIsAvailabilityLocked(viewMonth, viewYear);
 
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [markMode, setMarkMode] = useState<AvailabilityType>("available");
@@ -49,15 +56,36 @@ const ProviderAvailabilityView = () => {
   const [detailNotes, setDetailNotes] = useState<string>("");
   const [notesDebounce, setNotesDebounce] = useState<ReturnType<typeof setTimeout> | null>(null);
 
+  // Dynamic calendar calculations
+  const totalDays = getDaysInMonth(new Date(viewYear, viewMonth - 1));
+  const firstDow = getDay(new Date(viewYear, viewMonth - 1, 1)); // 0=Sun
   const entryMap = useMemo(() => {
     const map = new Map<number, DayEntry>();
     entries.forEach((e) => map.set(e.day, e));
     return map;
   }, [entries]);
 
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  const firstDow = getDayOfWeek(1);
+  const days = Array.from({ length: totalDays }, (_, i) => i + 1);
   const blanks = Array.from({ length: firstDow }, (_, i) => i);
+
+  // Helper to get day of week for any day in the current view month
+  const getDayOfWeekForDay = (day: number) => getDay(new Date(viewYear, viewMonth - 1, day));
+
+  // Month navigation
+  const canGoBack = viewYear > CURRENT_YEAR || (viewYear === CURRENT_YEAR && viewMonth > CURRENT_MONTH);
+  const maxDate = addMonths(new Date(CURRENT_YEAR, CURRENT_MONTH - 1, 1), MAX_ADVANCE_MONTHS);
+  const canGoForward = new Date(viewYear, viewMonth - 1, 1) < maxDate;
+
+  const goToPrevMonth = () => {
+    setSelectedDay(null);
+    if (viewMonth === 1) { setViewMonth(12); setViewYear(viewYear - 1); }
+    else { setViewMonth(viewMonth - 1); }
+  };
+  const goToNextMonth = () => {
+    setSelectedDay(null);
+    if (viewMonth === 12) { setViewMonth(1); setViewYear(viewYear + 1); }
+    else { setViewMonth(viewMonth + 1); }
+  };
 
   const handleDayClick = (day: number) => {
     if (isPublished) return;
@@ -131,7 +159,7 @@ const ProviderAvailabilityView = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">My Availability</h1>
-          <p className="text-muted-foreground mt-1">March 2026 — Submit your availability for scheduling</p>
+          <p className="text-muted-foreground mt-1">{monthNames[viewMonth - 1]} {viewYear} — Submit your availability for scheduling</p>
         </div>
         <div className="flex items-center gap-2">
           {isPublished && (
@@ -191,8 +219,18 @@ const ProviderAvailabilityView = () => {
         {/* Calendar */}
         <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Select Days</CardTitle>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={goToPrevMonth} disabled={!canGoBack}>
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <CardTitle className="text-base min-w-[140px] text-center">
+                  {monthNames[viewMonth - 1]} {viewYear}
+                </CardTitle>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={goToNextMonth} disabled={!canGoForward}>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
               <div className="flex items-center gap-1">
                 {(["available", "unavailable", "preferred"] as AvailabilityType[]).map((type) => (
                   <Button
@@ -222,7 +260,7 @@ const ProviderAvailabilityView = () => {
               {days.map((day) => {
                 const entry = entryMap.get(day);
                 const isSelected = selectedDay === day;
-                const dow = getDayOfWeek(day);
+                const dow = getDayOfWeekForDay(day);
                 const isWknd = dow === 0 || dow === 6;
                 return (
                   <button
@@ -268,7 +306,7 @@ const ProviderAvailabilityView = () => {
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-base">
-                        {dayNames[getDayOfWeek(selectedDay)]}, March {selectedDay}
+                        {dayNames[getDayOfWeekForDay(selectedDay)]}, {monthNames[viewMonth - 1]} {selectedDay}
                       </CardTitle>
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setSelectedDay(null)}>
                         <X className="w-4 h-4" />
@@ -404,7 +442,7 @@ const ProviderAvailabilityView = () => {
                       <div className="flex items-center gap-2">
                         <span className={cn("w-2 h-2 rounded-full", typeColors[entry.type])} />
                         <span className="font-medium">
-                          {dayNames[getDayOfWeek(entry.day)]} {entry.day}
+                          {dayNames[getDayOfWeekForDay(entry.day)]} {entry.day}
                         </span>
                         <Badge variant="outline" className="text-[9px] capitalize">{entry.type}</Badge>
                       </div>
