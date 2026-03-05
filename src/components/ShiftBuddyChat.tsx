@@ -1,19 +1,133 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Stethoscope, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import {
+  staffMembers, buildMockSchedule, shiftTypes, dayNames, getDayOfWeek,
+  tradingBlock, leaveRequests,
+  type ShiftType,
+} from "@/lib/mockData";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/provider-chat`;
 
+const SELF_ID = "1";
+
 const QUICK_PROMPTS = [
-  "How do I submit availability?",
-  "How do shift swaps work?",
-  "What are the shift times?",
+  "Who am I working with today?",
+  "What shifts do I have this week?",
+  "Are there any open shifts I can pick up?",
 ];
+
+// Build a text summary of the schedule for AI context
+function buildScheduleContext(schedule: Record<string, ShiftAssignment[]>): string {
+  const today = new Date();
+  const currentDay = today.getDate();
+  const selfStaff = staffMembers.find((s) => s.id === SELF_ID);
+  if (!selfStaff) return "";
+
+  const shiftLabel = (s: ShiftType) =>
+    s === "Morning" ? "Morning (8a-4p)" : s === "Mid" ? "Mid (12p-12a)" : s === "Evening" ? "Evening (4p-12a)" : "On-Call (10p-6a)";
+
+  const lines: string[] = [];
+  lines.push(`Current provider: ${selfStaff.name} (${selfStaff.role}, ${selfStaff.type === "FT" ? "Full-Time" : "Part-Time"})`);
+  lines.push(`Today is March ${currentDay}, 2026 (${dayNames[getDayOfWeek(currentDay)]})`);
+  lines.push("");
+
+  // Today's schedule
+  lines.push("=== TODAY'S SCHEDULE ===");
+  for (const shift of shiftTypes) {
+    const key = `${currentDay}-${shift}`;
+    const assignments = schedule[key] || [];
+    const names = assignments.map((a) => `${a.staffName} (${a.role})`).join(", ");
+    const isSelfOnShift = assignments.some((a) => a.staffId === SELF_ID);
+    lines.push(`${shiftLabel(shift)}: ${names || "OPEN"}${isSelfOnShift ? " ← YOU" : ""}`);
+  }
+  lines.push("");
+
+  // This week's schedule for the provider
+  const weekStart = Math.max(1, currentDay);
+  const weekEnd = Math.min(31, currentDay + 6);
+  lines.push("=== YOUR SHIFTS THIS WEEK ===");
+  for (let d = weekStart; d <= weekEnd; d++) {
+    const dow = dayNames[getDayOfWeek(d)];
+    const myShifts: string[] = [];
+    for (const shift of shiftTypes) {
+      const key = `${d}-${shift}`;
+      const assignments = schedule[key] || [];
+      if (assignments.some((a) => a.staffId === SELF_ID)) {
+        const coworkers = assignments.filter((a) => a.staffId !== SELF_ID).map((a) => `${a.staffName} (${a.role})`);
+        myShifts.push(`${shift} — with ${coworkers.join(", ") || "solo"}`);
+      }
+    }
+    if (myShifts.length > 0) {
+      lines.push(`${dow} Mar ${d}: ${myShifts.join("; ")}`);
+    } else {
+      lines.push(`${dow} Mar ${d}: OFF`);
+    }
+  }
+  lines.push("");
+
+  // Open shifts (understaffed)
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+  const openShifts: string[] = [];
+  for (let d = currentDay; d <= Math.min(31, currentDay + 13); d++) {
+    for (const shift of shiftTypes) {
+      const key = `${d}-${shift}`;
+      const assignments = schedule[key] || [];
+      const required = getRequired(shift);
+      if (assignments.length < required) {
+        const dow = dayNames[getDayOfWeek(d)];
+        openShifts.push(`${dow} Mar ${d} ${shift}: ${assignments.length}/${required} staffed (need ${required - assignments.length} more)`);
+      }
+    }
+  }
+  if (openShifts.length > 0) {
+    lines.push("=== OPEN SHIFTS (next 2 weeks) ===");
+    lines.push(...openShifts);
+    lines.push("");
+  }
+
+  // Trading block
+  if (tradingBlock.length > 0) {
+    lines.push("=== SHIFTS ON TRADE BLOCK ===");
+    for (const item of tradingBlock) {
+      const shiftsDesc = item.shifts.map((s) => `Mar ${s.day} ${s.shift}`).join(", ");
+      lines.push(`${item.staffName}: ${shiftsDesc} — "${item.note}"`);
+    }
+    lines.push("");
+  }
+
+  // Leave requests
+  if (leaveRequests.length > 0) {
+    lines.push("=== LEAVE REQUESTS ===");
+    for (const lr of leaveRequests) {
+      lines.push(`${lr.staffName}: ${lr.leaveType} Mar ${lr.startDay}-${lr.endDay} (${lr.status})`);
+    }
+    lines.push("");
+  }
+
+  // Provider's leave bank
+  lines.push("=== YOUR LEAVE BANK ===");
+  lines.push(`PTO: ${selfStaff.leaveBank.pto.total - selfStaff.leaveBank.pto.used} remaining (${selfStaff.leaveBank.pto.used}/${selfStaff.leaveBank.pto.total} used)`);
+  lines.push(`Sick: ${selfStaff.leaveBank.sick.total - selfStaff.leaveBank.sick.used} remaining`);
+  lines.push(`CME: ${selfStaff.leaveBank.cme.total - selfStaff.leaveBank.cme.used} remaining`);
+
+  // All staff for reference
+  lines.push("");
+  lines.push("=== TEAM ROSTER ===");
+  for (const s of staffMembers) {
+    lines.push(`${s.name} — ${s.role}, ${s.type === "FT" ? "Full-Time" : "Part-Time"}, Seniority: ${s.seniority}yr`);
+  }
+
+  return lines.join("\n");
+}
+
+// Need to import ShiftAssignment type
+import type { ShiftAssignment } from "@/lib/mockData";
 
 const ShiftBuddyChat = () => {
   const { toast } = useToast();
@@ -23,6 +137,10 @@ const ShiftBuddyChat = () => {
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Build schedule once and memoize
+  const schedule = useMemo(() => buildMockSchedule(), []);
+  const scheduleContext = useMemo(() => buildScheduleContext(schedule), [schedule]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -58,7 +176,7 @@ const ShiftBuddyChat = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages }),
+        body: JSON.stringify({ messages: allMessages, scheduleContext }),
       });
 
       if (!resp.ok) {

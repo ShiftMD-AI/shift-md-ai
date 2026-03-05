@@ -22,7 +22,7 @@ serve(async (req) => {
     // Get the user's auth token from the request
     const authHeader = req.headers.get("authorization") ?? "";
 
-    const { messages } = await req.json();
+    const { messages, scheduleContext } = await req.json();
 
     // Try to get user context from the database
     let userContext = "";
@@ -54,6 +54,8 @@ Their plan tier is: ${profile.plan_tier || "not set"}.
       }
     }
 
+    const scheduleData = scheduleContext ? `\n\n--- LIVE SCHEDULE DATA ---\n${scheduleContext}\n--- END SCHEDULE DATA ---` : "";
+
     const systemPrompt = `You are **Shift Buddy** 🩺, the friendly AI assistant for ShiftMD — a medical scheduling platform for clinics and urgent care centers.
 
 Your personality:
@@ -81,7 +83,8 @@ Important context about the clinic:
 
 ${userContext}
 
-If asked about specific schedule data you don't have, say something like: "I don't have the live schedule data right now, but you can check the Schedule tab for that! 📅"
+You have access to LIVE schedule data below. Use it to answer specific questions about who's working when, coworkers on shifts, open shifts, trade block items, and leave balances. Reference specific names, dates, and shifts from the data.
+${scheduleData}
 
 Keep answers under 200 words unless the question requires more detail.`;
 
