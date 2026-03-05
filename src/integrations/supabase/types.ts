@@ -74,6 +74,27 @@ export type Database = {
         }
         Relationships: []
       }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -197,6 +218,60 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_assignments: {
+        Row: {
+          created_at: string
+          day: number
+          id: string
+          is_draft: boolean
+          month: number
+          organization_id: string
+          shift: string
+          staff_member_id: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          day: number
+          id?: string
+          is_draft?: boolean
+          month: number
+          organization_id: string
+          shift: string
+          staff_member_id: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          day?: number
+          id?: string
+          is_draft?: boolean
+          month?: number
+          organization_id?: string
+          shift?: string
+          staff_member_id?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_assignments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_assignments_staff_member_id_fkey"
+            columns: ["staff_member_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedule_publications: {
         Row: {
           created_at: string
@@ -230,14 +305,143 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_members: {
+        Row: {
+          availability_status: string
+          block_friday_before: boolean
+          block_monday_tuesday_after: boolean
+          cme_total: number
+          cme_used: number
+          created_at: string
+          email: string
+          employment_type: string
+          id: string
+          initials: string
+          is_active: boolean
+          monthly_hours: number
+          name: string
+          on_call_eligible: boolean
+          organization_id: string
+          pto_total: number
+          pto_used: number
+          role: string
+          rotation_frequency: number | null
+          seniority: number
+          sick_total: number
+          sick_used: number
+          submitted_date: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          availability_status?: string
+          block_friday_before?: boolean
+          block_monday_tuesday_after?: boolean
+          cme_total?: number
+          cme_used?: number
+          created_at?: string
+          email: string
+          employment_type?: string
+          id?: string
+          initials?: string
+          is_active?: boolean
+          monthly_hours?: number
+          name: string
+          on_call_eligible?: boolean
+          organization_id: string
+          pto_total?: number
+          pto_used?: number
+          role?: string
+          rotation_frequency?: number | null
+          seniority?: number
+          sick_total?: number
+          sick_used?: number
+          submitted_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          availability_status?: string
+          block_friday_before?: boolean
+          block_monday_tuesday_after?: boolean
+          cme_total?: number
+          cme_used?: number
+          created_at?: string
+          email?: string
+          employment_type?: string
+          id?: string
+          initials?: string
+          is_active?: boolean
+          monthly_hours?: number
+          name?: string
+          on_call_eligible?: boolean
+          organization_id?: string
+          pto_total?: number
+          pto_used?: number
+          role?: string
+          rotation_frequency?: number | null
+          seniority?: number
+          sick_total?: number
+          sick_used?: number
+          submitted_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_org_id: { Args: { _user_id: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "admin" | "provider"
       availability_type: "available" | "unavailable" | "preferred"
       plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
       publication_scope:
@@ -379,6 +583,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "provider"],
       availability_type: ["available", "unavailable", "preferred"],
       plan_tier: ["small", "growing", "mid", "large", "enterprise"],
       publication_scope: [
