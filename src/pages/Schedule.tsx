@@ -1,21 +1,27 @@
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
+  CalendarCheck, Trash2, Save, Bot, Send,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import {
-  staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames, daysInMonth,
+  staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
+  prefillAvailability,
   type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
 
@@ -27,10 +33,39 @@ const shiftIcons: Record<ShiftType, typeof Sun> = {
 };
 
 const SELF_ID = "1";
+const selfStaff = staffMembers.find((s) => s.id === SELF_ID)!;
+
+const MONTHS = [
+  { label: "January", short: "Jan", days: 31 },
+  { label: "February", short: "Feb", days: 28 },
+  { label: "March", short: "Mar", days: 31 },
+  { label: "April", short: "Apr", days: 30 },
+  { label: "May", short: "May", days: 31 },
+  { label: "June", short: "Jun", days: 30 },
+  { label: "July", short: "Jul", days: 31 },
+  { label: "August", short: "Aug", days: 31 },
+  { label: "September", short: "Sep", days: 30 },
+  { label: "October", short: "Oct", days: 31 },
+  { label: "November", short: "Nov", days: 30 },
+  { label: "December", short: "Dec", days: 31 },
+];
+
+// Current month is March 2026 (index 2)
+const CURRENT_MONTH = 2;
 
 const Schedule = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
+  const { toast } = useToast();
+
+  // Month navigation: 0=Jan..11=Dec, current=March(2)
+  const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
+  const isPast = selectedMonth < CURRENT_MONTH;
+  const isCurrent = selectedMonth === CURRENT_MONTH;
+  const isFuture = selectedMonth > CURRENT_MONTH;
+
+  const monthInfo = MONTHS[selectedMonth];
+  const daysInMonth = monthInfo.days;
 
   const [schedule, setSchedule] = useState(() => buildMockSchedule());
   const [showPayPeriods, setShowPayPeriods] = useState(true);
@@ -42,12 +77,21 @@ const Schedule = () => {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
 
+  // Availability state for future months (provider)
+  const prefill = prefillAvailability(selfStaff);
+  const [availableDays, setAvailableDays] = useState<number[]>(prefill.available);
+  const [blackoutDays, setBlackoutDays] = useState<number[]>(prefill.blackout);
+  const [selectionMode, setSelectionMode] = useState<"available" | "blackout">("available");
+  const [availNotes, setAvailNotes] = useState("");
+  const [availSubmitted, setAvailSubmitted] = useState(false);
+  const [aiPrefilled, setAiPrefilled] = useState(true);
+
   const handleGenerate = (_prompt: string, _isPublic: boolean) => {
     setSchedule(buildMockSchedule());
     setScheduleKey((k) => k + 1);
   };
 
-  const payPeriods = useMemo(() => generatePayPeriods(daysInMonth), []);
+  const payPeriods = useMemo(() => generatePayPeriods(daysInMonth), [daysInMonth]);
 
   const getPayPeriodIndex = (day: number) => {
     const pp = payPeriods.find((p) => day >= p.startDay && day <= p.endDay);
@@ -70,256 +114,450 @@ const Schedule = () => {
     return filtered;
   };
 
+  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); };
+  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); };
+
+  const toggleAvailDay = (day: number) => {
+    if (availSubmitted) return;
+    if (selectionMode === "available") {
+      setBlackoutDays((prev) => prev.filter((d) => d !== day));
+      setAvailableDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]);
+    } else {
+      setAvailableDays((prev) => prev.filter((d) => d !== day));
+      setBlackoutDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]);
+    }
+    setAiPrefilled(false);
+  };
+
+  const handleSubmitAvailability = () => {
+    setAvailSubmitted(true);
+    toast({ title: "Availability Submitted", description: `Your availability for ${monthInfo.label} 2026 has been saved.` });
+  };
+
+  const handleAiGenerate = () => {
+    const prefill = prefillAvailability(selfStaff);
+    setAvailableDays(prefill.available);
+    setBlackoutDays(prefill.blackout);
+    setAiPrefilled(true);
+    toast({ title: "AI Generated", description: "Availability pre-filled based on your rotation, blackout dates, and shift preferences." });
+  };
+
+  // Show schedule grid for current/past months, availability for future months (provider only)
+  const showAvailability = !isAdmin && isFuture;
+  const showScheduleGrid = isAdmin || !isFuture;
+
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
       {/* Getting Started Checklist */}
-      {isAdmin && <GettingStartedChecklist />}
+      {isAdmin && isCurrent && <GettingStartedChecklist />}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
             {isAdmin ? "Schedule" : "My Schedule"}
           </h1>
-          <p className="text-muted-foreground mt-1">March 2026 — {isAdmin ? "Draft" : "View your assignments"}</p>
+          <p className="text-muted-foreground mt-1">
+            {showAvailability
+              ? `${monthInfo.label} 2026 — Submit your availability`
+              : `${monthInfo.label} 2026 — ${isAdmin ? (isCurrent ? "Draft" : isPast ? "Published" : "Not yet generated") : "View your assignments"}`
+            }
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Week/Month toggle */}
-          <div className="flex rounded-lg border border-border p-0.5">
-            <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
-            <Button variant={viewMode === "month" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("month")}>Month</Button>
-          </div>
-          {viewMode === "week" && (
-            <div className="flex items-center gap-1 border border-border rounded-lg">
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.max(0, viewWeek - 1))} disabled={viewWeek === 0}>
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <span className="text-sm font-medium px-2 min-w-[6rem] text-center">
-                Mar {weekStart}–{weekEnd}
-              </span>
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.min(totalWeeks - 1, viewWeek + 1))} disabled={viewWeek >= totalWeeks - 1}>
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          )}
-          {isAdmin ? (
-            <>
-              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-4 h-4" />Regenerate
-              </Button>
-              <Button>Publish</Button>
-              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
-            </>
-          ) : (
-            <>
-              <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
-                <Sparkles className="w-4 h-4" />Suggest Changes
-              </Button>
-              <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Controls Row */}
-      <div className="flex flex-wrap items-center gap-3">
-        {isAdmin && (
-          <>
-            <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
-              <SelectTrigger className="w-36 h-9">
-                <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="All Roles" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="MD">MD</SelectItem>
-                <SelectItem value="PA">PA</SelectItem>
-                <SelectItem value="NP">NP</SelectItem>
-                <SelectItem value="MA">MA</SelectItem>
-                <SelectItem value="Front Desk">Front Desk</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              size="sm"
-              variant={justMe ? "default" : "outline"}
-              className="text-xs h-9 gap-1.5"
-              onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
-            >
-              <User className="w-3.5 h-3.5" />
-              Just Me
+          {/* Month navigation */}
+          <div className="flex items-center gap-1 border border-border rounded-lg">
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={prevMonth} disabled={selectedMonth === 0}>
+              <ChevronLeft className="w-4 h-4" />
             </Button>
-          </>
-        )}
-        {isAdmin && (
-          <div className="flex items-center gap-2">
-            <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
-            <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
+            <span className="text-sm font-semibold px-3 min-w-[7rem] text-center">
+              {monthInfo.label} 2026
+            </span>
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={nextMonth} disabled={selectedMonth === 11}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
           </div>
-        )}
-        {/* Legend */}
-        <div className="flex items-center gap-3 ml-auto text-xs">
-          {shiftTypes.map((s) => {
-            const Icon = shiftIcons[s];
-            return (
-              <div key={s} className="flex items-center gap-1">
-                <Icon className="w-3 h-3" />
-                <span className="text-muted-foreground">{s}</span>
+
+          {showScheduleGrid && (
+            <>
+              {/* Week/Month toggle */}
+              <div className="flex rounded-lg border border-border p-0.5">
+                <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
+                <Button variant={viewMode === "month" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("month")}>Month</Button>
               </div>
-            );
-          })}
+              {viewMode === "week" && (
+                <div className="flex items-center gap-1 border border-border rounded-lg">
+                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.max(0, viewWeek - 1))} disabled={viewWeek === 0}>
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="text-sm font-medium px-2 min-w-[6rem] text-center">
+                    {monthInfo.short} {weekStart}–{weekEnd}
+                  </span>
+                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.min(totalWeeks - 1, viewWeek + 1))} disabled={viewWeek >= totalWeeks - 1}>
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+              {isAdmin && isCurrent ? (
+                <>
+                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
+                    <Sparkles className="w-4 h-4" />Regenerate
+                  </Button>
+                  <Button>Publish</Button>
+                  <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+                </>
+              ) : !isAdmin && isCurrent ? (
+                <>
+                  <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
+                    <Sparkles className="w-4 h-4" />Suggest Changes
+                  </Button>
+                  <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
+                </>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
 
-      {/* Schedule Grid */}
-      <motion.div key={scheduleKey} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-3 w-24 sticky left-0 bg-card z-10">
-                    Shift
-                  </th>
-                  {visibleDays.map((day) => {
-                    const dow = getDayOfWeek(day);
-                    const weekend = isWeekend(day);
+      {/* ── FUTURE MONTH: Availability Submission (Provider) ── */}
+      {showAvailability && (
+        <AnimatePresence mode="wait">
+          <motion.div key={`avail-${selectedMonth}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-4">
+            {/* AI Prefill Banner */}
+            {aiPrefilled && !availSubmitted && (
+              <div className="flex items-start gap-3 p-3 rounded-[var(--radius)] border border-primary/20 bg-primary/5">
+                <Bot className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">AI-Prefilled Availability</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Pre-populated based on your rotation pattern
+                    {selfStaff.rotationPattern ? ` (every ${selfStaff.rotationPattern.frequency}th weekend)` : ""}
+                    , blackout dates, and shift preferences. Review and adjust before submitting.
+                  </p>
+                </div>
+                <Badge variant="secondary" className="text-[10px] shrink-0 gap-1">
+                  <Sparkles className="w-3 h-3" />AI Generated
+                </Badge>
+              </div>
+            )}
+
+            {availSubmitted && (
+              <div className="flex items-center gap-3 p-3 rounded-[var(--radius)] border border-status-covered/30 bg-status-covered/5">
+                <CalendarCheck className="w-5 h-5 text-status-covered" />
+                <p className="text-sm font-medium text-status-covered">Availability submitted for {monthInfo.label} 2026</p>
+              </div>
+            )}
+
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <CardTitle className="text-lg">{monthInfo.label} 2026 Availability</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Deadline: <span className="font-semibold text-foreground">{MONTHS[(selectedMonth - 1 + 12) % 12].short} 25, 2026</span>
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="text-xs gap-1.5" onClick={handleAiGenerate} disabled={availSubmitted}>
+                      <Sparkles className="w-3.5 h-3.5" />AI Prefill
+                    </Button>
+                    <Button size="sm" variant={selectionMode === "available" ? "default" : "outline"} onClick={() => setSelectionMode("available")} className="text-xs gap-1.5">
+                      <CalendarCheck className="w-3.5 h-3.5" />Available
+                    </Button>
+                    <Button size="sm" variant={selectionMode === "blackout" ? "destructive" : "outline"} onClick={() => setSelectionMode("blackout")} className="text-xs gap-1.5">
+                      <Trash2 className="w-3.5 h-3.5" />Blackout
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-7 gap-1 mb-1">
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                    <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1.5">{d}</div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {Array.from({ length: daysInMonth }, (_, i) => {
+                    const day = i + 1;
+                    const isAvailable = availableDays.includes(day);
+                    const isBlackout = blackoutDays.includes(day);
                     return (
-                      <th
+                      <button
                         key={day}
+                        onClick={() => toggleAvailDay(day)}
+                        disabled={availSubmitted}
                         className={cn(
-                          "text-center text-xs font-medium p-2",
-                          viewMode === "month" ? "min-w-[3.5rem]" : "min-w-[7rem]",
-                          weekend ? "text-destructive/70" : "text-muted-foreground"
+                          "aspect-square rounded-[var(--radius)] text-sm font-medium flex items-center justify-center transition-all border-2",
+                          isBlackout ? "bg-destructive/15 text-destructive border-destructive/40" :
+                          isAvailable ? "bg-status-covered/15 text-status-covered border-status-covered/40" :
+                          "bg-muted text-muted-foreground border-transparent hover:border-muted-foreground/20",
+                          availSubmitted && "opacity-60 cursor-not-allowed"
                         )}
                       >
-                        <div>{viewMode === "month" ? dayNames[dow].slice(0, 1) : dayNames[dow]}</div>
-                        <div className={cn("font-bold mt-0.5", viewMode === "month" ? "text-sm" : "text-base")}>{day}</div>
-                      </th>
+                        {day}
+                      </button>
                     );
                   })}
-                </tr>
-              </thead>
-              <tbody>
-                {shiftTypes.map((shift) => {
-                  const Icon = shiftIcons[shift];
-                  return (
-                    <tr key={shift} className="border-b border-border/50 last:border-0">
-                      <td className="p-3 sticky left-0 bg-card z-10">
-                        <div className="flex items-center gap-2">
-                          <div className={cn("w-7 h-7 rounded-md flex items-center justify-center", shiftColorMap[shift])}>
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-semibold">{shift}</p>
-                            <p className="text-[10px] text-muted-foreground">
-                              {shift === "Morning" ? "8A–4P" : shift === "Mid" ? "12P–12A" : shift === "Evening" ? "4P–12A" : "10P–6A"}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      {visibleDays.map((day) => {
-                        const key = `${day}-${shift}`;
-                        const assignments = schedule[key] || [];
-                        const filtered = filterAssignments(assignments);
-                        const required = getRequired(shift);
-                        const isShort = assignments.length < required;
-                        const ppIdx = getPayPeriodIndex(day);
+                </div>
+                <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-status-covered/30 border border-status-covered/40" />Available ({availableDays.length})</div>
+                  <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive/30 border border-destructive/40" />Blackout ({blackoutDays.length})</div>
+                </div>
+              </CardContent>
+            </Card>
 
-                        return (
-                          <td
-                            key={day}
-                            className={cn(
-                              "p-1.5 align-top transition-colors",
-                              viewMode === "week" && "p-2",
-                              showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
-                              isShort && shift !== "On-Call" && !justMe && "border-l-2 border-destructive/30"
-                            )}
-                          >
-                            <div className={cn("space-y-0.5", viewMode === "week" ? "min-h-[3rem]" : "min-h-[1.5rem]")}>
-                              {filtered.map((a, i) => (
-                                <TooltipProvider key={i} delayDuration={200}>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <div className={cn(
-                                        "font-medium px-1 py-0.5 rounded truncate cursor-default",
-                                        viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
-                                        roleColorMap[a.role],
-                                        justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40"
-                                      )}>
-                                        {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="text-xs">
-                                      <p className="font-semibold">{a.staffName}</p>
-                                      <p className="text-muted-foreground">{a.role} · {shift}</p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              ))}
-                              {isShort && shift !== "On-Call" && !justMe && viewMode === "week" && (
-                                <div className="text-[10px] text-destructive/70 italic">
-                                  {required - assignments.length} needed
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-      </motion.div>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-base">Notes</CardTitle></CardHeader>
+              <CardContent>
+                <Textarea
+                  placeholder="Any additional scheduling notes for this month..."
+                  value={availNotes}
+                  onChange={(e) => setAvailNotes(e.target.value)}
+                  className="min-h-[80px]"
+                  disabled={availSubmitted}
+                />
+              </CardContent>
+            </Card>
 
-      {/* Provider Collaboration Requests */}
-      <ProviderRequestsCard />
+            {!availSubmitted && (
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  {aiPrefilled && <><Sparkles className="w-3 h-3" /> AI-suggested — review before submitting</>}
+                </p>
+                <Button onClick={handleSubmitAvailability} className="gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/90">
+                  <Send className="w-4 h-4" />Submit Availability
+                </Button>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      )}
 
-      {/* Pay Period Summary (Provider view) */}
-      {!isAdmin && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Download className="w-4 h-4 text-muted-foreground" />
-              Pay Period Summary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4">
-              {payPeriods.map((pp) => {
-                let dayShifts = 0;
-                let callShifts = 0;
-                for (let d = pp.startDay; d <= pp.endDay; d++) {
-                  for (const s of dayShiftTypes) {
-                    if ((schedule[`${d}-${s}`] || []).some((a) => a.staffId === SELF_ID)) dayShifts++;
-                  }
-                  if ((schedule[`${d}-On-Call`] || []).some((a) => a.staffId === SELF_ID)) callShifts++;
-                }
+      {/* ── CURRENT/PAST: Schedule Grid ── */}
+      {showScheduleGrid && (
+        <>
+          {/* Controls Row */}
+          <div className="flex flex-wrap items-center gap-3">
+            {isAdmin && (
+              <>
+                <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
+                  <SelectTrigger className="w-36 h-9">
+                    <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                    <SelectValue placeholder="All Roles" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Roles</SelectItem>
+                    <SelectItem value="MD">MD</SelectItem>
+                    <SelectItem value="PA">PA</SelectItem>
+                    <SelectItem value="NP">NP</SelectItem>
+                    <SelectItem value="MA">MA</SelectItem>
+                    <SelectItem value="Front Desk">Front Desk</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  variant={justMe ? "default" : "outline"}
+                  className="text-xs h-9 gap-1.5"
+                  onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  Just Me
+                </Button>
+              </>
+            )}
+            {isAdmin && (
+              <div className="flex items-center gap-2">
+                <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
+                <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
+              </div>
+            )}
+            {/* Legend */}
+            <div className="flex items-center gap-3 ml-auto text-xs">
+              {shiftTypes.map((s) => {
+                const Icon = shiftIcons[s];
                 return (
-                  <div key={pp.id} className={cn("p-4 rounded-lg border", pp.index % 2 === 0 ? "bg-card" : "bg-payperiod-b")}>
-                    <p className="text-xs font-semibold text-muted-foreground">Mar {pp.startDay}–{pp.endDay}</p>
-                    <div className="flex items-center gap-4 mt-2">
-                      <div>
-                        <p className="text-2xl font-bold">{dayShifts}</p>
-                        <p className="text-[10px] text-muted-foreground">Day Shifts</p>
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold text-shift-oncall">{callShifts}</p>
-                        <p className="text-[10px] text-muted-foreground">On-Call</p>
-                      </div>
-                    </div>
+                  <div key={s} className="flex items-center gap-1">
+                    <Icon className="w-3 h-3" />
+                    <span className="text-muted-foreground">{s}</span>
                   </div>
                 );
               })}
             </div>
-            <Button variant="outline" size="sm" className="mt-3 gap-1.5 text-xs">
-              <Download className="w-3 h-3" /> Export CSV
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+
+          {/* Past month badge */}
+          {isPast && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 border border-border rounded-[var(--radius)] px-3 py-2">
+              <CalendarCheck className="w-3.5 h-3.5 text-status-covered shrink-0" />
+              <span>This schedule has been published and is read-only.</span>
+            </div>
+          )}
+
+          {/* Future month (admin) — not yet generated */}
+          {isFuture && isAdmin && (
+            <div className="flex items-center justify-between gap-2 text-sm bg-muted/50 border border-border rounded-[var(--radius)] px-4 py-3">
+              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been generated yet.</span>
+              <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
+                <Sparkles className="w-3.5 h-3.5" />Generate
+              </Button>
+            </div>
+          )}
+
+          {/* Schedule Grid — show for current & past */}
+          {(isCurrent || isPast) && (
+            <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+              <Card className="overflow-hidden">
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-3 w-24 sticky left-0 bg-card z-10">
+                            Shift
+                          </th>
+                          {visibleDays.map((day) => {
+                            const dow = getDayOfWeek(day);
+                            const weekend = isWeekend(day);
+                            return (
+                              <th
+                                key={day}
+                                className={cn(
+                                  "text-center text-xs font-medium p-2",
+                                  viewMode === "month" ? "min-w-[3.5rem]" : "min-w-[7rem]",
+                                  weekend ? "text-destructive/70" : "text-muted-foreground"
+                                )}
+                              >
+                                <div>{viewMode === "month" ? dayNames[dow].slice(0, 1) : dayNames[dow]}</div>
+                                <div className={cn("font-bold mt-0.5", viewMode === "month" ? "text-sm" : "text-base")}>{day}</div>
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shiftTypes.map((shift) => {
+                          const Icon = shiftIcons[shift];
+                          return (
+                            <tr key={shift} className="border-b border-border/50 last:border-0">
+                              <td className="p-3 sticky left-0 bg-card z-10">
+                                <div className="flex items-center gap-2">
+                                  <div className={cn("w-7 h-7 rounded-md flex items-center justify-center", shiftColorMap[shift])}>
+                                    <Icon className="w-3.5 h-3.5" />
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-semibold">{shift}</p>
+                                    <p className="text-[10px] text-muted-foreground">
+                                      {shift === "Morning" ? "8A–4P" : shift === "Mid" ? "12P–12A" : shift === "Evening" ? "4P–12A" : "10P–6A"}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              {visibleDays.map((day) => {
+                                const key = `${day}-${shift}`;
+                                const assignments = schedule[key] || [];
+                                const filtered = filterAssignments(assignments);
+                                const required = getRequired(shift);
+                                const isShort = assignments.length < required;
+                                const ppIdx = getPayPeriodIndex(day);
+
+                                return (
+                                  <td
+                                    key={day}
+                                    className={cn(
+                                      "p-1.5 align-top transition-colors",
+                                      viewMode === "week" && "p-2",
+                                      showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
+                                      isShort && shift !== "On-Call" && !justMe && "border-l-2 border-destructive/30"
+                                    )}
+                                  >
+                                    <div className={cn("space-y-0.5", viewMode === "week" ? "min-h-[3rem]" : "min-h-[1.5rem]")}>
+                                      {filtered.map((a, i) => (
+                                        <TooltipProvider key={i} delayDuration={200}>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <div className={cn(
+                                                "font-medium px-1 py-0.5 rounded truncate cursor-default",
+                                                viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
+                                                roleColorMap[a.role],
+                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40"
+                                              )}>
+                                                {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
+                                              </div>
+                                            </TooltipTrigger>
+                                            <TooltipContent side="top" className="text-xs">
+                                              <p className="font-semibold">{a.staffName}</p>
+                                              <p className="text-muted-foreground">{a.role} · {shift}</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      ))}
+                                      {isShort && shift !== "On-Call" && !justMe && viewMode === "week" && (
+                                        <div className="text-[10px] text-destructive/70 italic">
+                                          {required - assignments.length} needed
+                                        </div>
+                                      )}
+                                    </div>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Provider Collaboration Requests */}
+          {isCurrent && <ProviderRequestsCard />}
+
+          {/* Pay Period Summary (Provider view) */}
+          {!isAdmin && isCurrent && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Download className="w-4 h-4 text-muted-foreground" />
+                  Pay Period Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-4">
+                  {payPeriods.map((pp) => {
+                    let dayShifts = 0;
+                    let callShifts = 0;
+                    for (let d = pp.startDay; d <= pp.endDay; d++) {
+                      for (const s of dayShiftTypes) {
+                        if ((schedule[`${d}-${s}`] || []).some((a) => a.staffId === SELF_ID)) dayShifts++;
+                      }
+                      if ((schedule[`${d}-On-Call`] || []).some((a) => a.staffId === SELF_ID)) callShifts++;
+                    }
+                    return (
+                      <div key={pp.id} className={cn("p-4 rounded-lg border", pp.index % 2 === 0 ? "bg-card" : "bg-payperiod-b")}>
+                        <p className="text-xs font-semibold text-muted-foreground">{monthInfo.short} {pp.startDay}–{pp.endDay}</p>
+                        <div className="flex items-center gap-4 mt-2">
+                          <div>
+                            <p className="text-2xl font-bold">{dayShifts}</p>
+                            <p className="text-[10px] text-muted-foreground">Day Shifts</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold text-shift-oncall">{callShifts}</p>
+                            <p className="text-[10px] text-muted-foreground">On-Call</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <Button variant="outline" size="sm" className="mt-3 gap-1.5 text-xs">
+                  <Download className="w-3 h-3" /> Export CSV
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </>
       )}
     </motion.div>
   );

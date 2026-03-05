@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useViewRole } from "@/components/AppLayout";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, CalendarCheck, Clock, Save, Trash2, Sparkles, Loader2,
@@ -30,6 +31,8 @@ const shiftOptions = [
 const StaffProfile = () => {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { role: viewRole } = useViewRole();
+  const isAdmin = viewRole === "admin";
   const staff = staffMembers.find((s) => s.id === (id || ""));
 
   const prefill = staff ? prefillAvailability(staff) : { available: [], blackout: [] };
@@ -270,12 +273,14 @@ const StaffProfile = () => {
               <CardTitle className="text-lg flex items-center gap-2">
                 <RotateCcw className="w-4 h-4 text-secondary" />Weekend Rotation Pattern
               </CardTitle>
-              <p className="text-xs text-muted-foreground">Define your recurring weekend schedule</p>
+              <p className="text-xs text-muted-foreground">
+                {isAdmin ? "Define the recurring weekend schedule for this provider" : "Your recurring weekend schedule — managed by your admin"}
+              </p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <p className="text-sm font-medium">How often do you work weekends?</p>
-                <Select value={rotationFreq} onValueChange={setRotationFreq}>
+                <Select value={rotationFreq} onValueChange={setRotationFreq} disabled={!isAdmin}>
                   <SelectTrigger className="w-56"><SelectValue placeholder="Select frequency" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="2">Every 2nd weekend</SelectItem>
@@ -286,16 +291,24 @@ const StaffProfile = () => {
                 </Select>
               </div>
               <div className="space-y-3">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={blockFriday} onChange={(e) => setBlockFriday(e.target.checked)} className="rounded border-border" />
+                <label className={cn("flex items-center gap-3", isAdmin ? "cursor-pointer" : "opacity-60 cursor-not-allowed")}>
+                  <input type="checkbox" checked={blockFriday} onChange={(e) => setBlockFriday(e.target.checked)} className="rounded border-border" disabled={!isAdmin} />
                   <span className="text-sm">Block Friday before working weekend</span>
                 </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={blockMonTue} onChange={(e) => setBlockMonTue(e.target.checked)} className="rounded border-border" />
+                <label className={cn("flex items-center gap-3", isAdmin ? "cursor-pointer" : "opacity-60 cursor-not-allowed")}>
+                  <input type="checkbox" checked={blockMonTue} onChange={(e) => setBlockMonTue(e.target.checked)} className="rounded border-border" disabled={!isAdmin} />
                   <span className="text-sm">Block Monday & Tuesday after working weekend</span>
                 </label>
               </div>
-              <Button onClick={handleSaveRotation} className="gap-2"><Save className="w-4 h-4" />Save Pattern</Button>
+              {!isAdmin && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5 p-2 rounded-[var(--radius)] bg-muted/50 border border-border">
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  Contact your admin to update your rotation pattern
+                </p>
+              )}
+              {isAdmin && (
+                <Button onClick={handleSaveRotation} className="gap-2"><Save className="w-4 h-4" />Save Pattern</Button>
+              )}
             </CardContent>
           </Card>
 
