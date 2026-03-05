@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CalendarCheck, Send, ChevronLeft, ChevronRight, Plus, X, MapPin, Clock, StickyNote,
+  CalendarCheck, Send, ChevronLeft, ChevronRight, Plus, X, MapPin, Clock, StickyNote, Lock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,12 +37,18 @@ const typeBadgeColors: Record<AvailabilityType, string> = {
   preferred: "bg-primary/20 text-primary border-primary/30",
 };
 
+// Mock: March is published, future months are not
+const CURRENT_MONTH = 2; // March (0-indexed)
+const PUBLISHED_MONTHS = new Set([2]); // March is published
+
 const ProviderAvailabilityView = () => {
   const { toast } = useToast();
   const [entries, setEntries] = useState<DayEntry[]>([]);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [markMode, setMarkMode] = useState<AvailabilityType>("available");
   const [generalNotes, setGeneralNotes] = useState("");
+
+  const isPublished = PUBLISHED_MONTHS.has(CURRENT_MONTH);
 
   // Detail form state for selected day
   const [detailLocation, setDetailLocation] = useState<string>("");
@@ -60,6 +66,7 @@ const ProviderAvailabilityView = () => {
   const blanks = Array.from({ length: firstDow }, (_, i) => i);
 
   const handleDayClick = (day: number) => {
+    if (isPublished) return;
     if (selectedDay === day) {
       setSelectedDay(null);
       return;
@@ -118,12 +125,28 @@ const ProviderAvailabilityView = () => {
           <p className="text-muted-foreground mt-1">March 2026 — Submit your availability for scheduling</p>
         </div>
         <div className="flex items-center gap-2">
+          {isPublished && (
+            <Badge variant="secondary" className="text-xs gap-1 bg-muted text-muted-foreground">
+              <Lock className="w-3 h-3" />Published — Locked
+            </Badge>
+          )}
           <Badge variant="outline" className="text-xs">Deadline: Feb 25</Badge>
-          <Button onClick={submitAvailability} className="gap-1.5">
+          <Button onClick={submitAvailability} className="gap-1.5" disabled={isPublished}>
             <Send className="w-4 h-4" />Submit
           </Button>
         </div>
       </div>
+
+      {/* Published lock banner */}
+      {isPublished && (
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-3">
+          <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+          <p className="text-sm text-muted-foreground">
+            The March 2026 schedule has been published. Availability submissions are locked for this month.
+            You can still view your entries but cannot make changes.
+          </p>
+        </div>
+      )}
 
       {/* Summary chips */}
       <div className="flex flex-wrap gap-2">
