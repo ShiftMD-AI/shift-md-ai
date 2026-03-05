@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { useViewRole } from "@/components/AppLayout";
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
+import { Progress } from "@/components/ui/progress";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
@@ -514,8 +515,11 @@ const Schedule = () => {
             </motion.div>
           )}
 
-          {/* Provider Collaboration Requests */}
-          {isCurrent && <ProviderRequestsCard />}
+          {/* Provider Collaboration Requests — providers only */}
+          {isCurrent && !isAdmin && <ProviderRequestsCard />}
+
+          {/* Missing Availability — admin only */}
+          {isAdmin && (isCurrent || isFuture) && <MissingAvailabilityCard month={monthInfo.label} toast={toast} />}
 
           {/* Pay Period Summary (Provider view) */}
           {!isAdmin && isCurrent && (
@@ -563,6 +567,104 @@ const Schedule = () => {
         </>
       )}
     </motion.div>
+  );
+};
+
+/* ============ Missing Availability Card (Admin) ============ */
+
+const missingStaff = [
+  { name: "PA Mike Torres", role: "PA", lastReminder: null },
+  { name: "MA David Kim", role: "MA", lastReminder: "Feb 22" },
+  { name: "Tom Harris", role: "Front Desk", lastReminder: null },
+];
+
+const submittedStaff = [
+  { name: "Dr. Sarah Chen", role: "MD", date: "Feb 20" },
+  { name: "Dr. James Adams", role: "MD", date: "Feb 18" },
+  { name: "PA Lisa White", role: "PA", date: "Feb 22" },
+  { name: "MA Jessica Park", role: "MA", date: "Feb 19" },
+  { name: "Rachel Green", role: "Front Desk", date: "Feb 21" },
+];
+
+const totalStaff = missingStaff.length + submittedStaff.length;
+
+const MissingAvailabilityCard = ({ month, toast }: { month: string; toast: ReturnType<typeof useToast>["toast"] }) => {
+  const sendReminder = (name: string, channel: "app" | "email" | "text") => {
+    toast({
+      title: "Reminder Sent",
+      description: `${channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text"} reminder sent to ${name}.`,
+    });
+  };
+
+  const sendAllReminders = (channel: "app" | "email" | "text") => {
+    toast({
+      title: "Reminders Sent",
+      description: `${channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text"} reminders sent to ${missingStaff.length} staff members.`,
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-status-partial" />
+            Availability Submissions — {month} 2026
+          </CardTitle>
+          <div className="flex items-center gap-2">
+            <Progress value={(submittedStaff.length / totalStaff) * 100} className="h-2 w-24" />
+            <span className="text-xs font-semibold">{submittedStaff.length}/{totalStaff}</span>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {missingStaff.length > 0 && (
+          <>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-destructive">{missingStaff.length} not submitted</p>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground mr-1">Remind all via:</span>
+                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("app")}>
+                  <Bell className="w-3 h-3" />App
+                </Button>
+                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("email")}>
+                  <Mail className="w-3 h-3" />Email
+                </Button>
+                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("text")}>
+                  <MessageSquare className="w-3 h-3" />Text
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-1">
+              {missingStaff.map((staff) => (
+                <div key={staff.name} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                      {staff.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{staff.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{staff.role}{staff.lastReminder ? ` · Last reminded ${staff.lastReminder}` : ""}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "app")}>
+                      <Bell className="w-3.5 h-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "email")}>
+                      <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "text")}>
+                      <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 
