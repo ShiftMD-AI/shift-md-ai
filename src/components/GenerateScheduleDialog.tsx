@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Loader2, CheckCircle2 } from "lucide-react";
+import { Sparkles, Loader2, CheckCircle2, Globe, Lock } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const EXAMPLE_PROMPTS = [
   "Ensure Dr. Chen has no evening shifts this month",
@@ -34,11 +36,12 @@ const GENERATION_STEPS = [
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onGenerate: (prompt: string) => void;
+  onGenerate: (prompt: string, isPublic: boolean) => void;
 }
 
 export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate }: Props) {
   const [prompt, setPrompt] = useState("");
+  const [isPublic, setIsPublic] = useState(false);
   const [phase, setPhase] = useState<Phase>("prompt");
   const [stepIndex, setStepIndex] = useState(0);
 
@@ -56,10 +59,10 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
         clearInterval(interval);
         setPhase("done");
         setTimeout(() => {
-          onGenerate(prompt);
-          // Reset for next open
+          onGenerate(prompt, isPublic);
           setPhase("prompt");
           setPrompt("");
+          setIsPublic(false);
           setStepIndex(0);
           onOpenChange(false);
         }, 800);
@@ -72,6 +75,7 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
     if (!val) {
       setPhase("prompt");
       setPrompt("");
+      setIsPublic(false);
       setStepIndex(0);
     }
     onOpenChange(val);
@@ -118,6 +122,25 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
                     </Badge>
                   ))}
                 </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
+                {isPublic ? (
+                  <Globe className="w-4 h-4 text-primary shrink-0" />
+                ) : (
+                  <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                )}
+                <div className="flex-1">
+                  <Label htmlFor="public-toggle" className="text-sm font-medium cursor-pointer">
+                    Share with team
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {isPublic
+                      ? "Your request will be visible to all providers for feedback"
+                      : "Only admins will see this request"}
+                  </p>
+                </div>
+                <Switch id="public-toggle" checked={isPublic} onCheckedChange={setIsPublic} />
               </div>
 
               <DialogFooter className="mt-6">
