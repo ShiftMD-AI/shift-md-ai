@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { daysInMonth, getDayOfWeek, dayNames, shiftTypes } from "@/lib/mockData";
 import { useProviderAvailability, type AvailabilityType, type DayEntry } from "@/hooks/useProviderAvailability";
+import { useIsAvailabilityLocked } from "@/hooks/useSchedulePublication";
 import { useAuth } from "@/contexts/AuthContext";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
@@ -27,10 +28,8 @@ const typeBadgeColors: Record<AvailabilityType, string> = {
   preferred: "bg-primary/20 text-primary border-primary/30",
 };
 
-// Mock: March is published, future months are not
 const CURRENT_MONTH = 3; // March (1-indexed for DB)
 const CURRENT_YEAR = 2026;
-const PUBLISHED_MONTHS = new Set([3]); // March is published
 
 const ProviderAvailabilityView = () => {
   const { user } = useAuth();
@@ -39,10 +38,10 @@ const ProviderAvailabilityView = () => {
     saveDay: saveDayToDb, removeDay: removeDayFromDb, submitAvailability: submitToDb,
   } = useProviderAvailability(CURRENT_MONTH, CURRENT_YEAR);
 
+  const { isLocked: isPublished, lockReasons, loading: lockLoading } = useIsAvailabilityLocked(CURRENT_MONTH, CURRENT_YEAR);
+
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [markMode, setMarkMode] = useState<AvailabilityType>("available");
-
-  const isPublished = PUBLISHED_MONTHS.has(CURRENT_MONTH);
 
   // Detail form state for selected day
   const [detailLocation, setDetailLocation] = useState<string>("");
@@ -111,7 +110,7 @@ const ProviderAvailabilityView = () => {
   const unavailableCount = entries.filter((e) => e.type === "unavailable").length;
   const preferredCount = entries.filter((e) => e.type === "preferred").length;
 
-  if (loading) {
+  if (loading || lockLoading) {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
@@ -155,12 +154,20 @@ const ProviderAvailabilityView = () => {
 
       {/* Published lock banner */}
       {isPublished && (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-3">
-          <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
-          <p className="text-sm text-muted-foreground">
-            The March 2026 schedule has been published. Availability submissions are locked for this month.
-            You can still view your entries but cannot make changes.
-          </p>
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-4 py-3">
+          <Lock className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm text-muted-foreground">
+              Availability submissions are locked for this month. You can still view your entries but cannot make changes.
+            </p>
+            {lockReasons.length > 0 && (
+              <ul className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                {lockReasons.map((r, i) => (
+                  <li key={i} className="flex items-center gap-1">• {r}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
 
