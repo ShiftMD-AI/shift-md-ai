@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import BetaBadge from "@/components/BetaBadge";
+
 import NotificationBell from "@/components/NotificationBell";
 import ShiftBuddyChat from "@/components/ShiftBuddyChat";
 
@@ -33,24 +33,23 @@ interface NavTab {
   href: string;
   icon: typeof Calendar;
   label: string;
-  beta?: boolean;
 }
 
 const adminTabs: NavTab[] = [
   { href: "/", icon: Calendar, label: "Schedule" },
   { href: "/team", icon: UsersRound, label: "Team" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
-  { href: "/staff", icon: Users, label: "Staff", beta: true },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps", beta: true },
-  { href: "/admin", icon: ShieldCheck, label: "Admin", beta: true },
-  { href: "/settings", icon: Settings, label: "Settings", beta: true },
+  { href: "/staff", icon: Users, label: "Staff" },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps" },
+  { href: "/admin", icon: ShieldCheck, label: "Admin" },
+  { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 const providerTabs: NavTab[] = [
   { href: "/", icon: Calendar, label: "Schedule" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
   { href: "/staff/1", icon: User, label: "My Profile" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps", beta: true },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Swaps" },
 ];
 
 interface AppLayoutProps {
@@ -161,7 +160,6 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 >
                   <tab.icon className="w-4 h-4" />
                   {tab.label}
-                  {tab.beta && <BetaBadge />}
                 </Link>
               ))}
             </nav>
