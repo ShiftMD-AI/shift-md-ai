@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
+import TradingBlockCard from "@/components/TradingBlockCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
@@ -200,6 +201,8 @@ const MasterSchedule = () => {
           </div>
         </CardContent>
       </Card>
+
+      <TradingBlockCard schedule={schedule} />
 
       <ProviderRequestsCard />
 
