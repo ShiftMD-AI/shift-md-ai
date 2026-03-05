@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
   CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle,
@@ -58,6 +59,7 @@ const Schedule = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
   const { toast } = useToast();
+  const { isDemo } = useAuth();
 
   // Month navigation: 0=Jan..11=Dec, current=March(2)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
@@ -68,7 +70,7 @@ const Schedule = () => {
   const monthInfo = MONTHS[selectedMonth];
   const daysInMonth = monthInfo.days;
 
-  const [schedule, setSchedule] = useState(() => buildMockSchedule());
+  const [schedule, setSchedule] = useState(() => isDemo ? buildMockSchedule() : {});
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
   const [justMe, setJustMe] = useState(!isAdmin);
