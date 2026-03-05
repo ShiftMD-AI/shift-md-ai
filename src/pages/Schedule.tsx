@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
+import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
@@ -35,7 +36,7 @@ const Schedule = () => {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
 
-  const handleGenerate = (_prompt: string) => {
+  const handleGenerate = (_prompt: string, _isPublic: boolean) => {
     setSchedule(buildMockSchedule());
     setScheduleKey((k) => k + 1);
   };
@@ -224,6 +225,9 @@ const Schedule = () => {
         </CardContent>
       </Card>
       </motion.div>
+
+      {/* Provider Collaboration Requests */}
+      <ProviderRequestsCard />
 
       {/* Pay Period Summary (Provider view) */}
       {!isAdmin && (

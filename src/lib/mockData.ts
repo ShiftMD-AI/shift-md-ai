@@ -299,6 +299,47 @@ export const swapRequests: SwapRequest[] = [
   { id: 3, requester: "Rachel Green", date: "Mar 8", shift: "Morning", reason: "Doctor appointment", status: "approved", candidates: ["Tom Harris"], acceptedBy: "Tom Harris" },
 ];
 
+// ---------- Provider Requests (Collaboration) ----------
+export interface ProviderRequest {
+  id: string;
+  staffId: string;
+  staffName: string;
+  role: Role;
+  prompt: string;
+  isPublic: boolean;
+  upvotes: number;
+  upvotedBy: string[];
+  createdAt: string;
+  status: "open" | "incorporated" | "declined";
+}
+
+export const providerRequests: ProviderRequest[] = [
+  {
+    id: "pr-1", staffId: "1", staffName: "Dr. Sarah Chen", role: "MD",
+    prompt: "No evening shifts the week of March 10–14 — conference travel",
+    isPublic: true, upvotes: 3, upvotedBy: ["3", "5", "6"],
+    createdAt: "2 hours ago", status: "open",
+  },
+  {
+    id: "pr-2", staffId: "3", staffName: "PA Mike Torres", role: "PA",
+    prompt: "Prefer morning shifts on Mondays and Wednesdays if possible",
+    isPublic: true, upvotes: 1, upvotedBy: ["4"],
+    createdAt: "1 day ago", status: "incorporated",
+  },
+  {
+    id: "pr-3", staffId: "5", staffName: "NP Andrea Bell", role: "NP",
+    prompt: "Can someone swap my on-call Mar 18? Happy to cover any weekday instead",
+    isPublic: true, upvotes: 0, upvotedBy: [],
+    createdAt: "3 days ago", status: "open",
+  },
+  {
+    id: "pr-4", staffId: "2", staffName: "Dr. James Adams", role: "MD",
+    prompt: "Keep me off Fridays — clinic research day",
+    isPublic: false, upvotes: 0, upvotedBy: [],
+    createdAt: "4 days ago", status: "open",
+  },
+];
+
 // ---------- Activity Feed ----------
 export interface ActivityItem {
   text: string;
