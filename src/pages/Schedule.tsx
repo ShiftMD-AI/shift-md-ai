@@ -3,10 +3,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useViewRole } from "@/components/AppLayout";
 import ProviderCalendarView from "@/components/ProviderCalendarView";
+import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe,
 } from "lucide-react";
+import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -86,9 +88,13 @@ const AdminSchedule = () => {
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
   const [isDraft, setIsDraft] = useState(false);
+
+  // Publication status
+  const { publications, isGloballyPublished } = useSchedulePublications(selectedMonth + 1, 2026);
 
   // Coverage gaps after generation
   type CoverageGap = { day: number; shift: ShiftType; assigned: number; required: number };
@@ -244,8 +250,18 @@ const AdminSchedule = () => {
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
                 <Sparkles className="w-4 h-4" />Regenerate
               </Button>
-              <Button>Publish</Button>
+              <Button className="gap-2" onClick={() => setPublishOpen(true)}>
+                <Globe className="w-4 h-4" />
+                {publications.length > 0 ? `Published (${publications.length})` : "Publish"}
+              </Button>
               <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+              <PublishScheduleDialog
+                open={publishOpen}
+                onOpenChange={setPublishOpen}
+                month={selectedMonth + 1}
+                year={2026}
+                monthLabel={monthInfo.label}
+              />
             </>
           )}
           {!isAdmin && isCurrent && (
@@ -269,6 +285,12 @@ const AdminSchedule = () => {
         </p>
         {isAdmin && isCurrent && isDraft && (
           <Badge className="bg-status-partial/15 text-status-partial border-0 text-[10px]">Draft</Badge>
+        )}
+        {isAdmin && publications.length > 0 && (
+          <Badge className="bg-status-covered/15 text-status-covered border-0 text-[10px] gap-1">
+            <Globe className="w-3 h-3" />
+            {isGloballyPublished ? "Published" : `${publications.length} scope${publications.length !== 1 ? "s" : ""} published`}
+          </Badge>
         )}
       </div>
 

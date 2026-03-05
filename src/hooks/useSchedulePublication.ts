@@ -1,0 +1,188 @@
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+export type PublicationScope = "global" | "location" | "role" | "employment_type" | "individual";
+
+export interface SchedulePublication {
+  id: string;
+  month: number;
+  year: number;
+  scopeType: PublicationScope;
+  scopeValue: string | null;
+  publishedBy: string | null;
+  publishedAt: string;
+}
+
+// Hook for managing schedule publications (admin)
+export function useSchedulePublications(month: number, year: number) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [publications, setPublications] = useState<SchedulePublication[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("schedule_publications")
+        .select("*")
+        .eq("month", month)
+        .eq("year", year);
+
+      if (error) throw error;
+
+      setPublications(
+        (data || []).map((row: any) => ({
+          id: row.id,
+          month: row.month,
+          year: row.year,
+          scopeType: row.scope_type as PublicationScope,
+          scopeValue: row.scope_value,
+          publishedBy: row.published_by,
+          publishedAt: row.published_at,
+        }))
+      );
+    } catch (err: any) {
+      console.error("Failed to load publications:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [month, year]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const publish = useCallback(
+    async (scopeType: PublicationScope, scopeValue: string | null) => {
+      if (!user) return;
+      try {
+        const { error } = await supabase.from("schedule_publications").upsert(
+          {
+            month,
+            year,
+            scope_type: scopeType,
+            scope_value: scopeValue,
+            published_by: user.id,
+            published_at: new Date().toISOString(),
+          },
+          { onConflict: "year,month,scope_type,scope_value" }
+        );
+        if (error) throw error;
+        await load();
+        const label = scopeType === "global"
+          ? "all providers"
+          : `${scopeType}: ${scopeValue}`;
+        toast({ title: "Published", description: `Schedule published for ${label}.` });
+      } catch (err: any) {
+        toast({ title: "Error publishing", description: err.message, variant: "destructive" });
+      }
+    },
+    [user, month, year, load, toast]
+  );
+
+  const unpublish = useCallback(
+    async (id: string) => {
+      try {
+        const { error } = await supabase
+          .from("schedule_publications")
+          .delete()
+          .eq("id", id);
+        if (error) throw error;
+        await load();
+        toast({ title: "Unpublished", description: "Publication removed." });
+      } catch (err: any) {
+        toast({ title: "Error unpublishing", description: err.message, variant: "destructive" });
+      }
+    },
+    [load, toast]
+  );
+
+  const unpublishAll = useCallback(async () => {
+    try {
+      const { error } = await supabase
+        .from("schedule_publications")
+        .delete()
+        .eq("month", month)
+        .eq("year", year);
+      if (error) throw error;
+      await load();
+      toast({ title: "All Unpublished", description: "All publications for this month removed." });
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  }, [month, year, load, toast]);
+
+  const isGloballyPublished = publications.some((p) => p.scopeType === "global");
+
+  return { publications, loading, publish, unpublish, unpublishAll, isGloballyPublished, reload: load };
+}
+
+// Hook for providers to check if they are locked
+export function useIsAvailabilityLocked(month: number, year: number) {
+  const { user } = useAuth();
+  const [isLocked, setIsLocked] = useState(false);
+  const [lockReasons, setLockReasons] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const check = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from("schedule_publications")
+          .select("*")
+          .eq("month", month)
+          .eq("year", year);
+
+        if (error) throw error;
+
+        const pubs = data || [];
+        const reasons: string[] = [];
+
+        // Check global
+        if (pubs.some((p: any) => p.scope_type === "global")) {
+          reasons.push("Schedule published globally");
+        }
+
+        // Check individual
+        if (pubs.some((p: any) => p.scope_type === "individual" && p.scope_value === user.id)) {
+          reasons.push("Schedule published for you individually");
+        }
+
+        // For role/location/employment_type, we'd need the provider's profile data
+        // For now, we check if any non-global, non-individual scopes exist and note them
+        const roleMatches = pubs.filter((p: any) => p.scope_type === "role");
+        const locationMatches = pubs.filter((p: any) => p.scope_type === "location");
+        const empMatches = pubs.filter((p: any) => p.scope_type === "employment_type");
+
+        // Since we don't have provider role/location in profiles yet, just flag if any exist
+        if (roleMatches.length > 0) {
+          reasons.push(`Published for roles: ${roleMatches.map((p: any) => p.scope_value).join(", ")}`);
+        }
+        if (locationMatches.length > 0) {
+          reasons.push(`Published for locations: ${locationMatches.map((p: any) => p.scope_value).join(", ")}`);
+        }
+        if (empMatches.length > 0) {
+          reasons.push(`Published for: ${empMatches.map((p: any) => p.scope_value).join(", ")}`);
+        }
+
+        setIsLocked(reasons.length > 0);
+        setLockReasons(reasons);
+      } catch (err) {
+        console.error("Failed to check publication status:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    check();
+  }, [user, month, year]);
+
+  return { isLocked, lockReasons, loading };
+}

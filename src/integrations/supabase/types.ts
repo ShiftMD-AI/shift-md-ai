@@ -125,6 +125,39 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_publications: {
+        Row: {
+          created_at: string
+          id: string
+          month: number
+          published_at: string
+          published_by: string | null
+          scope_type: Database["public"]["Enums"]["publication_scope"]
+          scope_value: string | null
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month: number
+          published_at?: string
+          published_by?: string | null
+          scope_type?: Database["public"]["Enums"]["publication_scope"]
+          scope_value?: string | null
+          year: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month?: number
+          published_at?: string
+          published_by?: string | null
+          scope_type?: Database["public"]["Enums"]["publication_scope"]
+          scope_value?: string | null
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -135,6 +168,12 @@ export type Database = {
     Enums: {
       availability_type: "available" | "unavailable" | "preferred"
       plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
+      publication_scope:
+        | "global"
+        | "location"
+        | "role"
+        | "employment_type"
+        | "individual"
       subscription_status:
         | "trialing"
         | "active"
@@ -270,6 +309,13 @@ export const Constants = {
     Enums: {
       availability_type: ["available", "unavailable", "preferred"],
       plan_tier: ["small", "growing", "mid", "large", "enterprise"],
+      publication_scope: [
+        "global",
+        "location",
+        "role",
+        "employment_type",
+        "individual",
+      ],
       subscription_status: [
         "trialing",
         "active",
