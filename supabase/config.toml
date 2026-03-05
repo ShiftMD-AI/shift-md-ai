@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.provider-chat]
 verify_jwt = false
+
+[functions.calendar-feed]
+verify_jwt = false

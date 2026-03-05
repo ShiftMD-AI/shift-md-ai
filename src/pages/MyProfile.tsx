@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { openStripeCheckout } from "@/lib/stripePlans";
+import CalendarSyncCard from "@/components/CalendarSyncCard";
 
 interface PlanInfo {
   tier: string;
@@ -184,6 +185,9 @@ const MyProfile = () => {
               </Button>
             </CardContent>
           </Card>
+
+          {/* Calendar Sync */}
+          <CalendarSyncCard />
         </TabsContent>
 
         {/* Billing Tab — Admin only */}
