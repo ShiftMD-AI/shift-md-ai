@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
+import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
@@ -171,6 +172,8 @@ const MasterSchedule = () => {
           </div>
         </CardContent>
       </Card>
+
+      <ProviderRequestsCard />
 
       {!isAdmin && (
         <p className="text-xs text-muted-foreground text-center">Read-only view. Contact admin for schedule changes.</p>
