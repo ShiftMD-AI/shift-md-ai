@@ -20,6 +20,10 @@ export type Database = {
           display_name: string | null
           id: string
           is_demo: boolean
+          plan_tier: Database["public"]["Enums"]["plan_tier"] | null
+          subscription_status: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at: string | null
+          trial_started_at: string | null
           user_id: string
         }
         Insert: {
@@ -27,6 +31,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_demo?: boolean
+          plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
+          subscription_status?: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
           user_id: string
         }
         Update: {
@@ -34,6 +42,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_demo?: boolean
+          plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
+          subscription_status?: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -46,7 +58,13 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
+      subscription_status:
+        | "trialing"
+        | "active"
+        | "past_due"
+        | "canceled"
+        | "none"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -173,6 +191,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      plan_tier: ["small", "growing", "mid", "large", "enterprise"],
+      subscription_status: [
+        "trialing",
+        "active",
+        "past_due",
+        "canceled",
+        "none",
+      ],
+    },
   },
 } as const

@@ -1,6 +1,8 @@
 import { ReactNode, createContext, useContext, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSubscription } from "@/hooks/useSubscription";
+import TrialWarningBanner from "@/components/TrialWarningBanner";
 import {
   Calendar,
   CalendarCheck,
@@ -57,6 +59,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { signOut, user } = useAuth();
+  const { showTrialWarning, daysRemaining } = useSubscription();
   const [role, setRole] = useState<ViewRole>("admin");
   const tabs = role === "admin" ? adminTabs : providerTabs;
 
@@ -73,6 +76,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <ViewRoleContext.Provider value={{ role, setRole }}>
       <div className="min-h-screen flex flex-col">
+        {/* Trial warning banner */}
+        {showTrialWarning && daysRemaining !== null && (
+          <TrialWarningBanner daysRemaining={daysRemaining} />
+        )}
         {/* Top Header */}
         <header className="sticky top-0 z-50 bg-sidebar border-b border-sidebar-border">
           <div className="max-w-7xl mx-auto px-4 md:px-6">
