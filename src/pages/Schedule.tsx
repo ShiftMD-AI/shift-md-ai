@@ -28,7 +28,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
-  prefillAvailability, clinicLocations,
+  prefillAvailability, clinicLocations, leaveRequests,
   type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
 
@@ -786,17 +786,95 @@ const AdminSchedule = () => {
               autoFocus
             />
             <div className="max-h-[300px] overflow-y-auto space-y-1">
-              {staffMembers
-                .filter((s) => {
-                  if (assignSearch && !s.name.toLowerCase().includes(assignSearch.toLowerCase()) && !s.role.toLowerCase().includes(assignSearch.toLowerCase())) return false;
-                  // Don't show staff already assigned to this shift
-                  if (assignTarget) {
-                    const key = `${assignTarget.day}-${assignTarget.shift}`;
-                    if ((schedule[key] || []).some((a) => a.staffId === s.id)) return false;
+              {(() => {
+                if (!assignTarget) return null;
+                const targetDay = assignTarget.day;
+                const targetShift = assignTarget.shift;
+                const targetKey = `${targetDay}-${targetShift}`;
+                const alreadyAssigned = new Set((schedule[targetKey] || []).map(a => a.staffId));
+
+                // Get leave days per staff
+                const leaveDayMap = new Map<string, Set<number>>();
+                for (const lr of leaveRequests) {
+                  if (lr.status !== "approved") continue;
+                  if (!leaveDayMap.has(lr.staffId)) leaveDayMap.set(lr.staffId, new Set());
+                  for (let d = lr.startDay; d <= lr.endDay; d++) leaveDayMap.get(lr.staffId)!.add(d);
+                }
+
+                // Count total shifts assigned this month per staff
+                const monthShiftCount = new Map<string, number>();
+                for (let d = 1; d <= daysInMonth; d++) {
+                  for (const s of shiftTypes) {
+                    for (const a of (schedule[`${d}-${s}`] || [])) {
+                      monthShiftCount.set(a.staffId, (monthShiftCount.get(a.staffId) || 0) + 1);
+                    }
                   }
-                  return true;
-                })
-                .map((staff) => (
+                }
+
+                // Check if staff is already working another shift on the same day
+                const workingThisDay = new Map<string, string[]>();
+                for (const s of shiftTypes) {
+                  for (const a of (schedule[`${targetDay}-${s}`] || [])) {
+                    if (!workingThisDay.has(a.staffId)) workingThisDay.set(a.staffId, []);
+                    workingThisDay.get(a.staffId)!.push(s);
+                  }
+                }
+
+                // Get availability from prefill
+                const availabilityMap = new Map<string, { available: Set<number>; blackout: Set<number> }>();
+                for (const staff of staffMembers) {
+                  const pf = prefillAvailability(staff);
+                  availabilityMap.set(staff.id, { available: new Set(pf.available), blackout: new Set(pf.blackout) });
+                }
+
+                type ScoredStaff = typeof staffMembers[0] & { score: number; tags: string[] };
+
+                const scored: ScoredStaff[] = staffMembers
+                  .filter((s) => {
+                    if (alreadyAssigned.has(s.id)) return false;
+                    if (assignSearch && !s.name.toLowerCase().includes(assignSearch.toLowerCase()) && !s.role.toLowerCase().includes(assignSearch.toLowerCase())) return false;
+                    // Filter out staff on leave
+                    if (leaveDayMap.get(s.id)?.has(targetDay)) return false;
+                    // Filter out staff on blackout
+                    if (availabilityMap.get(s.id)?.blackout.has(targetDay)) return false;
+                    // On-Call shifts only for eligible staff
+                    if (targetShift === "On-Call" && !s.onCallEligible) return false;
+                    return true;
+                  })
+                  .map((s) => {
+                    let score = 0;
+                    const tags: string[] = [];
+                    const avail = availabilityMap.get(s.id);
+
+                    // Available this day = strong signal
+                    if (avail?.available.has(targetDay)) { score += 10; tags.push("Available"); }
+
+                    // Needs more shifts to meet monthly hours target
+                    const currentShifts = monthShiftCount.get(s.id) || 0;
+                    const targetShifts = Math.round(s.monthlyHours / 8);
+                    const deficit = targetShifts - currentShifts;
+                    if (deficit > 5) { score += 8; tags.push(`Needs ${deficit} more shifts`); }
+                    else if (deficit > 0) { score += 4; tags.push(`${deficit} shifts under target`); }
+
+                    // Not already working this day is preferred
+                    if (!workingThisDay.has(s.id)) { score += 3; }
+                    else { score -= 5; tags.push(`Already on ${workingThisDay.get(s.id)!.join(", ")}`); }
+
+                    // Higher seniority slight boost
+                    score += Math.min(s.seniority, 3);
+
+                    // FT over PT preference
+                    if (s.type === "FT") score += 2;
+
+                    return { ...s, score, tags };
+                  })
+                  .sort((a, b) => b.score - a.score);
+
+                if (scored.length === 0) {
+                  return <p className="text-sm text-muted-foreground text-center py-4">No available staff for this shift</p>;
+                }
+
+                return scored.map((staff) => (
                   <button
                     key={staff.id}
                     onClick={() => handleAssignStaff(staff)}
@@ -808,12 +886,22 @@ const AdminSchedule = () => {
                       </div>
                       <div>
                         <p className="text-sm font-medium">{staff.name}</p>
-                        <p className="text-[10px] text-muted-foreground">{staff.type === "FT" ? "Full-Time" : "Part-Time"}</p>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {staff.tags.map((tag, i) => (
+                            <span key={i} className={cn(
+                              "text-[9px] px-1 py-0.5 rounded",
+                              tag === "Available" ? "bg-status-covered/15 text-status-covered" :
+                              tag.startsWith("Already") ? "bg-destructive/10 text-destructive" :
+                              "bg-primary/10 text-primary"
+                            )}>{tag}</span>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                    <Badge className={cn("text-[10px]", roleBadgeMap[staff.role])}>{staff.role}</Badge>
+                    <Badge className={cn("text-[10px] shrink-0", roleBadgeMap[staff.role])}>{staff.role}</Badge>
                   </button>
-                ))}
+                ));
+              })()}
             </div>
           </div>
         </DialogContent>
