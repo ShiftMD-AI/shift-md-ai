@@ -4,8 +4,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2, Clock, Shield, CalendarDays, BookOpen, UserPlus, Rocket,
   Check, Plus, Trash2, ChevronRight, ChevronLeft, Stethoscope, Upload,
-  Sun, Sunset, Moon, Phone, ToggleLeft,
+  Sun, Sunset, Moon, Phone, ToggleLeft, Loader2,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,7 +115,10 @@ const getInitialState = (): OnboardingState => {
 
 const AdminOnboarding = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [state, setState] = useState<OnboardingState>(getInitialState);
+  const [launching, setLaunching] = useState(false);
   const step = state.currentStep;
 
   useEffect(() => {
@@ -130,17 +136,90 @@ const AdminOnboarding = () => {
       case 1: return state.shifts.length >= 1;
       case 2: return true;
       case 3: return !!state.payPeriod.cadence;
-      case 4: return true; // optional
-      case 5: return true; // can skip
+      case 4: return true;
+      case 5: return true;
       case 6: return true;
       default: return false;
     }
   })();
 
-  const handleLaunch = () => {
-    localStorage.setItem("shiftmd_onboarding_complete", "true");
-    localStorage.removeItem(STORAGE_KEY);
-    navigate("/");
+  const handleLaunch = async () => {
+    if (!user) {
+      toast({ title: "Not signed in", description: "Please sign in first.", variant: "destructive" });
+      return;
+    }
+    setLaunching(true);
+    try {
+      // 1. Create organization
+      const { data: org, error: orgError } = await supabase
+        .from("organizations")
+        .insert({ name: state.clinic.name.trim() })
+        .select("id")
+        .single();
+      if (orgError || !org) throw orgError || new Error("Failed to create organization");
+
+      const orgId = org.id;
+
+      // 2. Assign current user as admin
+      const { error: roleError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: user.id, organization_id: orgId, role: "admin" });
+      if (roleError) throw roleError;
+
+      // 3. Create admin's own staff record
+      const adminInitials = user.email?.substring(0, 2).toUpperCase() || "AD";
+      await supabase.from("staff_members").insert({
+        name: user.user_metadata?.display_name || user.email || "Admin",
+        email: user.email || "",
+        initials: adminInitials,
+        organization_id: orgId,
+        role: "MD",
+        user_id: user.id,
+      });
+
+      // 4. Create staff records for invited providers
+      if (state.providers.length > 0) {
+        const staffRows = state.providers.map((p) => ({
+          name: p.name,
+          email: p.email,
+          initials: p.name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 3),
+          organization_id: orgId,
+          role: p.role,
+        }));
+        await supabase.from("staff_members").insert(staffRows);
+      }
+
+      // 5. Save clinic config (shifts, coverage, pay periods)
+      const configRows = [
+        { organization_id: orgId, config_type: "shifts", config: JSON.stringify(state.shifts) },
+        { organization_id: orgId, config_type: "coverage", config: JSON.stringify(state.coverage) },
+        { organization_id: orgId, config_type: "pay_period", config: JSON.stringify(state.payPeriod) },
+        { organization_id: orgId, config_type: "clinic_info", config: JSON.stringify(state.clinic) },
+      ];
+      await (supabase as any).from("clinic_config").insert(configRows);
+
+      // 6. Save team rules
+      if (state.rules.length > 0) {
+        const ruleRows = state.rules.map((r, i) => ({
+          organization_id: orgId,
+          name: `Rule ${i + 1}`,
+          description: r,
+          active: true,
+          applies_to_schedule: true,
+          sort_order: i,
+        }));
+        await (supabase as any).from("team_rules").insert(ruleRows);
+      }
+
+      localStorage.removeItem(STORAGE_KEY);
+      toast({ title: "Clinic launched!", description: `${state.clinic.name} is ready to go.` });
+      navigate("/");
+    } catch (err: any) {
+      console.error("Launch failed:", err);
+      toast({ title: "Launch failed", description: err?.message || "Something went wrong.", variant: "destructive" });
+    } finally {
+      setLaunching(false);
+    }
   };
 
   // ── Render step content ──
@@ -158,7 +237,7 @@ const AdminOnboarding = () => {
       case 3: return <PayPeriodStep config={state.payPeriod} onChange={(payPeriod) => update({ payPeriod })} />;
       case 4: return <RulesStep rules={state.rules} onChange={(rules) => update({ rules })} />;
       case 5: return <InviteStep providers={state.providers} requireProfile={state.requireProfileComplete} onChangeProviders={(providers) => update({ providers })} onChangeRequire={(requireProfileComplete) => update({ requireProfileComplete })} />;
-      case 6: return <ReviewStep state={state} onLaunch={handleLaunch} />;
+      case 6: return <ReviewStep state={state} onLaunch={handleLaunch} launching={launching} />;
       default: return null;
     }
   };
@@ -631,7 +710,7 @@ const InviteStep = ({ providers, requireProfile, onChangeProviders, onChangeRequ
 // ═══════════════════════════════════════════
 // Step 7: Review & Launch
 // ═══════════════════════════════════════════
-const ReviewStep = ({ state, onLaunch }: { state: OnboardingState; onLaunch: () => void }) => {
+const ReviewStep = ({ state, onLaunch, launching }: { state: OnboardingState; onLaunch: () => void; launching?: boolean }) => {
   const items = [
     { label: "Clinic", value: state.clinic.name || "—", sub: `${state.clinic.city}, ${state.clinic.state}` },
     { label: "Shifts configured", value: String(state.shifts.length) },
@@ -660,8 +739,8 @@ const ReviewStep = ({ state, onLaunch }: { state: OnboardingState; onLaunch: () 
           ))}
         </CardContent>
       </Card>
-      <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 text-base" onClick={onLaunch}>
-        <Rocket className="w-5 h-5" /> Launch my clinic →
+      <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 text-base" onClick={onLaunch} disabled={launching}>
+        {launching ? <Loader2 className="w-5 h-5 animate-spin" /> : <Rocket className="w-5 h-5" />} {launching ? "Launching…" : "Launch my clinic →"}
       </Button>
     </div>
   );

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useOrganization } from "@/hooks/useOrganization";
 import AppLayout from "@/components/AppLayout";
 import Schedule from "@/pages/Schedule";
 import MasterSchedule from "@/pages/MasterSchedule";
@@ -25,10 +26,11 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { session, loading } = useAuth();
+  const { session, loading, isDemo } = useAuth();
   const { status } = useSubscription();
+  const { data: org, isLoading: orgLoading } = useOrganization();
 
-  if (loading || status === "loading") {
+  if (loading || status === "loading" || orgLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
@@ -40,6 +42,10 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   // Demo and active/trialing users pass through
   if (status === "demo" || status === "active" || status === "trialing") {
+    // If real user has no organization, redirect to onboarding
+    if (!isDemo && !org?.organizationId) {
+      return <Navigate to="/onboarding/admin" replace />;
+    }
     return <>{children}</>;
   }
 
