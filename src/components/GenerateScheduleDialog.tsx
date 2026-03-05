@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Loader2, CheckCircle2, Globe, Lock } from "lucide-react";
+import { Sparkles, Loader2, CheckCircle2, Globe, Lock, ScrollText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { defaultTeamRules } from "@/lib/mockData";
 
 const ADMIN_PROMPTS = [
   "Ensure Dr. Chen has no evening shifts this month",
@@ -31,9 +32,12 @@ const PROVIDER_PROMPTS = [
 
 type Phase = "prompt" | "generating" | "done";
 
+const activeTeamRules = defaultTeamRules.filter((r) => r.active);
+
 const ADMIN_STEPS = [
   "Analyzing provider availability…",
   "Applying rotation patterns…",
+  ...(activeTeamRules.length > 0 ? ["Enforcing custom team rules…"] : []),
   "Distributing on-call shifts fairly…",
   "Checking leave bank constraints…",
   "Optimizing coverage gaps…",
@@ -43,6 +47,7 @@ const ADMIN_STEPS = [
 const PROVIDER_STEPS = [
   "Reviewing your preferences…",
   "Checking schedule constraints…",
+  ...(activeTeamRules.length > 0 ? ["Applying team rules…"] : []),
   "Finding optimal suggestions…",
   "Generating recommendations…",
 ];
@@ -144,6 +149,21 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate,
                   ))}
                 </div>
               </div>
+
+              {/* Active Team Rules Indicator */}
+              {activeTeamRules.length > 0 && (
+                <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
+                  <ScrollText className="w-4 h-4 text-primary shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">{activeTeamRules.length} team rule{activeTeamRules.length !== 1 ? "s" : ""} active</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {activeTeamRules.slice(0, 2).map((r) => r.name).join(", ")}
+                      {activeTeamRules.length > 2 && ` +${activeTeamRules.length - 2} more`}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">Auto-applied</Badge>
+                </div>
+              )}
 
               <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
                 {isPublic ? (

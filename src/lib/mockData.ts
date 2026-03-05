@@ -412,6 +412,61 @@ export const swapRequests: SwapRequest[] = [
   },
 ];
 
+// ---------- Team Rules ----------
+export interface TeamRule {
+  id: string;
+  name: string;
+  description: string;
+  active: boolean;
+  badgeLabel?: string;        // e.g. "First Out" — shown on schedule cells
+  badgeColor?: "amber" | "sky" | "rose" | "emerald" | "violet";
+  appliesToSchedule?: boolean; // true if this rule creates visible annotations
+}
+
+export const defaultTeamRules: TeamRule[] = [
+  {
+    id: "tr-1",
+    name: "First Out — Pre-Call Day",
+    description: "The provider scheduled for call the following day is always first out — they get priority to leave early or take the lightest patient load that day.",
+    active: true,
+    badgeLabel: "First Out",
+    badgeColor: "amber",
+    appliesToSchedule: true,
+  },
+  {
+    id: "tr-2",
+    name: "Max 3 Consecutive Days",
+    description: "No provider works more than 3 days in a row without a day off.",
+    active: true,
+    appliesToSchedule: false,
+  },
+  {
+    id: "tr-3",
+    name: "Senior Takes First Patient",
+    description: "If only 2 providers are scheduled, the senior provider takes the first patient.",
+    active: true,
+    badgeLabel: "First Patient",
+    badgeColor: "sky",
+    appliesToSchedule: true,
+  },
+  {
+    id: "tr-4",
+    name: "Post-Call Day Off",
+    description: "Providers do not work the day after an overnight call shift.",
+    active: true,
+    badgeLabel: "Post-Call Off",
+    badgeColor: "rose",
+    appliesToSchedule: true,
+  },
+  {
+    id: "tr-5",
+    name: "Friday PA Coverage",
+    description: "At least one PA or NP must be scheduled every Friday morning shift.",
+    active: false,
+    appliesToSchedule: false,
+  },
+];
+
 // ---------- Trading Block ----------
 export interface TradingBlockItem {
   id: string;
