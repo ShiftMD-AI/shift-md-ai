@@ -418,8 +418,7 @@ export interface TradingBlockItem {
   staffId: string;
   staffName: string;
   role: Role;
-  day: number;
-  shift: ShiftType;
+  shifts: { day: number; shift: ShiftType; coverage: "full" | "first-half" | "second-half" }[];
   note: string;
   listedAt: string;
   willingToAccept: "anything" | "same-shift" | "specific";
@@ -432,8 +431,7 @@ export interface TradingBlockOffer {
   fromStaffId: string;
   fromStaffName: string;
   fromRole: Role;
-  offerDay?: number;
-  offerShift?: ShiftType;
+  offerShifts: { day: number; shift: ShiftType; coverage: "full" | "first-half" | "second-half" }[];
   message: string;
   createdAt: string;
 }
@@ -442,19 +440,19 @@ export const tradingBlock: TradingBlockItem[] = [
   {
     id: "tb-1",
     staffId: "5", staffName: "NP Andrea Bell", role: "NP",
-    day: 18, shift: "On-Call",
+    shifts: [{ day: 18, shift: "On-Call", coverage: "full" }],
     note: "Conference conflict — happy to swap for any weekday shift",
     listedAt: "3 hours ago",
     willingToAccept: "anything",
     offers: [
-      { id: "tbo-1", fromStaffId: "3", fromStaffName: "PA Mike Torres", fromRole: "PA", offerDay: 20, offerShift: "Morning", message: "I'll take your on-call if you want my Friday morning", createdAt: "1 hour ago" },
+      { id: "tbo-1", fromStaffId: "3", fromStaffName: "PA Mike Torres", fromRole: "PA", offerShifts: [{ day: 20, shift: "Morning", coverage: "full" }], message: "I'll take your on-call if you want my Friday morning", createdAt: "1 hour ago" },
     ],
   },
   {
     id: "tb-2",
     staffId: "2", staffName: "Dr. James Adams", role: "MD",
-    day: 25, shift: "Evening",
-    note: "Need off for family dinner — prefer a same-week swap",
+    shifts: [{ day: 25, shift: "Evening", coverage: "full" }, { day: 26, shift: "Morning", coverage: "first-half" }],
+    note: "Need off for family dinner — prefer a same-week swap. Can give up half of the 26th morning too.",
     listedAt: "1 day ago",
     willingToAccept: "same-shift",
     offers: [],
@@ -462,14 +460,14 @@ export const tradingBlock: TradingBlockItem[] = [
   {
     id: "tb-3",
     staffId: "6", staffName: "MA Jessica Park", role: "MA",
-    day: 12, shift: "Morning",
-    note: "Dentist appointment — will take any afternoon/evening instead",
+    shifts: [{ day: 12, shift: "Morning", coverage: "second-half" }],
+    note: "Dentist at 11am — only need the second half covered",
     listedAt: "2 days ago",
     willingToAccept: "specific",
-    specificRequest: "Any Evening shift same week",
+    specificRequest: "Second half only (12PM–4PM)",
     offers: [
-      { id: "tbo-2", fromStaffId: "7", fromStaffName: "MA David Kim", fromRole: "MA", offerDay: 13, offerShift: "Evening", message: "I can cover — trade for my Thursday evening?", createdAt: "1 day ago" },
-      { id: "tbo-3", fromStaffId: "8", fromStaffName: "Rachel Green", fromRole: "Front Desk", message: "I can just take it, no swap needed", createdAt: "6 hours ago" },
+      { id: "tbo-2", fromStaffId: "7", fromStaffName: "MA David Kim", fromRole: "MA", offerShifts: [{ day: 13, shift: "Evening", coverage: "full" }], message: "I can cover your afternoon — trade for my Thursday evening?", createdAt: "1 day ago" },
+      { id: "tbo-3", fromStaffId: "8", fromStaffName: "Rachel Green", fromRole: "Front Desk", offerShifts: [], message: "I can just take the 2nd half, no swap needed", createdAt: "6 hours ago" },
     ],
   },
 ];
