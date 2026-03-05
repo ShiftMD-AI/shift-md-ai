@@ -84,6 +84,7 @@ const AdminSchedule = () => {
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterLocation, setFilterLocation] = useState<string>("all");
+  const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
   const [justMe, setJustMe] = useState(!isAdmin);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
@@ -413,6 +414,14 @@ const AdminSchedule = () => {
         <>
           {/* Controls Row */}
           <div className="flex flex-wrap items-center gap-3">
+            {/* Shift fill filter */}
+            <div className="flex rounded-lg border border-border p-0.5">
+              <Button variant={filterShiftFill === "all" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setFilterShiftFill("all")}>All Shifts</Button>
+              <Button variant={filterShiftFill === "open" ? "default" : "ghost"} size="sm" className="text-xs h-8 gap-1.5" onClick={() => setFilterShiftFill("open")}>
+                <AlertCircle className="w-3.5 h-3.5" />Open Shifts
+              </Button>
+            </div>
+
             {/* Location filter — visible to both roles */}
             <Select value={filterLocation} onValueChange={setFilterLocation}>
               <SelectTrigger className="w-48 h-9">
@@ -548,6 +557,24 @@ const AdminSchedule = () => {
                                 const required = getRequired(shift);
                                 const isShort = assignments.length < required;
                                 const ppIdx = getPayPeriodIndex(day);
+
+                                // If filtering to open shifts only, skip cells that are fully staffed
+                                if (filterShiftFill === "open" && !isShort) {
+                                  return (
+                                    <td
+                                      key={day}
+                                      className={cn(
+                                        "p-1.5 align-top transition-colors",
+                                        viewMode === "week" && "p-2",
+                                        showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
+                                      )}
+                                    >
+                                      <div className={cn("min-h-[1.5rem]", viewMode === "week" && "min-h-[3rem]")}>
+                                        <span className="text-[10px] text-muted-foreground/40 italic">filled</span>
+                                      </div>
+                                    </td>
+                                  );
+                                }
 
                                 return (
                                   <td
