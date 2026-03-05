@@ -118,11 +118,6 @@ export function useSchedulePublications(month: number, year: number) {
           { month, year, scopeType, scopeValue }
         );
 
-        // Trigger email notification edge function
-        supabase.functions.invoke("notify-schedule-change", {
-          body: { action: "publish", month, year, scopeType, scopeValue },
-        }).catch((err) => console.error("Email notification failed:", err));
-
         toast({ title: "Published", description: `Schedule published for ${label}.` });
       } catch (err: any) {
         toast({ title: "Error publishing", description: err.message, variant: "destructive" });
@@ -153,9 +148,6 @@ export function useSchedulePublications(month: number, year: number) {
             { month, year, scopeType: pub.scopeType, scopeValue: pub.scopeValue }
           );
 
-          supabase.functions.invoke("notify-schedule-change", {
-            body: { action: "unpublish", month, year, scopeType: pub.scopeType, scopeValue: pub.scopeValue },
-          }).catch((err) => console.error("Email notification failed:", err));
         }
 
         toast({ title: "Unpublished", description: "Publication removed." });
@@ -183,10 +175,6 @@ export function useSchedulePublications(month: number, year: number) {
         "schedule_unpublished",
         { month, year, scopeType: "global", scopeValue: null }
       );
-
-      supabase.functions.invoke("notify-schedule-change", {
-        body: { action: "unpublish", month, year, scopeType: "global", scopeValue: null },
-      }).catch((err) => console.error("Email notification failed:", err));
 
       toast({ title: "All Unpublished", description: "All publications for this month removed." });
     } catch (err: any) {
