@@ -568,6 +568,30 @@ export const providerRequests: ProviderRequest[] = [
   },
 ];
 
+// ---------- Staff Availability (Admin View) ----------
+export interface StaffAvailability {
+  staffId: string;
+  staffName: string;
+  role: Role;
+  available: number[];
+  blackout: number[];
+  submittedDate?: string;
+  status: "submitted" | "pending";
+  notes?: string;
+}
+
+export const staffAvailabilities: StaffAvailability[] = [
+  { staffId: "1", staffName: "Dr. Sarah Chen", role: "MD", available: [1,2,3,4,5,8,9,10,16,17,18,19,23,24,25,26,29,30,31], blackout: [6,7,11,12,13,14,15,20,21,22,27,28], submittedDate: "Feb 20", status: "submitted", notes: "Conference Mar 10-12" },
+  { staffId: "2", staffName: "Dr. James Adams", role: "MD", available: [1,2,3,4,5,8,9,10,11,12,15,16,17,18,19,22,23,24,29,30], blackout: [6,7,13,14,20,21,25,26,27,28,31], submittedDate: "Feb 18", status: "submitted", notes: "PTO request Mar 25-28" },
+  { staffId: "3", staffName: "PA Mike Torres", role: "PA", available: [], blackout: [], status: "pending" },
+  { staffId: "4", staffName: "PA Lisa White", role: "PA", available: [1,2,3,4,5,8,9,10,11,12,15,16,17,18,19,22,23,24,25,26,29,30,31], blackout: [6,7,13,14,20,21,27,28], submittedDate: "Feb 22", status: "submitted" },
+  { staffId: "5", staffName: "NP Andrea Bell", role: "NP", available: [1,2,3,4,5,8,9,10,11,12,15,16,17,19,22,23,24,25,26,29,30,31], blackout: [6,7,13,14,18,20,21,27,28], submittedDate: "Feb 21", status: "submitted", notes: "Conference on the 18th" },
+  { staffId: "6", staffName: "MA Jessica Park", role: "MA", available: [1,2,3,4,5,8,9,10,11,15,16,17,18,19,22,23,24,25,26,29,30,31], blackout: [6,7,12,13,14,20,21,27,28], submittedDate: "Feb 19", status: "submitted" },
+  { staffId: "7", staffName: "MA David Kim", role: "MA", available: [], blackout: [], status: "pending" },
+  { staffId: "8", staffName: "Rachel Green", role: "Front Desk", available: [1,2,3,4,5,8,9,10,11,12,15,16,17,18,19,22,23,24,25,26,29,30,31], blackout: [6,7,13,14,20,21,27,28], submittedDate: "Feb 21", status: "submitted" },
+  { staffId: "9", staffName: "Tom Harris", role: "Front Desk", available: [], blackout: [], status: "pending" },
+];
+
 // ---------- Activity Feed ----------
 export interface ActivityItem {
   text: string;
