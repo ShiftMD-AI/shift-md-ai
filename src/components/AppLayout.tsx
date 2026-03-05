@@ -45,8 +45,8 @@ const adminTabs: NavTab[] = [
 ];
 
 const providerTabs: NavTab[] = [
-  { href: "/", icon: Calendar, label: "My Schedule" },
-  { href: "/team", icon: UsersRound, label: "Team" },
+  { href: "/", icon: Calendar, label: "Schedule" },
+  { href: "/availability", icon: CalendarCheck, label: "Availability" },
   { href: "/staff/1", icon: User, label: "My Profile" },
   { href: "/swaps", icon: ArrowLeftRight, label: "Swaps", beta: true },
 ];

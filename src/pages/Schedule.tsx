@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { useViewRole } from "@/components/AppLayout";
+import ProviderCalendarView from "@/components/ProviderCalendarView";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
   CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin,
@@ -15,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useViewRole } from "@/components/AppLayout";
+// useViewRole imported above
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
@@ -57,7 +59,13 @@ const CURRENT_MONTH = 2;
 
 const Schedule = () => {
   const { role } = useViewRole();
-  const isAdmin = role === "admin";
+  if (role !== "admin") return <ProviderCalendarView />;
+  return <AdminSchedule />;
+};
+
+const AdminSchedule = () => {
+  const isAdmin = true;
+
   const { toast } = useToast();
   const { isDemo } = useAuth();
 
