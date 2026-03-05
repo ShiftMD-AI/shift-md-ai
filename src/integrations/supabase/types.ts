@@ -41,6 +41,79 @@ export type Database = {
         }
         Relationships: []
       }
+      leave_requests: {
+        Row: {
+          created_at: string
+          end_day: number
+          id: string
+          leave_type: Database["public"]["Enums"]["leave_type"]
+          month: number
+          organization_id: string
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_member_id: string
+          start_day: number
+          status: Database["public"]["Enums"]["leave_status"]
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          end_day: number
+          id?: string
+          leave_type: Database["public"]["Enums"]["leave_type"]
+          month: number
+          organization_id: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_member_id: string
+          start_day: number
+          status?: Database["public"]["Enums"]["leave_status"]
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          end_day?: number
+          id?: string
+          leave_type?: Database["public"]["Enums"]["leave_type"]
+          month?: number
+          organization_id?: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_member_id?: string
+          start_day?: number
+          status?: Database["public"]["Enums"]["leave_status"]
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_requests_staff_member_id_fkey"
+            columns: ["staff_member_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -305,6 +378,85 @@ export type Database = {
         }
         Relationships: []
       }
+      shift_swaps: {
+        Row: {
+          admin_note: string | null
+          agreed_at: string | null
+          counter_date: string | null
+          counter_shift: string | null
+          created_at: string
+          id: string
+          offering_date: string
+          offering_shift: string
+          organization_id: string
+          proposer_id: string
+          reason: string
+          recipient_id: string | null
+          requesting_date: string | null
+          requesting_shift: string | null
+          status: Database["public"]["Enums"]["swap_status"]
+          updated_at: string
+        }
+        Insert: {
+          admin_note?: string | null
+          agreed_at?: string | null
+          counter_date?: string | null
+          counter_shift?: string | null
+          created_at?: string
+          id?: string
+          offering_date: string
+          offering_shift: string
+          organization_id: string
+          proposer_id: string
+          reason?: string
+          recipient_id?: string | null
+          requesting_date?: string | null
+          requesting_shift?: string | null
+          status?: Database["public"]["Enums"]["swap_status"]
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          agreed_at?: string | null
+          counter_date?: string | null
+          counter_shift?: string | null
+          created_at?: string
+          id?: string
+          offering_date?: string
+          offering_shift?: string
+          organization_id?: string
+          proposer_id?: string
+          reason?: string
+          recipient_id?: string | null
+          requesting_date?: string | null
+          requesting_shift?: string | null
+          status?: Database["public"]["Enums"]["swap_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_swaps_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_swaps_proposer_id_fkey"
+            columns: ["proposer_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_swaps_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_members: {
         Row: {
           availability_status: string
@@ -443,6 +595,8 @@ export type Database = {
     Enums: {
       app_role: "admin" | "provider"
       availability_type: "available" | "unavailable" | "preferred"
+      leave_status: "pending" | "approved" | "denied"
+      leave_type: "PTO" | "Sick" | "CME"
       plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
       publication_scope:
         | "global"
@@ -456,6 +610,13 @@ export type Database = {
         | "past_due"
         | "canceled"
         | "none"
+      swap_status:
+        | "proposed"
+        | "countered"
+        | "agreed"
+        | "pending_admin"
+        | "approved"
+        | "denied"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -585,6 +746,8 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "provider"],
       availability_type: ["available", "unavailable", "preferred"],
+      leave_status: ["pending", "approved", "denied"],
+      leave_type: ["PTO", "Sick", "CME"],
       plan_tier: ["small", "growing", "mid", "large", "enterprise"],
       publication_scope: [
         "global",
@@ -599,6 +762,14 @@ export const Constants = {
         "past_due",
         "canceled",
         "none",
+      ],
+      swap_status: [
+        "proposed",
+        "countered",
+        "agreed",
+        "pending_admin",
+        "approved",
+        "denied",
       ],
     },
   },

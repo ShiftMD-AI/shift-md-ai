@@ -28,10 +28,11 @@ import { Progress } from "@/components/ui/progress";
 import {
   buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
-  prefillAvailability, clinicLocations, leaveRequests,
+  prefillAvailability, clinicLocations,
   type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useLeaveRequests } from "@/hooks/useLeaveRequests";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -72,6 +73,7 @@ const AdminSchedule = () => {
   const { toast } = useToast();
   const { isDemo } = useAuth();
   const { data: staffMembers = [] } = useStaffMembers();
+  const { data: leaveRequests = [] } = useLeaveRequests();
   const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
   // Month navigation: 0=Jan..11=Dec, current=March(2)
