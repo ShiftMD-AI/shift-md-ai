@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useSubscription } from "@/hooks/useSubscription";
 import AppLayout from "@/components/AppLayout";
 import Schedule from "@/pages/Schedule";
 import MasterSchedule from "@/pages/MasterSchedule";
@@ -16,20 +17,65 @@ import AdminPanel from "@/pages/AdminPanel";
 import AdminOnboarding from "@/pages/AdminOnboarding";
 import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
+import PlanSelection from "@/pages/PlanSelection";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { session, loading } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-background"><div className="animate-pulse text-muted-foreground">Loading...</div></div>;
+  const { status } = useSubscription();
+
+  if (loading || status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
   if (!session) return <Navigate to="/login" replace />;
-  return <>{children}</>;
+
+  // Demo and active/trialing users pass through
+  if (status === "demo" || status === "active" || status === "trialing") {
+    return <>{children}</>;
+  }
+
+  // Trial expired — redirect to plan selection with message
+  if (status === "trial_expired") {
+    return <Navigate to="/plans?expired=1" replace />;
+  }
+
+  // No subscription — redirect to plan selection
+  return <Navigate to="/plans" replace />;
 };
 
 const wrap = (Page: React.ComponentType) => (
   <ProtectedRoute><AppLayout><Page /></AppLayout></ProtectedRoute>
 );
+
+const PlanGate = () => {
+  const { session, loading } = useAuth();
+  const { status } = useSubscription();
+
+  if (loading || status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!session) return <Navigate to="/login" replace />;
+
+  // If they already have access, send them to dashboard
+  if (status === "demo" || status === "active" || status === "trialing") {
+    return <Navigate to="/" replace />;
+  }
+
+  const expired = new URLSearchParams(window.location.search).get("expired") === "1";
+  return <PlanSelection trialExpired={expired} />;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -40,6 +86,7 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/plans" element={<PlanGate />} />
             <Route path="/" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
