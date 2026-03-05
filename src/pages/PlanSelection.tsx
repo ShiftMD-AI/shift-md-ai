@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 interface PlanCard {
   tier: "small" | "growing" | "mid" | "large" | "enterprise";
@@ -211,7 +212,11 @@ const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
                     variant={plan.highlight ? "default" : "outline"}
                     size="sm"
                     disabled={selecting !== null}
-                    onClick={() => handleSelectPlan(plan.tier)}
+                    onClick={() => {
+                      handleSelectPlan(plan.tier);
+                      const url = stripePaymentLinks[plan.tier];
+                      if (url) window.open(url, "_blank");
+                    }}
                   >
                     {selecting === plan.tier ? "Starting trial…" : "Start free trial"}
                   </Button>

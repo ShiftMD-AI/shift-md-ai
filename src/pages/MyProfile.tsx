@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { openStripeCheckout } from "@/lib/stripePlans";
 
 interface PlanInfo {
   tier: string;
@@ -314,6 +315,7 @@ const MyProfile = () => {
                         variant={isCurrent ? "outline" : "default"}
                         size="sm"
                         disabled={isCurrent}
+                        onClick={() => openStripeCheckout(plan.tier)}
                       >
                         {isCurrent ? "Current" : isDowngrade ? "Downgrade" : (
                           <span className="flex items-center gap-1">Upgrade <ArrowUpRight className="w-3 h-3" /></span>

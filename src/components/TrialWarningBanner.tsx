@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 interface TrialWarningBannerProps {
   daysRemaining: number;
@@ -25,8 +26,8 @@ const TrialWarningBanner = ({ daysRemaining }: TrialWarningBannerProps) => {
           variant="outline"
           className="h-7 text-xs bg-primary/10 border-primary/20 hover:bg-primary/20"
           onClick={() => {
-            // Stripe checkout stub — will wire later
-            alert("Stripe checkout coming soon.");
+            // Opens the "growing" plan link as a default — admin can pick tier on profile page
+            window.open(stripePaymentLinks.growing, "_blank");
           }}
         >
           Add card →
