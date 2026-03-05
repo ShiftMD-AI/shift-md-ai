@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
-  prefillAvailability,
+  prefillAvailability, clinicLocations,
   type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
 
@@ -73,6 +73,7 @@ const Schedule = () => {
   const [schedule, setSchedule] = useState(() => isDemo ? buildMockSchedule() : {});
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
+  const [filterLocation, setFilterLocation] = useState<string>("all");
   const [justMe, setJustMe] = useState(!isAdmin);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
@@ -382,6 +383,20 @@ const Schedule = () => {
         <>
           {/* Controls Row */}
           <div className="flex flex-wrap items-center gap-3">
+            {/* Location filter — visible to both roles */}
+            <Select value={filterLocation} onValueChange={setFilterLocation}>
+              <SelectTrigger className="w-48 h-9">
+                <MapPin className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="All Locations" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Locations</SelectItem>
+                {clinicLocations.map((loc) => (
+                  <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
             {isAdmin && (
               <>
                 <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
