@@ -35,6 +35,7 @@ interface NavTab {
 const adminTabs: NavTab[] = [
   { href: "/", icon: Calendar, label: "Schedule" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
+  { href: "/swaps", icon: ShieldCheck, label: "Approvals" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
