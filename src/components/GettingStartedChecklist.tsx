@@ -1,0 +1,98 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check, ChevronDown, ChevronUp, Rocket, Calendar, Users, CalendarCheck, Send, X } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface ChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+  icon: typeof Check;
+  href: string;
+}
+
+const DISMISS_KEY = "shiftmd_checklist_dismissed";
+
+const GettingStartedChecklist = () => {
+  const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(false);
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "true");
+
+  const items: ChecklistItem[] = [
+    { id: "clinic", label: "Clinic configured", done: true, icon: Rocket, href: "/settings" },
+    { id: "providers", label: "Providers invited", done: true, icon: Users, href: "/staff" },
+    { id: "availability", label: "Open availability window for next month", done: false, icon: CalendarCheck, href: "/availability" },
+    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "/" },
+    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "/" },
+  ];
+
+  const allDone = items.every((i) => i.done);
+  const doneCount = items.filter((i) => i.done).length;
+
+  useEffect(() => {
+    if (allDone) {
+      const t = setTimeout(() => {
+        localStorage.setItem(DISMISS_KEY, "true");
+        setDismissed(true);
+      }, 3000);
+      return () => clearTimeout(t);
+    }
+  }, [allDone]);
+
+  if (dismissed) return null;
+
+  return (
+    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <Card className="border-secondary/30 bg-secondary/5">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Rocket className="w-4 h-4 text-secondary" />
+              <h3 className="text-sm font-bold">Getting Started</h3>
+              <span className="text-xs text-muted-foreground">{doneCount}/{items.length}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCollapsed(!collapsed)}>
+                {collapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+              </Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={() => { localStorage.setItem(DISMISS_KEY, "true"); setDismissed(true); }}>
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+          <AnimatePresence>
+            {!collapsed && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                <div className="mt-3 space-y-1.5">
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => !item.done && navigate(item.href)}
+                      className={cn(
+                        "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius)] text-left text-sm transition-colors",
+                        item.done ? "text-muted-foreground" : "hover:bg-secondary/10 text-foreground cursor-pointer"
+                      )}
+                    >
+                      <div className={cn(
+                        "w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors",
+                        item.done ? "bg-secondary border-secondary" : "border-border"
+                      )}>
+                        {item.done && <Check className="w-3 h-3 text-secondary-foreground" />}
+                      </div>
+                      <span className={cn(item.done && "line-through")}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+};
+
+export default GettingStartedChecklist;

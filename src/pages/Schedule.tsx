@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import { useViewRole } from "@/components/AppLayout";
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
+import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames, daysInMonth,
@@ -71,6 +72,8 @@ const Schedule = () => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
+      {/* Getting Started Checklist */}
+      {isAdmin && <GettingStartedChecklist />}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
