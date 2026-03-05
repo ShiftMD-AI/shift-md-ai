@@ -12,6 +12,8 @@ import ShiftSwaps from "@/pages/ShiftSwaps";
 import ClinicSettings from "@/pages/ClinicSettings";
 import StaffProfile from "@/pages/StaffProfile";
 import AdminPanel from "@/pages/AdminPanel";
+import AdminOnboarding from "@/pages/AdminOnboarding";
+import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +37,8 @@ const App = () => (
           <Route path="/swaps" element={wrap(ShiftSwaps)} />
           <Route path="/admin" element={wrap(AdminPanel)} />
           <Route path="/settings" element={wrap(ClinicSettings)} />
+          <Route path="/onboarding/admin" element={<AdminOnboarding />} />
+          <Route path="/onboarding/provider" element={<ProviderOnboarding />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
