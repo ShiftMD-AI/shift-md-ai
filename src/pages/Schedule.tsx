@@ -26,11 +26,12 @@ import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import { Progress } from "@/components/ui/progress";
 import {
-  staffMembers, buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
+  buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
   getDayOfWeek, isWeekend, generatePayPeriods, roleBadgeMap, roleColorMap, shiftColorMap,
   prefillAvailability, clinicLocations, leaveRequests,
   type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -40,7 +41,6 @@ const shiftIcons: Record<ShiftType, typeof Sun> = {
 };
 
 const SELF_ID = "1";
-const selfStaff = staffMembers.find((s) => s.id === SELF_ID)!;
 
 const MONTHS = [
   { label: "January", short: "Jan", days: 31 },
@@ -71,6 +71,8 @@ const AdminSchedule = () => {
 
   const { toast } = useToast();
   const { isDemo } = useAuth();
+  const { data: staffMembers = [] } = useStaffMembers();
+  const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
   // Month navigation: 0=Jan..11=Dec, current=March(2)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
@@ -106,7 +108,7 @@ const AdminSchedule = () => {
     setAssignDialogOpen(true);
   };
 
-  const handleAssignStaff = (staff: typeof staffMembers[0]) => {
+  const handleAssignStaff = (staff: (typeof staffMembers)[number]) => {
     if (!assignTarget) return;
     const key = `${assignTarget.day}-${assignTarget.shift}`;
     setSchedule((prev) => {
@@ -141,7 +143,7 @@ const AdminSchedule = () => {
   const [coverageGaps, setCoverageGaps] = useState<CoverageGap[]>([]);
 
   // Availability state for future months (provider)
-  const prefill = prefillAvailability(selfStaff);
+  const prefill = selfStaff ? prefillAvailability(selfStaff) : { available: [], blackout: [] };
   const [availableDays, setAvailableDays] = useState<number[]>(prefill.available);
   const [blackoutDays, setBlackoutDays] = useState<number[]>(prefill.blackout);
   const [selectionMode, setSelectionMode] = useState<"available" | "blackout">("available");
@@ -226,6 +228,7 @@ const AdminSchedule = () => {
   };
 
   const handleAiGenerate = () => {
+    if (!selfStaff) return;
     const prefill = prefillAvailability(selfStaff);
     setAvailableDays(prefill.available);
     setBlackoutDays(prefill.blackout);
@@ -346,7 +349,7 @@ const AdminSchedule = () => {
                   <p className="text-sm font-medium">AI-Prefilled Availability</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Pre-populated based on your rotation pattern
-                    {selfStaff.rotationPattern ? ` (every ${selfStaff.rotationPattern.frequency}th weekend)` : ""}
+                    {selfStaff?.rotationPattern ? ` (every ${selfStaff.rotationPattern.frequency}th weekend)` : ""}
                     , blackout dates, and shift preferences. Review and adjust before submitting.
                   </p>
                 </div>
