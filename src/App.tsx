@@ -8,11 +8,14 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useOrganization } from "@/hooks/useOrganization";
 import AppLayout from "@/components/AppLayout";
 import Schedule from "@/pages/Schedule";
+import MasterSchedule from "@/pages/MasterSchedule";
 import Availability from "@/pages/Availability";
+import StaffRoster from "@/pages/StaffRoster";
 import ShiftSwaps from "@/pages/ShiftSwaps";
 import ClinicSettings from "@/pages/ClinicSettings";
 import StaffProfile from "@/pages/StaffProfile";
 import MyProfile from "@/pages/MyProfile";
+import AdminPanel from "@/pages/AdminPanel";
 import AdminOnboarding from "@/pages/AdminOnboarding";
 import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
@@ -37,17 +40,21 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (!session) return <Navigate to="/login" replace />;
 
+  // Demo and active/trialing users pass through
   if (status === "demo" || status === "active" || status === "trialing") {
+    // If real user has no organization, redirect to onboarding
     if (!isDemo && !org?.organizationId) {
       return <Navigate to="/onboarding/admin" replace />;
     }
     return <>{children}</>;
   }
 
+  // Trial expired — redirect to plan selection with message
   if (status === "trial_expired") {
     return <Navigate to="/plans?expired=1" replace />;
   }
 
+  // No subscription — redirect to plan selection
   return <Navigate to="/plans" replace />;
 };
 
@@ -69,6 +76,7 @@ const PlanGate = () => {
 
   if (!session) return <Navigate to="/login" replace />;
 
+  // If they already have access, send them to dashboard
   if (status === "demo" || status === "active" || status === "trialing") {
     return <Navigate to="/" replace />;
   }
@@ -89,10 +97,13 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/plans" element={<PlanGate />} />
             <Route path="/" element={wrap(Schedule)} />
+            <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
+            <Route path="/staff" element={wrap(StaffRoster)} />
             <Route path="/staff/:id" element={wrap(StaffProfile)} />
             <Route path="/my-profile" element={wrap(MyProfile)} />
             <Route path="/swaps" element={wrap(ShiftSwaps)} />
+            <Route path="/admin" element={wrap(AdminPanel)} />
             <Route path="/settings" element={wrap(ClinicSettings)} />
             <Route path="/onboarding/admin" element={<AdminOnboarding />} />
             <Route path="/onboarding/provider" element={<ProviderOnboarding />} />

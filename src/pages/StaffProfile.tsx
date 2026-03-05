@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useOrganization } from "@/hooks/useOrganization";
+import { useViewRole } from "@/components/AppLayout";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, Save, Briefcase, HeartPulse, GraduationCap, RotateCcw, Phone,
@@ -32,8 +32,8 @@ const shiftOptions = [
 const StaffProfile = () => {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
-  const { data: org } = useOrganization();
-  const isAdmin = org?.role === "admin";
+  const { role: viewRole } = useViewRole();
+  const isAdmin = viewRole === "admin";
   const staff = staffMembers.find((s) => s.id === (id || ""));
 
   const [preferredShifts, setPreferredShifts] = useState<string[]>([]);

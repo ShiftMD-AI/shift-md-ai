@@ -4,7 +4,7 @@ import {
   CalendarCheck, Clock, Send, ChevronDown, ChevronRight, Bell, Mail, MessageSquare,
   AlertCircle, Filter, Users, CalendarDays, Sun, Moon, Sunset, Phone, Eye, Loader2, Database,
 } from "lucide-react";
-import { useOrganization } from "@/hooks/useOrganization";
+import { useViewRole } from "@/components/AppLayout";
 import ProviderAvailabilityView from "@/components/ProviderAvailabilityView";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,7 @@ const totalCount = submissionStatus.length;
 const missingStaff = submissionStatus.filter((s) => !s.submitted);
 
 const Availability = () => {
-  const { data: org } = useOrganization();
-  const role = org?.role === "admin" ? "admin" : "provider";
+  const { role } = useViewRole();
   const { toast } = useToast();
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");

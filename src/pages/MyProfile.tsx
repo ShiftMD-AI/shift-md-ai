@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOrganization } from "@/hooks/useOrganization";
+import { useViewRole } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { motion } from "framer-motion";
@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { openStripeCheckout } from "@/lib/stripePlans";
-
+import CalendarSyncCard from "@/components/CalendarSyncCard";
 
 interface PlanInfo {
   tier: string;
@@ -80,8 +80,7 @@ const tierLabel: Record<string, string> = {
 
 const MyProfile = () => {
   const { toast } = useToast();
-  const { data: org } = useOrganization();
-  const viewRole = org?.role === "admin" ? "admin" : "provider";
+  const { role: viewRole } = useViewRole();
   const { user } = useAuth();
   const { status } = useSubscription();
   const isAdmin = viewRole === "admin";
@@ -187,6 +186,8 @@ const MyProfile = () => {
             </CardContent>
           </Card>
 
+          {/* Calendar Sync */}
+          <CalendarSyncCard />
         </TabsContent>
 
         {/* Billing Tab — Admin only */}
