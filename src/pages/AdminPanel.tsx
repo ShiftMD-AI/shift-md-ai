@@ -12,42 +12,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, type Role } from "@/lib/mockData";
+import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, clinicLocations, type Role } from "@/lib/mockData";
 
-const locations = [
-  {
-    id: "loc-1",
-    name: "Chandler Urgent Care",
-    address: "3000 S Alma School Rd, Chandler, AZ 85248",
-    staffCount: 12,
-    shiftsToday: 6,
-    coverageStatus: "full" as const,
-  },
-  {
-    id: "loc-2",
-    name: "Gilbert Urgent Care",
-    address: "1501 N Gilbert Rd, Gilbert, AZ 85234",
-    staffCount: 9,
-    shiftsToday: 5,
-    coverageStatus: "partial" as const,
-  },
-  {
-    id: "loc-3",
-    name: "Scottsdale Urgent Care",
-    address: "7301 E Shea Blvd, Scottsdale, AZ 85260",
-    staffCount: 14,
-    shiftsToday: 7,
-    coverageStatus: "full" as const,
-  },
-  {
-    id: "loc-4",
-    name: "Mesa Urgent Care",
-    address: "460 N Mesa Dr, Mesa, AZ 85201",
-    staffCount: 8,
-    shiftsToday: 4,
-    coverageStatus: "gap" as const,
-  },
-];
+const locations = clinicLocations;
 
 const staffSubmissions = [
   { name: "Dr. Sarah Chen", role: "MD", submitted: true, date: "Feb 20" },

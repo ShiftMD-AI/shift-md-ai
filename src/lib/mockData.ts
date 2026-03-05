@@ -592,6 +592,23 @@ export const staffAvailabilities: StaffAvailability[] = [
   { staffId: "9", staffName: "Tom Harris", role: "Front Desk", available: [], blackout: [], status: "pending" },
 ];
 
+// ---------- Locations ----------
+export interface ClinicLocation {
+  id: string;
+  name: string;
+  address: string;
+  staffCount: number;
+  shiftsToday: number;
+  coverageStatus: "full" | "partial" | "gap";
+}
+
+export const clinicLocations: ClinicLocation[] = [
+  { id: "loc-1", name: "Chandler Urgent Care", address: "3000 S Alma School Rd, Chandler, AZ 85248", staffCount: 12, shiftsToday: 6, coverageStatus: "full" },
+  { id: "loc-2", name: "Gilbert Urgent Care", address: "1501 N Gilbert Rd, Gilbert, AZ 85234", staffCount: 9, shiftsToday: 5, coverageStatus: "partial" },
+  { id: "loc-3", name: "Scottsdale Urgent Care", address: "7301 E Shea Blvd, Scottsdale, AZ 85260", staffCount: 14, shiftsToday: 7, coverageStatus: "full" },
+  { id: "loc-4", name: "Mesa Urgent Care", address: "460 N Mesa Dr, Mesa, AZ 85201", staffCount: 8, shiftsToday: 4, coverageStatus: "gap" },
+];
+
 // ---------- Activity Feed ----------
 export interface ActivityItem {
   text: string;
