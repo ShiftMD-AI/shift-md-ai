@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { useViewRole } from "@/components/AppLayout";
+import { useOrganization } from "@/hooks/useOrganization";
 import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
@@ -20,10 +20,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-// useViewRole imported above
+
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
-import ProviderRequestsCard from "@/components/ProviderRequestsCard";
+
 import { Progress } from "@/components/ui/progress";
 import {
   buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
@@ -62,7 +62,8 @@ const MONTHS = [
 const CURRENT_MONTH = 2;
 
 const Schedule = () => {
-  const { role } = useViewRole();
+  const { data: org } = useOrganization();
+  const role = org?.role === "admin" ? "admin" : "provider";
   if (role !== "admin") return <ProviderCalendarView />;
   return <AdminSchedule />;
 };
@@ -716,7 +717,7 @@ const AdminSchedule = () => {
             </motion.div>
           )}
 
-          {isCurrent && !isAdmin && <ProviderRequestsCard />}
+          
 
           {/* Missing Availability — admin only */}
           {isAdmin && (isCurrent || isFuture) && <MissingAvailabilityCard month={monthInfo.label} toast={toast} />}
