@@ -77,6 +77,11 @@ const Schedule = () => {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
+  const [isDraft, setIsDraft] = useState(false);
+
+  // Coverage gaps after generation
+  type CoverageGap = { day: number; shift: ShiftType; assigned: number; required: number };
+  const [coverageGaps, setCoverageGaps] = useState<CoverageGap[]>([]);
 
   // Availability state for future months (provider)
   const prefill = prefillAvailability(selfStaff);
@@ -87,9 +92,37 @@ const Schedule = () => {
   const [availSubmitted, setAvailSubmitted] = useState(false);
   const [aiPrefilled, setAiPrefilled] = useState(true);
 
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+
   const handleGenerate = (_prompt: string, _isPublic: boolean) => {
-    setSchedule(buildMockSchedule());
+    const newSchedule = buildMockSchedule();
+    setSchedule(newSchedule);
     setScheduleKey((k) => k + 1);
+    setIsDraft(true);
+
+    // Compute coverage gaps
+    const gaps: CoverageGap[] = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      for (const shift of shiftTypes) {
+        const key = `${day}-${shift}`;
+        const assigned = (newSchedule[key] || []).length;
+        const required = getRequired(shift);
+        if (assigned < required) {
+          gaps.push({ day, shift, assigned, required });
+        }
+      }
+    }
+    setCoverageGaps(gaps);
+
+    if (gaps.length > 0) {
+      toast({
+        title: `Draft Generated — ${gaps.length} gap${gaps.length !== 1 ? "s" : ""} found`,
+        description: "Review coverage gaps below the schedule grid.",
+        variant: "destructive",
+      });
+    } else {
+      toast({ title: "Draft Generated", description: "Full coverage achieved — ready to publish." });
+    }
   };
 
   const payPeriods = useMemo(() => generatePayPeriods(daysInMonth), [daysInMonth]);
@@ -106,7 +139,7 @@ const Schedule = () => {
     ? Array.from({ length: daysInMonth }, (_, i) => i + 1)
     : Array.from({ length: weekEnd - weekStart + 1 }, (_, i) => weekStart + i);
 
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+  // getRequired defined above
 
   const filterAssignments = (assignments: ShiftAssignment[]) => {
     let filtered = assignments;
@@ -216,12 +249,17 @@ const Schedule = () => {
       </div>
 
       {/* Subtitle — context for the selected month */}
-      <p className="text-sm text-muted-foreground -mt-3">
-        {showAvailability
-          ? "Submit your availability for this month"
-          : isPast ? "Published schedule" : isCurrent ? (isAdmin ? "Draft" : "Your current assignments") : isAdmin ? "Not yet generated" : ""
-        }
-      </p>
+      <div className="flex items-center gap-2 -mt-3">
+        <p className="text-sm text-muted-foreground">
+          {showAvailability
+            ? "Submit your availability for this month"
+            : isPast ? "Published schedule" : isCurrent ? (isAdmin ? (isDraft ? "Draft — review before publishing" : "Current schedule") : "Your current assignments") : isAdmin ? "Not yet generated" : ""
+          }
+        </p>
+        {isAdmin && isCurrent && isDraft && (
+          <Badge className="bg-status-partial/15 text-status-partial border-0 text-[10px]">Draft</Badge>
+        )}
+      </div>
 
       {/* ── FUTURE MONTH: Availability Submission (Provider) ── */}
       {showAvailability && (
@@ -515,7 +553,42 @@ const Schedule = () => {
             </motion.div>
           )}
 
-          {/* Provider Collaboration Requests — providers only */}
+          {/* Coverage Gaps Alert — admin draft */}
+          {isAdmin && isDraft && coverageGaps.length > 0 && (isCurrent || isFuture) && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="border-destructive/30">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2 text-destructive">
+                    <AlertCircle className="w-4 h-4" />
+                    {coverageGaps.length} Coverage Gap{coverageGaps.length !== 1 ? "s" : ""} Remaining
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">These shifts still need staff assigned before publishing.</p>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-1.5 max-h-[200px] overflow-y-auto">
+                    {coverageGaps.slice(0, 20).map((gap, i) => {
+                      const dow = getDayOfWeek(gap.day);
+                      return (
+                        <div key={i} className="flex items-center justify-between py-1.5 px-3 rounded-md bg-destructive/5 text-sm">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{dayNames[dow]} {monthInfo.short} {gap.day}</span>
+                            <Badge variant="outline" className="text-[10px]">{gap.shift}</Badge>
+                          </div>
+                          <span className="text-xs text-destructive font-medium">
+                            {gap.assigned}/{gap.required} staffed — need {gap.required - gap.assigned} more
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {coverageGaps.length > 20 && (
+                      <p className="text-xs text-muted-foreground text-center py-1">+{coverageGaps.length - 20} more gaps</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
           {isCurrent && !isAdmin && <ProviderRequestsCard />}
 
           {/* Missing Availability — admin only */}
