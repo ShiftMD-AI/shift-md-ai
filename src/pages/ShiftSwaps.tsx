@@ -8,12 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useViewRole } from "@/components/AppLayout";
+import { useOrganization } from "@/hooks/useOrganization";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
 import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
-import TradingBlockCard from "@/components/TradingBlockCard";
+
 
 const mockSchedule = buildMockSchedule();
 
@@ -191,8 +191,8 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
 };
 
 const ShiftSwaps = () => {
-  const { role } = useViewRole();
-  const isAdmin = role === "admin";
+  const { data: org } = useOrganization();
+  const isAdmin = org?.role === "admin";
   const { toast } = useToast();
   const { data: fetchedSwaps = [] } = useShiftSwaps();
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
@@ -295,7 +295,7 @@ const ShiftSwaps = () => {
 
         {/* Trading Block */}
         <TabsContent value="trading-block" className="space-y-4 mt-4">
-          <TradingBlockCard schedule={mockSchedule} />
+          
 
           {/* Active negotiations */}
           {tradingBlockSwaps.length > 0 && (
