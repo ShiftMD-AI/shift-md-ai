@@ -1,5 +1,6 @@
 import { ReactNode, createContext, useContext, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Calendar,
   CalendarCheck,
@@ -7,6 +8,7 @@ import {
   Settings,
   Stethoscope,
   ShieldCheck,
+  LogOut,
   User,
   UsersRound,
   Users,
@@ -53,8 +55,15 @@ interface AppLayoutProps {
 
 const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { signOut, user } = useAuth();
   const [role, setRole] = useState<ViewRole>("admin");
   const tabs = role === "admin" ? adminTabs : providerTabs;
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login");
+  };
 
   const isActive = (href: string) => {
     if (href === "/") return location.pathname === "/";
@@ -110,14 +119,17 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   </button>
                 </div>
 
-                {/* User avatar */}
+                {/* User avatar & sign out */}
                 <div className="hidden sm:flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
-                    {role === "admin" ? "AM" : "DR"}
+                    {(user?.email?.[0] || "U").toUpperCase()}
                   </div>
-                  <span className="text-xs text-sidebar-foreground/70 hidden md:block">
-                    {role === "admin" ? "Admin" : "Dr. Chen"}
+                  <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
+                    {user?.email || "User"}
                   </span>
+                  <button onClick={handleSignOut} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors" title="Sign out">
+                    <LogOut className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             </div>
