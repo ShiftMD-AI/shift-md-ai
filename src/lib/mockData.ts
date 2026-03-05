@@ -344,21 +344,72 @@ export function prefillAvailability(staff: StaffMember): { available: number[]; 
 }
 
 // ---------- Swap Requests ----------
-export interface SwapRequest {
-  id: number;
-  requester: string;
+export type SwapStatus = "proposed" | "countered" | "agreed" | "pending_admin" | "approved" | "denied";
+
+export interface SwapShift {
   date: string;
   shift: ShiftType;
+}
+
+export interface SwapRequest {
+  id: number;
+  proposerId: string;
+  proposerName: string;
+  proposerRole: Role;
+  recipientId?: string;
+  recipientName?: string;
+  recipientRole?: Role;
+  offering: SwapShift;          // shift the proposer wants to give away
+  requesting?: SwapShift;       // shift they want in return (undefined = one-sided / open)
+  counterOffer?: SwapShift;     // counter from recipient
   reason: string;
-  status: "pending" | "approved" | "denied";
-  candidates: string[];
-  acceptedBy?: string;
+  status: SwapStatus;
+  createdAt: string;
+  agreedAt?: string;
+  adminNote?: string;
 }
 
 export const swapRequests: SwapRequest[] = [
-  { id: 1, requester: "PA Mike Torres", date: "Mar 15", shift: "Morning", reason: "Family event", status: "pending", candidates: ["PA Lisa White", "Dr. Adams"] },
-  { id: 2, requester: "MA David Kim", date: "Mar 22", shift: "Evening", reason: "Class conflict", status: "pending", candidates: ["MA Jessica Park"] },
-  { id: 3, requester: "Rachel Green", date: "Mar 8", shift: "Morning", reason: "Doctor appointment", status: "approved", candidates: ["Tom Harris"], acceptedBy: "Tom Harris" },
+  {
+    id: 1,
+    proposerId: "3", proposerName: "PA Mike Torres", proposerRole: "PA",
+    recipientId: "4", recipientName: "PA Lisa White", recipientRole: "PA",
+    offering: { date: "Mar 15", shift: "Morning" },
+    requesting: { date: "Mar 17", shift: "Morning" },
+    reason: "Family event on the 15th",
+    status: "pending_admin",
+    createdAt: "2 days ago",
+    agreedAt: "1 day ago",
+  },
+  {
+    id: 2,
+    proposerId: "7", proposerName: "MA David Kim", proposerRole: "MA",
+    recipientId: "6", recipientName: "MA Jessica Park", recipientRole: "MA",
+    offering: { date: "Mar 22", shift: "Evening" },
+    reason: "Class conflict",
+    status: "countered",
+    counterOffer: { date: "Mar 24", shift: "Evening" },
+    createdAt: "3 days ago",
+  },
+  {
+    id: 3,
+    proposerId: "8", proposerName: "Rachel Green", proposerRole: "Front Desk",
+    offering: { date: "Mar 8", shift: "Morning" },
+    reason: "Doctor appointment",
+    status: "proposed",
+    createdAt: "1 day ago",
+  },
+  {
+    id: 4,
+    proposerId: "1", proposerName: "Dr. Sarah Chen", proposerRole: "MD",
+    recipientId: "2", recipientName: "Dr. James Adams", recipientRole: "MD",
+    offering: { date: "Mar 18", shift: "On-Call" },
+    requesting: { date: "Mar 25", shift: "On-Call" },
+    reason: "Conference travel",
+    status: "approved",
+    createdAt: "5 days ago",
+    agreedAt: "4 days ago",
+  },
 ];
 
 // ---------- Provider Requests (Collaboration) ----------
