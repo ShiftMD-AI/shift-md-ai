@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign, AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,6 +155,7 @@ const ProviderCalendarView = () => {
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
   const [filters, setFilters] = useState<ScheduleFilterState>(defaultFilters);
+  const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
 
   // Build trade block lookup: day-shift keys that are on the trading block
   const tradeBlockKeys = useMemo(() => {
@@ -206,7 +207,9 @@ const ProviderCalendarView = () => {
     return w;
   }, [calendarCells]);
 
-  // Get all assignments for a day
+  // Get all assignments for a day, with open shift filtering
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+
   const getDayAssignments = (day: number) => {
     const all: { shift: ShiftType; assignment: ShiftAssignment }[] = [];
     const shiftsToShow = filters.shiftTypes.length > 0 ? filters.shiftTypes : shiftTypes;
@@ -219,13 +222,37 @@ const ProviderCalendarView = () => {
       if (filters.premiumOnly && !premiumKeys.has(key)) continue;
 
       const assignments = schedule[key] || [];
+
+      // Open shifts filter: only include shifts that are understaffed
+      if (filterShiftFill === "open") {
+        const required = getRequired(shift);
+        if (assignments.length >= required) continue;
+      }
+
       for (const a of assignments) {
         // Role filter
         if (filters.roles.length > 0 && !filters.roles.includes(a.role)) continue;
         all.push({ shift, assignment: a });
       }
+
+      // For open shifts mode, add a placeholder if no assignments exist for understaffed shift
+      if (filterShiftFill === "open" && assignments.length === 0) {
+        // We still want to show the day even if completely empty
+      }
     }
     return all;
+  };
+
+  // Check if a day has any open shifts (for highlighting)
+  const dayHasOpenShifts = (day: number) => {
+    const shiftsToShow = filters.shiftTypes.length > 0 ? filters.shiftTypes : shiftTypes;
+    for (const shift of shiftsToShow) {
+      const key = `${day}-${shift}`;
+      const assignments = schedule[key] || [];
+      const required = getRequired(shift);
+      if (assignments.length < required) return true;
+    }
+    return false;
   };
 
   const handleShiftClick = (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => {
@@ -253,8 +280,14 @@ const ProviderCalendarView = () => {
           </div>
         </div>
 
-        {/* Show mode toggle */}
+        {/* Show mode toggle + shift fill filter */}
         <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-border p-0.5">
+            <Button variant={filterShiftFill === "all" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setFilterShiftFill("all")}>All Shifts</Button>
+            <Button variant={filterShiftFill === "open" ? "default" : "ghost"} size="sm" className="text-xs h-8 gap-1.5" onClick={() => setFilterShiftFill("open")}>
+              <AlertCircle className="w-3.5 h-3.5" />Open Shifts
+            </Button>
+          </div>
           <div className="flex rounded-lg border border-border p-0.5">
             <Button
               variant={showMode === "my-schedule" ? "default" : "ghost"}
@@ -330,6 +363,7 @@ const ProviderCalendarView = () => {
                     "min-h-[6rem] border-r border-border last:border-r-0 p-1 transition-colors",
                     weekend && "bg-muted/20",
                     hasMyShift && showMode === "full-schedule" && "bg-primary/[0.03]",
+                    filterShiftFill === "open" && dayHasOpenShifts(day) && "bg-destructive/[0.04]",
                   )}
                 >
                   {/* Day number */}
