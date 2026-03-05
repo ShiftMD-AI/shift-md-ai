@@ -34,6 +34,7 @@ const Schedule = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
 
   const handleGenerate = (_prompt: string, _isPublic: boolean) => {
@@ -78,13 +79,20 @@ const Schedule = () => {
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
-          {isAdmin && (
+          {isAdmin ? (
             <>
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
                 <Sparkles className="w-4 h-4" />Regenerate
               </Button>
               <Button>Publish</Button>
-              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} />
+              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+            </>
+          ) : (
+            <>
+              <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
+                <Sparkles className="w-4 h-4" />Suggest Changes
+              </Button>
+              <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
             </>
           )}
         </div>

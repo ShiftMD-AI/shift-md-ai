@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Users, Clock, AlertTriangle, CalendarCheck, Sparkles, TrendingUp, ChevronRight,
   Phone, Briefcase, HeartPulse, GraduationCap, Calendar,
 } from "lucide-react";
+import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +32,12 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { role } = useViewRole();
   const isAdmin = role === "admin";
+  const [generateOpen, setGenerateOpen] = useState(false);
+
+  const handleDashboardGenerate = (prompt: string, _isPublic: boolean) => {
+    // Navigate to schedule page after generation
+    navigate("/schedule");
+  };
 
   const submittedCount = staffMembers.filter((s) => s.availabilityStatus === "submitted").length;
   const totalGaps = 3;
@@ -55,10 +63,13 @@ const Dashboard = () => {
           </p>
         </div>
         {isAdmin && (
-          <Button size="lg" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 shadow-md">
-            <Sparkles className="w-4 h-4" />
-            Generate Schedule
-          </Button>
+          <>
+            <Button size="lg" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 shadow-md" onClick={() => setGenerateOpen(true)}>
+              <Sparkles className="w-4 h-4" />
+              Generate Schedule
+            </Button>
+            <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleDashboardGenerate} />
+          </>
         )}
       </motion.div>
 

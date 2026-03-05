@@ -15,16 +15,23 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
-const EXAMPLE_PROMPTS = [
+const ADMIN_PROMPTS = [
   "Ensure Dr. Chen has no evening shifts this month",
   "Distribute on-call evenly across MDs and PAs",
   "Minimize weekend shifts for part-time staff",
   "Keep Mondays fully staffed — at least 4 providers",
 ];
 
+const PROVIDER_PROMPTS = [
+  "I prefer morning shifts this month",
+  "Please avoid back-to-back on-call shifts",
+  "I'd like fewer weekend shifts if possible",
+  "Can I swap my Friday evening for a Monday morning?",
+];
+
 type Phase = "prompt" | "generating" | "done";
 
-const GENERATION_STEPS = [
+const ADMIN_STEPS = [
   "Analyzing provider availability…",
   "Applying rotation patterns…",
   "Distributing on-call shifts fairly…",
@@ -33,17 +40,29 @@ const GENERATION_STEPS = [
   "Finalizing schedule…",
 ];
 
+const PROVIDER_STEPS = [
+  "Reviewing your preferences…",
+  "Checking schedule constraints…",
+  "Finding optimal suggestions…",
+  "Generating recommendations…",
+];
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onGenerate: (prompt: string, isPublic: boolean) => void;
+  mode?: "admin" | "provider";
 }
 
-export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate }: Props) {
+export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate, mode = "admin" }: Props) {
   const [prompt, setPrompt] = useState("");
-  const [isPublic, setIsPublic] = useState(false);
+  const [isPublic, setIsPublic] = useState(mode === "provider");
   const [phase, setPhase] = useState<Phase>("prompt");
   const [stepIndex, setStepIndex] = useState(0);
+
+  const EXAMPLE_PROMPTS = mode === "admin" ? ADMIN_PROMPTS : PROVIDER_PROMPTS;
+  const GENERATION_STEPS = mode === "admin" ? ADMIN_STEPS : PROVIDER_STEPS;
+  const isProvider = mode === "provider";
 
   const handleGenerate = () => {
     setPhase("generating");
@@ -96,16 +115,18 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-primary" />
-                  Generate Schedule
+                  {isProvider ? "Suggest Schedule Changes" : "Generate Schedule"}
                 </DialogTitle>
                 <DialogDescription>
-                  Optionally add instructions to guide the AI scheduler. Leave blank for default generation.
+                  {isProvider
+                    ? "Tell the AI what you'd prefer. Your suggestion can be shared with the team and admin."
+                    : "Optionally add instructions to guide the AI scheduler. Leave blank for default generation."}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="mt-4 space-y-3">
                 <Textarea
-                  placeholder="e.g. Make sure no one works more than 3 evening shifts this month…"
+                  placeholder={isProvider ? "e.g. I'd prefer not to work evenings next week…" : "e.g. Make sure no one works more than 3 evening shifts this month…"}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   className="min-h-[100px] resize-none"
@@ -149,7 +170,7 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
                 </Button>
                 <Button onClick={handleGenerate} className="gap-2">
                   <Sparkles className="w-4 h-4" />
-                  Generate
+                  {isProvider ? "Submit Suggestion" : "Generate"}
                 </Button>
               </DialogFooter>
             </motion.div>
@@ -220,8 +241,8 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate 
               >
                 <CheckCircle2 className="w-12 h-12 text-emerald-500" />
               </motion.div>
-              <p className="text-lg font-semibold">Schedule Generated</p>
-              <p className="text-sm text-muted-foreground">Applying changes…</p>
+              <p className="text-lg font-semibold">{isProvider ? "Suggestion Submitted" : "Schedule Generated"}</p>
+              <p className="text-sm text-muted-foreground">{isProvider ? "Your team can now see it" : "Applying changes…"}</p>
             </motion.div>
           )}
         </AnimatePresence>
