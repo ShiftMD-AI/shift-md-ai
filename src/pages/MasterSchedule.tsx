@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Users, Filter, Sun, Moon, Sunset, Phone, Repeat2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users, Filter, Sun, Moon, Sunset, Phone, Repeat2, User } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,7 @@ const MasterSchedule = () => {
   const [currentDay, setCurrentDay] = useState(4);
   const [currentWeek, setCurrentWeek] = useState(0);
   const [filterRole, setFilterRole] = useState<string>("all");
+  const [justMe, setJustMe] = useState(false);
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
 
@@ -146,7 +147,7 @@ const MasterSchedule = () => {
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
-          <Select value={filterRole} onValueChange={setFilterRole}>
+          <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
             <SelectTrigger className="w-32 h-9">
               <Filter className="w-3.5 h-3.5 mr-1" />
               <SelectValue />
@@ -160,6 +161,17 @@ const MasterSchedule = () => {
               <SelectItem value="Front Desk">Front Desk</SelectItem>
             </SelectContent>
           </Select>
+          {!isAdmin && (
+            <Button
+              size="sm"
+              variant={justMe ? "default" : "outline"}
+              className="text-xs h-9 gap-1.5"
+              onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
+            >
+              <User className="w-3.5 h-3.5" />
+              Just Me
+            </Button>
+          )}
         </div>
       </div>
 
@@ -208,7 +220,9 @@ const MasterSchedule = () => {
                       </td>
                       {weekDays.map((day) => {
                         const assignments = schedule[`${day}-${shift}`] || [];
-                        const filtered = filterRole === "all" ? assignments : assignments.filter((a) => a.role === filterRole);
+                        const filtered = justMe
+                          ? assignments.filter((a) => a.staffId === SELF_ID)
+                          : filterRole === "all" ? assignments : assignments.filter((a) => a.role === filterRole);
                         return (
                           <td key={day} className="p-2 align-top">
                             <div className="space-y-1 min-h-[2.5rem]">

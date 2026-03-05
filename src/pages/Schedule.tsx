@@ -35,7 +35,7 @@ const Schedule = () => {
   const [schedule, setSchedule] = useState(() => buildMockSchedule());
   const [showPayPeriods, setShowPayPeriods] = useState(true);
   const [filterRole, setFilterRole] = useState<string>("all");
-  const [justMe, setJustMe] = useState(false);
+  const [justMe, setJustMe] = useState(!isAdmin);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -122,33 +122,39 @@ const Schedule = () => {
 
       {/* Controls Row */}
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
-          <SelectTrigger className="w-36 h-9">
-            <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
-            <SelectValue placeholder="All Roles" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Roles</SelectItem>
-            <SelectItem value="MD">MD</SelectItem>
-            <SelectItem value="PA">PA</SelectItem>
-            <SelectItem value="NP">NP</SelectItem>
-            <SelectItem value="MA">MA</SelectItem>
-            <SelectItem value="Front Desk">Front Desk</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button
-          size="sm"
-          variant={justMe ? "default" : "outline"}
-          className="text-xs h-9 gap-1.5"
-          onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
-        >
-          <User className="w-3.5 h-3.5" />
-          Just Me
-        </Button>
-        <div className="flex items-center gap-2">
-          <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
-          <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
-        </div>
+        {isAdmin && (
+          <>
+            <Select value={filterRole} onValueChange={(v) => { setFilterRole(v); if (v !== "all") setJustMe(false); }}>
+              <SelectTrigger className="w-36 h-9">
+                <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="All Roles" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Roles</SelectItem>
+                <SelectItem value="MD">MD</SelectItem>
+                <SelectItem value="PA">PA</SelectItem>
+                <SelectItem value="NP">NP</SelectItem>
+                <SelectItem value="MA">MA</SelectItem>
+                <SelectItem value="Front Desk">Front Desk</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant={justMe ? "default" : "outline"}
+              className="text-xs h-9 gap-1.5"
+              onClick={() => { setJustMe(!justMe); if (!justMe) setFilterRole("all"); }}
+            >
+              <User className="w-3.5 h-3.5" />
+              Just Me
+            </Button>
+          </>
+        )}
+        {isAdmin && (
+          <div className="flex items-center gap-2">
+            <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
+            <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
+          </div>
+        )}
         {/* Legend */}
         <div className="flex items-center gap-3 ml-auto text-xs">
           {shiftTypes.map((s) => {
