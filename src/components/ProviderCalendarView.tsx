@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
+  tradingBlock,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFilters } from "@/components/ScheduleFilters";
 
 const SELF_ID = "1";
 
@@ -58,6 +60,31 @@ const ProviderCalendarView = () => {
   const [schedule] = useState(() => buildMockSchedule());
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [filters, setFilters] = useState<ScheduleFilterState>(defaultFilters);
+
+  // Build trade block lookup: day-shift keys that are on the trading block
+  const tradeBlockKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of tradingBlock) {
+      for (const s of item.shifts) {
+        keys.add(`${s.day}-${s.shift}`);
+      }
+    }
+    return keys;
+  }, []);
+
+  // Build premium lookup: trade block items with $ or incentive mentions
+  const premiumKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of tradingBlock) {
+      if (/\$|zelle|venmo|cash|bonus|premium|incentive/i.test(item.note)) {
+        for (const s of item.shifts) {
+          keys.add(`${s.day}-${s.shift}`);
+        }
+      }
+    }
+    return keys;
+  }, []);
 
   const monthInfo = MONTHS[selectedMonth];
   const daysInMonth = monthInfo.days;
@@ -88,10 +115,19 @@ const ProviderCalendarView = () => {
   // Get all assignments for a day
   const getDayAssignments = (day: number) => {
     const all: { shift: ShiftType; assignment: ShiftAssignment }[] = [];
-    for (const shift of shiftTypes) {
+    const shiftsToShow = filters.shiftTypes.length > 0 ? filters.shiftTypes : shiftTypes;
+    for (const shift of shiftsToShow) {
       const key = `${day}-${shift}`;
+
+      // Trade block filter
+      if (filters.tradeBlockOnly && !tradeBlockKeys.has(key)) continue;
+      // Premium filter
+      if (filters.premiumOnly && !premiumKeys.has(key)) continue;
+
       const assignments = schedule[key] || [];
       for (const a of assignments) {
+        // Role filter
+        if (filters.roles.length > 0 && !filters.roles.includes(a.role)) continue;
         all.push({ shift, assignment: a });
       }
     }
@@ -148,13 +184,16 @@ const ProviderCalendarView = () => {
         </div>
       </div>
 
-      {/* Trade hint */}
-      {showMode === "full-schedule" && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 border border-border rounded-lg px-3 py-2">
-          <Repeat2 className="w-3.5 h-3.5 text-secondary shrink-0" />
-          <span>Click any teammate's name to propose a trade</span>
-        </div>
-      )}
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <ScheduleFilters filters={filters} onChange={setFilters} />
+        {showMode === "full-schedule" && !hasActiveFilters(filters) && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground ml-auto">
+            <Repeat2 className="w-3.5 h-3.5 text-secondary shrink-0" />
+            <span>Click any teammate's name to propose a trade</span>
+          </div>
+        )}
+      </div>
 
       {/* Calendar Grid */}
       <div className="border border-border rounded-lg overflow-hidden bg-card">
@@ -217,6 +256,9 @@ const ProviderCalendarView = () => {
                       const isSelf = a.staffId === SELF_ID;
                       const canTrade = !isSelf && showMode === "full-schedule";
                       const lastName = a.staffName.split(" ").pop() || a.staffName;
+                      const key = `${day}-${shift}`;
+                      const isOnTradeBlock = tradeBlockKeys.has(key);
+                      const isPremium = premiumKeys.has(key);
 
                       return (
                         <TooltipProvider key={`${shift}-${a.staffId}-${i}`} delayDuration={200}>
@@ -225,11 +267,12 @@ const ProviderCalendarView = () => {
                               <div
                                 onClick={() => canTrade && handleShiftClick(day, shift, a.staffId, a.staffName, a.role)}
                                 className={cn(
-                                  "text-[10px] leading-tight font-medium px-1 py-0.5 rounded truncate",
+                                  "text-[10px] leading-tight font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5",
                                   isSelf
                                     ? "bg-primary/15 text-primary font-bold ring-1 ring-primary/25"
                                     : roleColorMap[a.role],
                                   canTrade && "cursor-pointer hover:ring-1 hover:ring-secondary/40 transition-all",
+                                  isOnTradeBlock && !isSelf && "ring-1 ring-secondary/30",
                                 )}
                               >
                                 {isSelf ? (
@@ -239,11 +282,15 @@ const ProviderCalendarView = () => {
                                 ) : (
                                   <>{shift} ({shiftLabel(shift)})</>
                                 )}
+                                {isPremium && <DollarSign className="w-2.5 h-2.5 text-emerald-500 shrink-0" />}
+                                {isOnTradeBlock && !isPremium && <Repeat2 className="w-2.5 h-2.5 text-secondary shrink-0" />}
                               </div>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="text-xs">
                               <p className="font-semibold">{a.staffName}</p>
                               <p className="text-muted-foreground">{a.role} · {shift} ({shiftLabel(shift)})</p>
+                              {isOnTradeBlock && <p className="text-[10px] text-secondary mt-0.5">📋 On the Trade Block</p>}
+                              {isPremium && <p className="text-[10px] text-emerald-500 mt-0.5">💰 Premium / Incentive</p>}
                               {canTrade && <p className="text-[10px] text-muted-foreground mt-0.5">Click to propose trade</p>}
                               {isSelf && <p className="text-[10px] text-muted-foreground mt-0.5">This is you</p>}
                             </TooltipContent>
