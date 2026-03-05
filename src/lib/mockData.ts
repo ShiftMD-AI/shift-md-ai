@@ -281,6 +281,68 @@ export function calculateWorkingWeekends(
   return results;
 }
 
+// ---------- AI Prefill Availability ----------
+export function prefillAvailability(staff: StaffMember): { available: number[]; blackout: number[] } {
+  const available: number[] = [];
+  const blackout: number[] = [];
+
+  // Get rotation working weekends
+  const rotFreq = staff.rotationPattern?.frequency;
+  const workingWeekendDays = new Set<number>();
+  if (rotFreq && rotFreq !== "custom") {
+    let weekendCount = 0;
+    for (let day = 1; day <= DAYS_IN_MARCH; day++) {
+      const dow = getDayOfWeek(day);
+      if (dow === 6) { // Saturday
+        weekendCount++;
+        if (weekendCount % (rotFreq as number) === 0) {
+          workingWeekendDays.add(day);
+          if (day + 1 <= DAYS_IN_MARCH) workingWeekendDays.add(day + 1);
+        }
+      }
+    }
+  }
+
+  // Get approved leave days
+  const leaveDays = new Set<number>();
+  const staffLeaves = leaveRequests.filter((lr) => lr.staffId === staff.id && lr.status === "approved");
+  for (const lr of staffLeaves) {
+    for (let d = lr.startDay; d <= lr.endDay; d++) leaveDays.add(d);
+  }
+
+  // Block days around working weekends
+  const blockedDays = new Set<number>();
+  if (staff.rotationPattern) {
+    for (const wd of workingWeekendDays) {
+      const dow = getDayOfWeek(wd);
+      if (dow === 6 && staff.rotationPattern.blockFridayBefore) {
+        blockedDays.add(wd - 1); // Friday before
+      }
+      if (dow === 0) {
+        if (staff.rotationPattern.blockMondayTuesdayAfter) {
+          if (wd + 1 <= DAYS_IN_MARCH) blockedDays.add(wd + 1); // Monday
+          if (wd + 2 <= DAYS_IN_MARCH) blockedDays.add(wd + 2); // Tuesday
+        }
+      }
+    }
+  }
+
+  for (let day = 1; day <= DAYS_IN_MARCH; day++) {
+    const dow = getDayOfWeek(day);
+    const weekend = dow === 0 || dow === 6;
+
+    if (leaveDays.has(day) || blockedDays.has(day)) {
+      blackout.push(day);
+    } else if (weekend && !workingWeekendDays.has(day)) {
+      blackout.push(day); // non-working weekends are blackout
+    } else {
+      available.push(day);
+    }
+  }
+
+  return { available, blackout };
+}
+
 // ---------- Swap Requests ----------
 export interface SwapRequest {
   id: number;

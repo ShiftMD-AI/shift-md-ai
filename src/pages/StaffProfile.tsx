@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, CalendarCheck, Clock, Save, Trash2, Sparkles, Loader2,
-  Briefcase, HeartPulse, GraduationCap, RotateCcw, Phone, ChevronRight,
+  Briefcase, HeartPulse, GraduationCap, RotateCcw, Phone, ChevronRight, Bot,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
   staffMembers, roleBadgeMap, daysInMonth, firstDayOfWeek, leaveRequests,
+  prefillAvailability,
   type RotationFrequency, type LeaveType,
 } from "@/lib/mockData";
 
@@ -31,10 +32,13 @@ const StaffProfile = () => {
   const { toast } = useToast();
   const staff = staffMembers.find((s) => s.id === (id || ""));
 
-  const [availableDays, setAvailableDays] = useState<number[]>([]);
-  const [blackoutDays, setBlackoutDays] = useState<number[]>([]);
+  const prefill = staff ? prefillAvailability(staff) : { available: [], blackout: [] };
+  const [availableDays, setAvailableDays] = useState<number[]>(prefill.available);
+  const [blackoutDays, setBlackoutDays] = useState<number[]>(prefill.blackout);
   const [selectionMode, setSelectionMode] = useState<"available" | "blackout">("available");
   const [preferredShifts, setPreferredShifts] = useState<string[]>([]);
+  const [aiPrefilled, setAiPrefilled] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
   const [notes, setNotes] = useState("");
   const [rotationFreq, setRotationFreq] = useState<string>(
     staff?.rotationPattern?.frequency?.toString() || ""
@@ -59,9 +63,11 @@ const StaffProfile = () => {
       setAvailableDays((prev) => prev.filter((d) => d !== day));
       setBlackoutDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]);
     }
+    setAiPrefilled(false); // user modified the AI suggestion
   };
 
   const handleSubmit = () => {
+    setSubmitted(true);
     toast({ title: "Availability Submitted", description: `${staff.name}'s availability for March 2026 has been saved.` });
   };
 
@@ -106,6 +112,42 @@ const StaffProfile = () => {
 
         {/* Availability Tab */}
         <TabsContent value="availability" className="space-y-4">
+          {/* AI Prefill Banner */}
+          {aiPrefilled && !submitted && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-start gap-3 p-3 rounded-lg border border-primary/20 bg-primary/5"
+            >
+              <Bot className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium">AI-Prefilled Availability</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  This calendar was pre-populated based on your rotation pattern
+                  {staff.rotationPattern ? ` (every ${staff.rotationPattern.frequency}th weekend)` : ""}
+                  {staff.rotationPattern?.blockFridayBefore ? ", Friday blocking" : ""}
+                  {staff.rotationPattern?.blockMondayTuesdayAfter ? ", Mon-Tue recovery" : ""}
+                  , and approved leave. Review and adjust before submitting.
+                </p>
+              </div>
+              <Badge variant="secondary" className="text-[10px] shrink-0 gap-1">
+                <Sparkles className="w-3 h-3" />
+                AI Generated
+              </Badge>
+            </motion.div>
+          )}
+
+          {submitted && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-3 p-3 rounded-lg border border-status-covered/30 bg-status-covered/5"
+            >
+              <CalendarCheck className="w-5 h-5 text-status-covered" />
+              <p className="text-sm font-medium text-status-covered">Availability submitted for March 2026</p>
+            </motion.div>
+          )}
+
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -136,11 +178,12 @@ const StaffProfile = () => {
                   const isAvailable = availableDays.includes(day);
                   const isBlackout = blackoutDays.includes(day);
                   return (
-                    <button key={day} onClick={() => toggleDay(day)}
+                    <button key={day} onClick={() => toggleDay(day)} disabled={submitted}
                       className={cn("aspect-square rounded-lg text-sm font-medium flex items-center justify-center transition-all cursor-pointer border-2",
                         isBlackout ? "bg-destructive/15 text-destructive border-destructive/40" :
                         isAvailable ? "bg-status-covered/15 text-status-covered border-status-covered/40" :
-                        "bg-muted text-muted-foreground border-transparent hover:border-muted-foreground/20"
+                        "bg-muted text-muted-foreground border-transparent hover:border-muted-foreground/20",
+                        submitted && "opacity-60 cursor-not-allowed"
                       )}>
                       {day}
                     </button>
@@ -156,12 +199,17 @@ const StaffProfile = () => {
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-base">Notes</CardTitle></CardHeader>
             <CardContent>
-              <Textarea placeholder="Additional scheduling notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[80px]" />
+              <Textarea placeholder="Additional scheduling notes..." value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[80px]" disabled={submitted} />
             </CardContent>
           </Card>
-          <div className="flex justify-end">
-            <Button onClick={handleSubmit} className="gap-2"><Save className="w-4 h-4" />Submit Availability</Button>
-          </div>
+          {!submitted && (
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                {aiPrefilled && <><Sparkles className="w-3 h-3" /> AI-suggested — review before submitting</>}
+              </p>
+              <Button onClick={handleSubmit} className="gap-2"><Save className="w-4 h-4" />Submit Availability</Button>
+            </div>
+          )}
         </TabsContent>
 
         {/* Leave Bank Tab */}
