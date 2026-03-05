@@ -50,6 +50,81 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_availability: {
+        Row: {
+          created_at: string
+          day: number
+          id: string
+          location: string | null
+          month: number
+          notes: string | null
+          shift: string | null
+          type: Database["public"]["Enums"]["availability_type"]
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          day: number
+          id?: string
+          location?: string | null
+          month: number
+          notes?: string | null
+          shift?: string | null
+          type?: Database["public"]["Enums"]["availability_type"]
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          day?: number
+          id?: string
+          location?: string | null
+          month?: number
+          notes?: string | null
+          shift?: string | null
+          type?: Database["public"]["Enums"]["availability_type"]
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      provider_availability_notes: {
+        Row: {
+          created_at: string
+          general_notes: string | null
+          id: string
+          month: number
+          submitted_at: string | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          general_notes?: string | null
+          id?: string
+          month: number
+          submitted_at?: string | null
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          general_notes?: string | null
+          id?: string
+          month?: number
+          submitted_at?: string | null
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -58,6 +133,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      availability_type: "available" | "unavailable" | "preferred"
       plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
       subscription_status:
         | "trialing"
@@ -192,6 +268,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      availability_type: ["available", "unavailable", "preferred"],
       plan_tier: ["small", "growing", "mid", "large", "enterprise"],
       subscription_status: [
         "trialing",
