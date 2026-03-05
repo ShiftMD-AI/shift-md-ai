@@ -1,0 +1,401 @@
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ShoppingBag, Sun, Moon, Sunset, Phone, Calendar, ArrowLeftRight,
+  MessageSquare, ChevronDown, ChevronUp, Send, Check, Tag, Plus, X, Flame,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { useViewRole } from "@/components/AppLayout";
+import {
+  tradingBlock, shiftColorMap, roleColorMap, roleBadgeMap, shiftTypes,
+  staffMembers, type TradingBlockItem, type TradingBlockOffer, type ShiftType, type ShiftAssignment,
+} from "@/lib/mockData";
+
+const SELF_ID = "1";
+const selfStaff = staffMembers.find((s) => s.id === SELF_ID)!;
+
+const shiftIcons: Record<ShiftType, typeof Sun> = {
+  Morning: Sun, Mid: Sunset, Evening: Moon, "On-Call": Phone,
+};
+
+const shiftTimes: Record<ShiftType, string> = {
+  Morning: "8AM–4PM", Mid: "12PM–12AM", Evening: "4PM–12AM", "On-Call": "10PM–6AM",
+};
+
+const acceptLabels = {
+  anything: "Open to anything",
+  "same-shift": "Same shift type only",
+  specific: "Specific request",
+};
+
+interface TradingBlockCardProps {
+  schedule: Record<string, ShiftAssignment[]>;
+}
+
+const TradingBlockCard = ({ schedule }: TradingBlockCardProps) => {
+  const { role } = useViewRole();
+  const isAdmin = role === "admin";
+  const { toast } = useToast();
+  const [items, setItems] = useState(tradingBlock);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [offerMessage, setOfferMessage] = useState("");
+  const [offerShiftKey, setOfferShiftKey] = useState<string>("");
+  const [showListDialog, setShowListDialog] = useState(false);
+  const [listNote, setListNote] = useState("");
+  const [listShiftKey, setListShiftKey] = useState<string>("");
+  const [listAccept, setListAccept] = useState<"anything" | "same-shift" | "specific">("anything");
+
+  // Find self's shifts for offering
+  const myShifts: { day: number; shift: ShiftType }[] = [];
+  for (let day = 1; day <= 31; day++) {
+    for (const st of shiftTypes) {
+      const assignments = schedule[`${day}-${st}`] || [];
+      if (assignments.some((a) => a.staffId === SELF_ID)) {
+        myShifts.push({ day, shift: st });
+      }
+    }
+  }
+
+  const handleMakeOffer = (itemId: string) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        const [dayStr, shift] = offerShiftKey.split("-");
+        const newOffer: TradingBlockOffer = {
+          id: `tbo-${Date.now()}`,
+          fromStaffId: SELF_ID,
+          fromStaffName: selfStaff.name,
+          fromRole: selfStaff.role,
+          offerDay: dayStr ? parseInt(dayStr) : undefined,
+          offerShift: shift as ShiftType | undefined,
+          message: offerMessage || "I'm interested in this shift",
+          createdAt: "Just now",
+        };
+        return { ...item, offers: [...item.offers, newOffer] };
+      })
+    );
+    toast({ title: "Offer Sent!", description: "The owner will be notified of your interest." });
+    setOfferMessage("");
+    setOfferShiftKey("");
+  };
+
+  const handleListShift = () => {
+    if (!listShiftKey) return;
+    const [dayStr, shift] = listShiftKey.split("-");
+    const newItem: TradingBlockItem = {
+      id: `tb-${Date.now()}`,
+      staffId: SELF_ID,
+      staffName: selfStaff.name,
+      role: selfStaff.role,
+      day: parseInt(dayStr),
+      shift: shift as ShiftType,
+      note: listNote || "Available for trade",
+      listedAt: "Just now",
+      willingToAccept: listAccept,
+      offers: [],
+    };
+    setItems((prev) => [newItem, ...prev]);
+    toast({ title: "Shift Listed!", description: "Your shift is now on the trading block." });
+    setShowListDialog(false);
+    setListNote("");
+    setListShiftKey("");
+    setListAccept("anything");
+  };
+
+  const handleAcceptOffer = (itemId: string, offerId: string) => {
+    toast({ title: "Offer Accepted!", description: "Sent to admin for approval." });
+    setItems((prev) => prev.filter((item) => item.id !== itemId));
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-secondary" />
+            Trading Block
+            <Badge variant="secondary" className="text-[10px]">{items.length}</Badge>
+          </CardTitle>
+          {!isAdmin && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setShowListDialog(!showListDialog)}>
+              <Tag className="w-3.5 h-3.5" />
+              List My Shift
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">Shifts available for trade — make an offer or list your own</p>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {/* List your shift mini-form */}
+        <AnimatePresence>
+          {showListDialog && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="border border-secondary/30 rounded-xl p-4 bg-secondary/5 space-y-3 mb-3">
+                <p className="text-sm font-semibold flex items-center gap-1.5">
+                  <Tag className="w-4 h-4 text-secondary" />
+                  Put a shift on the block
+                </p>
+
+                {/* Shift selector */}
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground mb-1.5">Select shift</p>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-[120px] overflow-y-auto">
+                    {myShifts.slice(0, 16).map((s) => {
+                      const Icon = shiftIcons[s.shift];
+                      const key = `${s.day}-${s.shift}`;
+                      const selected = listShiftKey === key;
+                      return (
+                        <button
+                          key={key}
+                          onClick={() => setListShiftKey(key)}
+                          className={cn(
+                            "flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-left transition-all text-xs",
+                            selected
+                              ? "border-secondary bg-secondary/10 ring-1 ring-secondary/40"
+                              : "border-border hover:border-secondary/30"
+                          )}
+                        >
+                          <div className={cn("w-5 h-5 rounded flex items-center justify-center shrink-0", shiftColorMap[s.shift])}>
+                            <Icon className="w-3 h-3" />
+                          </div>
+                          <div>
+                            <p className="font-medium leading-none">Mar {s.day}</p>
+                            <p className="text-[9px] text-muted-foreground">{s.shift}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* What you'll accept */}
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground mb-1.5">Willing to accept</p>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {(["anything", "same-shift", "specific"] as const).map((opt) => (
+                      <Button
+                        key={opt}
+                        size="sm"
+                        variant={listAccept === opt ? "default" : "outline"}
+                        className="text-[11px] h-7"
+                        onClick={() => setListAccept(opt)}
+                      >
+                        {acceptLabels[opt]}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Note */}
+                <Textarea
+                  placeholder="Add context (e.g., 'dentist appointment, prefer same-week swap')..."
+                  value={listNote}
+                  onChange={(e) => setListNote(e.target.value)}
+                  className="min-h-[50px] text-sm resize-none"
+                />
+
+                <div className="flex gap-2 justify-end">
+                  <Button size="sm" variant="ghost" onClick={() => setShowListDialog(false)}>Cancel</Button>
+                  <Button size="sm" className="gap-1.5" onClick={handleListShift} disabled={!listShiftKey}>
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    List on Block
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Trading block items */}
+        {items.map((item) => {
+          const Icon = shiftIcons[item.shift];
+          const expanded = expandedId === item.id;
+          const isMine = item.staffId === SELF_ID;
+          const hasOffers = item.offers.length > 0;
+
+          return (
+            <motion.div
+              key={item.id}
+              layout
+              className={cn(
+                "border rounded-xl overflow-hidden transition-all",
+                isMine ? "border-primary/20 bg-primary/[0.02]" : "border-border"
+              )}
+            >
+              {/* Header row */}
+              <div
+                className="flex items-center gap-3 p-3 cursor-pointer hover:bg-muted/30 transition-colors"
+                onClick={() => setExpandedId(expanded ? null : item.id)}
+              >
+                {/* Shift badge */}
+                <div className={cn("w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0", shiftColorMap[item.shift])}>
+                  <Icon className="w-4 h-4" />
+                  <span className="text-[9px] font-bold mt-0.5">Mar {item.day}</span>
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">{item.staffName}</span>
+                    <Badge className={cn("text-[9px]", roleBadgeMap[item.role])}>{item.role}</Badge>
+                    {isMine && <Badge variant="outline" className="text-[9px]">Your listing</Badge>}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{item.note}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="outline" className="text-[9px] gap-1">
+                      <ArrowLeftRight className="w-2.5 h-2.5" />
+                      {acceptLabels[item.willingToAccept]}
+                    </Badge>
+                    {item.willingToAccept === "specific" && item.specificRequest && (
+                      <span className="text-[10px] text-muted-foreground">· {item.specificRequest}</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Offers count + expand */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {hasOffers && (
+                    <Badge variant="secondary" className="text-[10px] gap-1">
+                      <Flame className="w-3 h-3" />
+                      {item.offers.length} offer{item.offers.length !== 1 ? "s" : ""}
+                    </Badge>
+                  )}
+                  <span className="text-xs text-muted-foreground">{item.listedAt}</span>
+                  {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                </div>
+              </div>
+
+              {/* Expanded section */}
+              <AnimatePresence>
+                {expanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="border-t border-border/50 px-3 pb-3 pt-3 space-y-3">
+                      {/* Existing offers */}
+                      {item.offers.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Offers</p>
+                          {item.offers.map((offer) => {
+                            const OfferIcon = offer.offerShift ? shiftIcons[offer.offerShift] : MessageSquare;
+                            return (
+                              <div key={offer.id} className="flex items-start gap-2 p-2.5 rounded-lg bg-muted/50 border border-border/50">
+                                <div className="w-7 h-7 rounded-full bg-card flex items-center justify-center text-[9px] font-bold shrink-0">
+                                  {offer.fromStaffName.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-semibold">{offer.fromStaffName}</span>
+                                    <Badge className={cn("text-[8px]", roleBadgeMap[offer.fromRole])}>{offer.fromRole}</Badge>
+                                  </div>
+                                  {offer.offerDay && offer.offerShift && (
+                                    <div className="flex items-center gap-1 mt-1">
+                                      <div className={cn("w-4 h-4 rounded flex items-center justify-center", shiftColorMap[offer.offerShift])}>
+                                        <OfferIcon className="w-2.5 h-2.5" />
+                                      </div>
+                                      <span className="text-[10px] font-medium">Offering Mar {offer.offerDay} · {offer.offerShift}</span>
+                                    </div>
+                                  )}
+                                  <p className="text-[11px] text-muted-foreground mt-1">"{offer.message}"</p>
+                                  <p className="text-[9px] text-muted-foreground mt-0.5">{offer.createdAt}</p>
+                                </div>
+                                {/* Accept button for the listing owner */}
+                                {isMine && (
+                                  <Button size="sm" className="text-[10px] h-7 gap-1 shrink-0" onClick={() => handleAcceptOffer(item.id, offer.id)}>
+                                    <Check className="w-3 h-3" />Accept
+                                  </Button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Make an offer (non-owners) */}
+                      {!isMine && !isAdmin && (
+                        <div className="space-y-2 p-3 rounded-lg border border-dashed border-secondary/30 bg-secondary/[0.03]">
+                          <p className="text-xs font-semibold flex items-center gap-1.5">
+                            <Send className="w-3.5 h-3.5 text-secondary" />
+                            Make an offer
+                          </p>
+                          {/* Optional shift to trade */}
+                          <div>
+                            <p className="text-[10px] text-muted-foreground mb-1">Offer a shift in return (optional)</p>
+                            <div className="flex gap-1 flex-wrap max-h-[80px] overflow-y-auto">
+                              <button
+                                onClick={() => setOfferShiftKey("")}
+                                className={cn(
+                                  "px-2 py-1 rounded-md border text-[10px] transition-all",
+                                  offerShiftKey === "" ? "border-secondary bg-secondary/10" : "border-border hover:border-secondary/30"
+                                )}
+                              >
+                                No swap (just take it)
+                              </button>
+                              {myShifts.slice(0, 8).map((s) => {
+                                const SIcon = shiftIcons[s.shift];
+                                const key = `${s.day}-${s.shift}`;
+                                return (
+                                  <button
+                                    key={key}
+                                    onClick={() => setOfferShiftKey(key)}
+                                    className={cn(
+                                      "flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] transition-all",
+                                      offerShiftKey === key ? "border-secondary bg-secondary/10" : "border-border hover:border-secondary/30"
+                                    )}
+                                  >
+                                    <SIcon className="w-3 h-3" />
+                                    Mar {s.day} {s.shift}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <Textarea
+                            placeholder="Send a message with your offer..."
+                            value={offerMessage}
+                            onChange={(e) => setOfferMessage(e.target.value)}
+                            className="min-h-[40px] text-xs resize-none"
+                          />
+                          <Button size="sm" className="gap-1.5 text-xs" onClick={() => handleMakeOffer(item.id)}>
+                            <Send className="w-3.5 h-3.5" />
+                            Send Offer
+                          </Button>
+                        </div>
+                      )}
+
+                      {/* Admin can see but not interact */}
+                      {isAdmin && item.offers.length === 0 && (
+                        <p className="text-xs text-muted-foreground text-center py-2">No offers yet</p>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
+
+        {items.length === 0 && (
+          <div className="text-center py-6 text-sm text-muted-foreground">
+            No shifts on the trading block. List one of yours to get started!
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default TradingBlockCard;

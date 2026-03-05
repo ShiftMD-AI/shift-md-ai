@@ -412,6 +412,68 @@ export const swapRequests: SwapRequest[] = [
   },
 ];
 
+// ---------- Trading Block ----------
+export interface TradingBlockItem {
+  id: string;
+  staffId: string;
+  staffName: string;
+  role: Role;
+  day: number;
+  shift: ShiftType;
+  note: string;
+  listedAt: string;
+  willingToAccept: "anything" | "same-shift" | "specific";
+  specificRequest?: string;
+  offers: TradingBlockOffer[];
+}
+
+export interface TradingBlockOffer {
+  id: string;
+  fromStaffId: string;
+  fromStaffName: string;
+  fromRole: Role;
+  offerDay?: number;
+  offerShift?: ShiftType;
+  message: string;
+  createdAt: string;
+}
+
+export const tradingBlock: TradingBlockItem[] = [
+  {
+    id: "tb-1",
+    staffId: "5", staffName: "NP Andrea Bell", role: "NP",
+    day: 18, shift: "On-Call",
+    note: "Conference conflict — happy to swap for any weekday shift",
+    listedAt: "3 hours ago",
+    willingToAccept: "anything",
+    offers: [
+      { id: "tbo-1", fromStaffId: "3", fromStaffName: "PA Mike Torres", fromRole: "PA", offerDay: 20, offerShift: "Morning", message: "I'll take your on-call if you want my Friday morning", createdAt: "1 hour ago" },
+    ],
+  },
+  {
+    id: "tb-2",
+    staffId: "2", staffName: "Dr. James Adams", role: "MD",
+    day: 25, shift: "Evening",
+    note: "Need off for family dinner — prefer a same-week swap",
+    listedAt: "1 day ago",
+    willingToAccept: "same-shift",
+    offers: [],
+  },
+  {
+    id: "tb-3",
+    staffId: "6", staffName: "MA Jessica Park", role: "MA",
+    day: 12, shift: "Morning",
+    note: "Dentist appointment — will take any afternoon/evening instead",
+    listedAt: "2 days ago",
+    willingToAccept: "specific",
+    specificRequest: "Any Evening shift same week",
+    offers: [
+      { id: "tbo-2", fromStaffId: "7", fromStaffName: "MA David Kim", fromRole: "MA", offerDay: 13, offerShift: "Evening", message: "I can cover — trade for my Thursday evening?", createdAt: "1 day ago" },
+      { id: "tbo-3", fromStaffId: "8", fromStaffName: "Rachel Green", fromRole: "Front Desk", message: "I can just take it, no swap needed", createdAt: "6 hours ago" },
+    ],
+  },
+];
+
 // ---------- Provider Requests (Collaboration) ----------
 export interface ProviderRequest {
   id: string;
