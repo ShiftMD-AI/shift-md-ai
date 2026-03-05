@@ -56,7 +56,7 @@
 
     /* Pay period alternating */
     --payperiod-a: 210 20% 98%;
-    --payperiod-b: 210 15% 94%;
+    --payperiod-b: 220 25% 90%;
 
     /* Status colors */
     --status-covered: 152 60% 42%;
