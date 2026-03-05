@@ -128,12 +128,14 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
                 {/* User avatar & sign out */}
                 <div className="hidden sm:flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
-                    {(user?.email?.[0] || "U").toUpperCase()}
-                  </div>
-                  <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
-                    {user?.email || "User"}
-                  </span>
+                  <Link to="/my-profile" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                    <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
+                      {(user?.email?.[0] || "U").toUpperCase()}
+                    </div>
+                    <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
+                      {user?.email || "User"}
+                    </span>
+                  </Link>
                   <button onClick={handleSignOut} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors" title="Sign out">
                     <LogOut className="w-4 h-4" />
                   </button>
