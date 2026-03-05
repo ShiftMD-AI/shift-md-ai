@@ -337,6 +337,22 @@ const ClinicSettings = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
+                <Label className="text-sm">Week Starts On</Label>
+                <Select defaultValue="sunday">
+                  <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sunday">Sunday</SelectItem>
+                    <SelectItem value="monday">Monday</SelectItem>
+                    <SelectItem value="tuesday">Tuesday</SelectItem>
+                    <SelectItem value="wednesday">Wednesday</SelectItem>
+                    <SelectItem value="thursday">Thursday</SelectItem>
+                    <SelectItem value="friday">Friday</SelectItem>
+                    <SelectItem value="saturday">Saturday</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Controls how weeks are displayed on all schedule views and calendars</p>
+              </div>
+              <div className="space-y-2">
                 <Label className="text-sm">Pay Period Cadence</Label>
                 <Select defaultValue="biweekly">
                   <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
