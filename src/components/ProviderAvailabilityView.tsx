@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight,
+  CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,9 @@ import { useProviderAvailability, type AvailabilityType, type DayEntry } from "@
 import { useIsAvailabilityLocked } from "@/hooks/useSchedulePublication";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDaysInMonth, getDay, format, addMonths } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { staffMembers } from "@/lib/mockData";
+import { useToast } from "@/hooks/use-toast";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
 
@@ -37,6 +40,9 @@ const monthNames = ["January", "February", "March", "April", "May", "June", "Jul
 
 const ProviderAvailabilityView = () => {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [aiSuggesting, setAiSuggesting] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [viewMonth, setViewMonth] = useState(CURRENT_MONTH);
   const [viewYear, setViewYear] = useState(CURRENT_YEAR);
 
@@ -85,6 +91,61 @@ const ProviderAvailabilityView = () => {
     setSelectedDay(null);
     if (viewMonth === 12) { setViewMonth(1); setViewYear(viewYear + 1); }
     else { setViewMonth(viewMonth + 1); }
+  };
+
+  // AI Suggest handler
+  const handleAiSuggest = async () => {
+    if (!user || isPublished) return;
+    setAiSuggesting(true);
+    setAiSummary(null);
+    try {
+      const mockStaff = staffMembers[0];
+      const providerContext = `
+Provider: ${user.email}
+Role: ${mockStaff.role}
+Employment Type: ${mockStaff.type} (${mockStaff.type === "FT" ? "Full-Time ~160hrs/mo" : "Part-Time ~80hrs/mo"})
+Seniority: ${mockStaff.seniority} years
+On-Call Eligible: ${mockStaff.onCallEligible ? "Yes" : "No"}
+${mockStaff.rotationPattern ? `Rotation: Every ${mockStaff.rotationPattern.frequency} weekends, ${mockStaff.rotationPattern.blockFridayBefore ? "block Friday before" : ""} ${mockStaff.rotationPattern.blockMondayTuesdayAfter ? "block Mon/Tue after" : ""}` : "No rotation pattern"}
+Leave Banks: PTO ${mockStaff.leaveBank.pto.total - mockStaff.leaveBank.pto.used} remaining, Sick ${mockStaff.leaveBank.sick.total - mockStaff.leaveBank.sick.used} remaining, CME ${mockStaff.leaveBank.cme.total - mockStaff.leaveBank.cme.used} remaining
+Existing entries this month: ${entries.length > 0 ? entries.map(e => `Day ${e.day}: ${e.type}`).join(", ") : "None yet"}
+General notes: ${generalNotes || "None"}
+`.trim();
+
+      const { data, error } = await supabase.functions.invoke("suggest-availability", {
+        body: { month: viewMonth, year: viewYear, totalDays, providerContext },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const suggestions = data.entries as Array<{ day: number; type: string; shift?: string; notes?: string }>;
+      if (!suggestions || suggestions.length === 0) {
+        toast({ title: "No suggestions", description: "AI couldn't generate suggestions. Try again.", variant: "destructive" });
+        return;
+      }
+
+      // Save each suggested entry, skipping days that already have entries
+      for (const s of suggestions) {
+        if (s.day < 1 || s.day > totalDays) continue;
+        if (!["available", "unavailable", "preferred"].includes(s.type)) continue;
+        if (entryMap.has(s.day)) continue;
+        await saveDayToDb({
+          day: s.day,
+          type: s.type as AvailabilityType,
+          ...(s.shift && s.shift !== "" && { shift: s.shift }),
+          ...(s.notes && { notes: s.notes }),
+        });
+      }
+
+      setAiSummary(data.summary || `Suggested ${suggestions.length} days of availability.`);
+      toast({ title: "AI Suggestions Applied", description: `${suggestions.length} days suggested. Review and adjust as needed.` });
+    } catch (err: any) {
+      console.error("AI suggest error:", err);
+      toast({ title: "AI Suggestion Failed", description: err.message || "Please try again.", variant: "destructive" });
+    } finally {
+      setAiSuggesting(false);
+    }
   };
 
   const handleDayClick = (day: number) => {
@@ -173,6 +234,10 @@ const ProviderAvailabilityView = () => {
             </Badge>
           )}
           <Badge variant="outline" className="text-xs">Deadline: Feb 25</Badge>
+          <Button variant="outline" onClick={handleAiSuggest} className="gap-1.5" disabled={isPublished || aiSuggesting}>
+            {aiSuggesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            AI Suggest
+          </Button>
           <Button onClick={submitToDb} className="gap-1.5" disabled={isPublished || saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             Submit
@@ -197,6 +262,20 @@ const ProviderAvailabilityView = () => {
             )}
           </div>
         </div>
+      )}
+
+      {/* AI Summary banner */}
+      {aiSummary && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+          <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm text-foreground font-medium">AI Suggestions Applied</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{aiSummary}</p>
+          </div>
+          <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" onClick={() => setAiSummary(null)}>
+            <X className="w-3 h-3" />
+          </Button>
+        </motion.div>
       )}
 
       {/* Summary chips */}
