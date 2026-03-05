@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign,
@@ -53,6 +53,100 @@ interface TradeTarget {
   staffName: string;
   role: Role;
 }
+
+const MAX_VISIBLE_LINES = 4;
+
+interface DayCellAssignmentsProps {
+  visibleAssignments: { shift: ShiftType; assignment: ShiftAssignment }[];
+  day: number;
+  showMode: ShowMode;
+  schedule: Record<string, ShiftAssignment[]>;
+  tradeBlockKeys: Set<string>;
+  premiumKeys: Set<string>;
+  onShiftClick: (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => void;
+  dayAssignments: { shift: ShiftType; assignment: ShiftAssignment }[];
+}
+
+const DayCellAssignments = ({
+  visibleAssignments, day, showMode, schedule, tradeBlockKeys, premiumKeys, onShiftClick, dayAssignments,
+}: DayCellAssignmentsProps) => {
+  const [expanded, setExpanded] = useState(false);
+  const truncated = !expanded && visibleAssignments.length > MAX_VISIBLE_LINES;
+  const shown = truncated ? visibleAssignments.slice(0, MAX_VISIBLE_LINES) : visibleAssignments;
+  const remaining = visibleAssignments.length - MAX_VISIBLE_LINES;
+
+  return (
+    <div className="space-y-px">
+      {shown.map(({ shift, assignment: a }, i) => {
+        const isSelf = a.staffId === SELF_ID;
+        const canTrade = !isSelf && showMode === "full-schedule";
+        const lastName = a.staffName.split(" ").pop() || a.staffName;
+        const key = `${day}-${shift}`;
+        const isOnTradeBlock = tradeBlockKeys.has(key);
+        const isPremium = premiumKeys.has(key);
+
+        return (
+          <TooltipProvider key={`${shift}-${a.staffId}-${i}`} delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  onClick={() => canTrade && onShiftClick(day, shift, a.staffId, a.staffName, a.role)}
+                  className={cn(
+                    "text-[10px] leading-tight font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5",
+                    isSelf
+                      ? "bg-primary/15 text-primary font-bold ring-1 ring-primary/25"
+                      : roleColorMap[a.role],
+                    canTrade && "cursor-pointer hover:ring-1 hover:ring-secondary/40 transition-all",
+                    isOnTradeBlock && !isSelf && "ring-1 ring-secondary/30",
+                  )}
+                >
+                  {isSelf ? (
+                    <>{lastName} ({shiftLabel(shift)})</>
+                  ) : showMode === "full-schedule" ? (
+                    <>{lastName} ({shiftLabel(shift)})</>
+                  ) : (
+                    <>{shift} ({shiftLabel(shift)})</>
+                  )}
+                  {isPremium && <DollarSign className="w-2.5 h-2.5 text-emerald-500 shrink-0" />}
+                  {isOnTradeBlock && !isPremium && <Repeat2 className="w-2.5 h-2.5 text-secondary shrink-0" />}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs">
+                <p className="font-semibold">{a.staffName}</p>
+                <p className="text-muted-foreground">{a.role} · {shift} ({shiftLabel(shift)})</p>
+                {isOnTradeBlock && <p className="text-[10px] text-secondary mt-0.5">📋 On the Trade Block</p>}
+                {isPremium && <p className="text-[10px] text-emerald-500 mt-0.5">💰 Premium / Incentive</p>}
+                {canTrade && <p className="text-[10px] text-muted-foreground mt-0.5">Click to propose trade</p>}
+                {isSelf && <p className="text-[10px] text-muted-foreground mt-0.5">This is you</p>}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        );
+      })}
+      {truncated && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setExpanded(true); }}
+          className="text-[10px] text-primary hover:underline font-medium px-1 py-0.5"
+        >
+          +{remaining} more
+        </button>
+      )}
+      {expanded && visibleAssignments.length > MAX_VISIBLE_LINES && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setExpanded(false); }}
+          className="text-[10px] text-muted-foreground hover:underline font-medium px-1 py-0.5"
+        >
+          show less
+        </button>
+      )}
+      {showMode === "full-schedule" && dayAssignments.some(
+        (a) => !(schedule[`${day}-${a.shift}`] || []).length
+      ) && (
+        <div className="text-[9px] text-destructive/60 font-medium">**OPEN**</div>
+      )}
+    </div>
+  );
+};
 
 const ProviderCalendarView = () => {
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
@@ -251,59 +345,16 @@ const ProviderCalendarView = () => {
                   </div>
 
                   {/* Assignments */}
-                  <div className="space-y-px">
-                    {visibleAssignments.map(({ shift, assignment: a }, i) => {
-                      const isSelf = a.staffId === SELF_ID;
-                      const canTrade = !isSelf && showMode === "full-schedule";
-                      const lastName = a.staffName.split(" ").pop() || a.staffName;
-                      const key = `${day}-${shift}`;
-                      const isOnTradeBlock = tradeBlockKeys.has(key);
-                      const isPremium = premiumKeys.has(key);
-
-                      return (
-                        <TooltipProvider key={`${shift}-${a.staffId}-${i}`} delayDuration={200}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div
-                                onClick={() => canTrade && handleShiftClick(day, shift, a.staffId, a.staffName, a.role)}
-                                className={cn(
-                                  "text-[10px] leading-tight font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5",
-                                  isSelf
-                                    ? "bg-primary/15 text-primary font-bold ring-1 ring-primary/25"
-                                    : roleColorMap[a.role],
-                                  canTrade && "cursor-pointer hover:ring-1 hover:ring-secondary/40 transition-all",
-                                  isOnTradeBlock && !isSelf && "ring-1 ring-secondary/30",
-                                )}
-                              >
-                                {isSelf ? (
-                                  <>{lastName} ({shiftLabel(shift)})</>
-                                ) : showMode === "full-schedule" ? (
-                                  <>{lastName} ({shiftLabel(shift)})</>
-                                ) : (
-                                  <>{shift} ({shiftLabel(shift)})</>
-                                )}
-                                {isPremium && <DollarSign className="w-2.5 h-2.5 text-emerald-500 shrink-0" />}
-                                {isOnTradeBlock && !isPremium && <Repeat2 className="w-2.5 h-2.5 text-secondary shrink-0" />}
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">
-                              <p className="font-semibold">{a.staffName}</p>
-                              <p className="text-muted-foreground">{a.role} · {shift} ({shiftLabel(shift)})</p>
-                              {isOnTradeBlock && <p className="text-[10px] text-secondary mt-0.5">📋 On the Trade Block</p>}
-                              {isPremium && <p className="text-[10px] text-emerald-500 mt-0.5">💰 Premium / Incentive</p>}
-                              {canTrade && <p className="text-[10px] text-muted-foreground mt-0.5">Click to propose trade</p>}
-                              {isSelf && <p className="text-[10px] text-muted-foreground mt-0.5">This is you</p>}
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      );
-                    })}
-                    {showMode === "full-schedule" && dayAssignments.some(
-                      (a) => !(schedule[`${day}-${a.shift}`] || []).length
-                    ) && (
-                      <div className="text-[9px] text-destructive/60 font-medium">**OPEN**</div>
-                    )}
-                  </div>
+                  <DayCellAssignments
+                    visibleAssignments={visibleAssignments}
+                    day={day}
+                    showMode={showMode}
+                    schedule={schedule}
+                    tradeBlockKeys={tradeBlockKeys}
+                    premiumKeys={premiumKeys}
+                    onShiftClick={handleShiftClick}
+                    dayAssignments={dayAssignments}
+                  />
                 </div>
               );
             })}
