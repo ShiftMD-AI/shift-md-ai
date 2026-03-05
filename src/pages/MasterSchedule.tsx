@@ -14,6 +14,7 @@ import TradingBlockCard from "@/components/TradingBlockCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
+  defaultTeamRules,
   type ShiftType, type Role,
 } from "@/lib/mockData";
 
@@ -42,6 +43,61 @@ const MasterSchedule = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
+
+  const activeRules = defaultTeamRules.filter((r) => r.active);
+
+  // Compute rule badges per cell: returns badges for a given (day, staffId)
+  const getRuleBadges = (day: number, staffId: string) => {
+    const badges: { label: string; color: string }[] = [];
+
+    for (const rule of activeRules) {
+      if (!rule.appliesToSchedule || !rule.badgeLabel) continue;
+
+      const colorMap: Record<string, string> = {
+        amber: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+        sky: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
+        rose: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
+        emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+        violet: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
+      };
+
+      // "First Out — Pre-Call Day": provider has on-call tomorrow
+      if (rule.id === "tr-1" && day < daysInMonth) {
+        const tomorrowOnCall = schedule[`${day + 1}-On-Call`] || [];
+        if (tomorrowOnCall.some((a) => a.staffId === staffId)) {
+          badges.push({ label: rule.badgeLabel, color: colorMap[rule.badgeColor || "amber"] });
+        }
+      }
+
+      // "Senior Takes First Patient": if only 2 providers and this is the senior one
+      if (rule.id === "tr-3") {
+        const dayProviders = new Set<string>();
+        for (const shift of shiftTypes) {
+          (schedule[`${day}-${shift}`] || []).forEach((a) => {
+            if (["MD", "PA", "NP"].includes(a.role)) dayProviders.add(a.staffId);
+          });
+        }
+        if (dayProviders.size <= 2 && dayProviders.has(staffId)) {
+          const staff = staffMembers.find((s) => s.id === staffId);
+          const allDayStaff = [...dayProviders].map((id) => staffMembers.find((s) => s.id === id)).filter(Boolean);
+          const maxSeniority = Math.max(...allDayStaff.map((s) => s!.seniority));
+          if (staff && staff.seniority === maxSeniority) {
+            badges.push({ label: rule.badgeLabel, color: colorMap[rule.badgeColor || "sky"] });
+          }
+        }
+      }
+
+      // "Post-Call Day Off": provider had on-call yesterday  
+      if (rule.id === "tr-4" && day > 1) {
+        const yesterdayOnCall = schedule[`${day - 1}-On-Call`] || [];
+        if (yesterdayOnCall.some((a) => a.staffId === staffId)) {
+          badges.push({ label: rule.badgeLabel, color: colorMap[rule.badgeColor || "rose"] });
+        }
+      }
+    }
+
+    return badges;
+  };
 
   const weekStart = currentWeek * 7 + 1;
   const weekEnd = Math.min(weekStart + 6, daysInMonth);
@@ -159,6 +215,7 @@ const MasterSchedule = () => {
                               {filtered.map((a, i) => {
                                 const isSelf = a.staffId === SELF_ID;
                                 const canTrade = !isAdmin && !isSelf;
+                                const badges = getRuleBadges(day, a.staffId);
                                 return (
                                   <TooltipProvider key={i} delayDuration={200}>
                                     <Tooltip>
@@ -174,11 +231,25 @@ const MasterSchedule = () => {
                                               : "cursor-default"
                                           )}
                                         >
-                                          {a.staffName}
+                                          <span className="flex items-center gap-1 flex-wrap">
+                                            {a.staffName}
+                                            {badges.map((b, bi) => (
+                                              <span key={bi} className={cn("text-[9px] font-bold px-1 py-px rounded-sm whitespace-nowrap", b.color)}>
+                                                {b.label}
+                                              </span>
+                                            ))}
+                                          </span>
                                         </div>
                                       </TooltipTrigger>
                                       <TooltipContent>
                                         <p>{a.staffName} · {a.role}</p>
+                                        {badges.length > 0 && (
+                                          <div className="mt-1 space-y-0.5">
+                                            {badges.map((b, bi) => (
+                                              <p key={bi} className="text-[10px] text-muted-foreground">📋 {b.label}</p>
+                                            ))}
+                                          </div>
+                                        )}
                                         {canTrade && <p className="text-[10px] text-muted-foreground mt-0.5">Click to propose trade</p>}
                                         {isSelf && <p className="text-[10px] text-muted-foreground mt-0.5">This is you</p>}
                                       </TooltipContent>

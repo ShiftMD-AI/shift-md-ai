@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent } from "lucide-react";
+import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { defaultTeamRules, type TeamRule } from "@/lib/mockData";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -232,6 +234,55 @@ const ClinicSettings = () => {
   const [globalPremium, setGlobalPremium] = useState(0);
   const [globalPremiumEnabled, setGlobalPremiumEnabled] = useState(false);
 
+  // Team Rules state
+  const [teamRules, setTeamRules] = useState<TeamRule[]>(() => [...defaultTeamRules]);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [newRuleName, setNewRuleName] = useState("");
+  const [newRuleDesc, setNewRuleDesc] = useState("");
+  const [newRuleBadge, setNewRuleBadge] = useState("");
+  const [newRuleBadgeColor, setNewRuleBadgeColor] = useState<TeamRule["badgeColor"]>("amber");
+  const [newRuleSchedule, setNewRuleSchedule] = useState(false);
+  const [showAddRule, setShowAddRule] = useState(false);
+
+  const addRule = () => {
+    if (!newRuleName.trim() || !newRuleDesc.trim()) return;
+    if (teamRules.length >= 20) {
+      toast({ title: "Limit Reached", description: "Maximum 20 rules allowed.", variant: "destructive" });
+      return;
+    }
+    setTeamRules((prev) => [
+      ...prev,
+      {
+        id: `tr-${Date.now()}`,
+        name: newRuleName.trim(),
+        description: newRuleDesc.trim(),
+        active: true,
+        badgeLabel: newRuleBadge.trim() || undefined,
+        badgeColor: newRuleBadge.trim() ? newRuleBadgeColor : undefined,
+        appliesToSchedule: newRuleSchedule,
+      },
+    ]);
+    setNewRuleName("");
+    setNewRuleDesc("");
+    setNewRuleBadge("");
+    setNewRuleSchedule(false);
+    setShowAddRule(false);
+    toast({ title: "Rule Added" });
+  };
+
+  const deleteRule = (id: string) => {
+    setTeamRules((prev) => prev.filter((r) => r.id !== id));
+    toast({ title: "Rule Deleted" });
+  };
+
+  const toggleRule = (id: string) => {
+    setTeamRules((prev) => prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r)));
+  };
+
+  const handleSaveRules = () => {
+    toast({ title: "Team Rules Saved", description: `${teamRules.filter((r) => r.active).length} active rules will be applied to AI scheduling.` });
+  };
+
   const updatePremium = (index: number, field: keyof ShiftPremium, value: any) => {
     setPremiums((prev) => prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)));
   };
@@ -267,6 +318,7 @@ const ClinicSettings = () => {
       <Tabs defaultValue="shift-rules" className="space-y-4">
         <TabsList className="flex-wrap">
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
+          <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
           <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
@@ -417,7 +469,197 @@ const ClinicSettings = () => {
           </div>
         </TabsContent>
 
-        {/* Shift Premiums */}
+        {/* Team Rules */}
+        <TabsContent value="team-rules" className="space-y-5">
+          <Card>
+            <CardContent className="pt-5">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <ScrollText className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Custom Team Rules</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Define the unwritten rules your team follows. Active rules are automatically injected into the AI scheduling prompt and can display as badges on the schedule.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Prompt Preview */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                AI Prompt Preview
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-muted/50 rounded-lg border border-border p-3 font-mono text-xs text-muted-foreground whitespace-pre-wrap">
+                {teamRules.filter((r) => r.active).length === 0 ? (
+                  <span className="italic">No active rules — the AI will use default scheduling logic</span>
+                ) : (
+                  <>
+                    <span className="text-foreground font-semibold">CUSTOM TEAM RULES (enforce these when generating the schedule):</span>
+                    {"\n"}
+                    {teamRules
+                      .filter((r) => r.active)
+                      .map((r) => `- ${r.name}: ${r.description}`)
+                      .join("\n")}
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Rule List */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <ScrollText className="w-4 h-4" />
+                Rules ({teamRules.length}/20)
+              </h2>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs"
+                onClick={() => setShowAddRule(!showAddRule)}
+                disabled={teamRules.length >= 20}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Rule
+              </Button>
+            </div>
+
+            {/* Add Rule Form */}
+            {showAddRule && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+                <Card className="border-primary/30 bg-primary/5">
+                  <CardContent className="pt-5 space-y-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Rule Name</Label>
+                      <Input
+                        placeholder="e.g. First Out — Pre-Call Day"
+                        value={newRuleName}
+                        onChange={(e) => setNewRuleName(e.target.value)}
+                        maxLength={80}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Description (plain language)</Label>
+                      <Textarea
+                        placeholder="Describe the rule so the AI knows exactly what to do…"
+                        value={newRuleDesc}
+                        onChange={(e) => setNewRuleDesc(e.target.value)}
+                        className="min-h-[80px] resize-none"
+                        maxLength={500}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/30">
+                      <div>
+                        <Label className="text-sm">Show Badge on Schedule</Label>
+                        <p className="text-[11px] text-muted-foreground">Display a visible annotation on affected provider cells</p>
+                      </div>
+                      <Switch checked={newRuleSchedule} onCheckedChange={setNewRuleSchedule} />
+                    </div>
+                    {newRuleSchedule && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Badge Label</Label>
+                          <Input
+                            placeholder="e.g. First Out"
+                            value={newRuleBadge}
+                            onChange={(e) => setNewRuleBadge(e.target.value)}
+                            maxLength={20}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Badge Color</Label>
+                          <Select value={newRuleBadgeColor} onValueChange={(v) => setNewRuleBadgeColor(v as TeamRule["badgeColor"])}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="amber">🟡 Amber</SelectItem>
+                              <SelectItem value="sky">🔵 Sky</SelectItem>
+                              <SelectItem value="rose">🔴 Rose</SelectItem>
+                              <SelectItem value="emerald">🟢 Emerald</SelectItem>
+                              <SelectItem value="violet">🟣 Violet</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setShowAddRule(false)}>Cancel</Button>
+                      <Button size="sm" onClick={addRule} disabled={!newRuleName.trim() || !newRuleDesc.trim()}>Add Rule</Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {/* Existing Rules */}
+            {teamRules.map((rule) => (
+              <Card
+                key={rule.id}
+                className={cn(
+                  "transition-colors",
+                  rule.active ? "border-border" : "border-border/50 opacity-60"
+                )}
+              >
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-start gap-3">
+                    <Switch
+                      checked={rule.active}
+                      onCheckedChange={() => toggleRule(rule.id)}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold">{rule.name}</span>
+                        {rule.active && rule.appliesToSchedule && rule.badgeLabel && (
+                          <span className={cn(
+                            "text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+                            rule.badgeColor === "amber" && "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+                            rule.badgeColor === "sky" && "bg-sky-500/15 text-sky-700 dark:text-sky-400",
+                            rule.badgeColor === "rose" && "bg-rose-500/15 text-rose-700 dark:text-rose-400",
+                            rule.badgeColor === "emerald" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+                            rule.badgeColor === "violet" && "bg-violet-500/15 text-violet-700 dark:text-violet-400",
+                          )}>
+                            {rule.badgeLabel}
+                          </span>
+                        )}
+                        {rule.appliesToSchedule && (
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                            {rule.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            Visible on schedule
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">{rule.description}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
+                      onClick={() => deleteRule(rule.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <Button onClick={handleSaveRules} className="gap-2">
+              <Save className="w-4 h-4" />
+              Save Team Rules
+            </Button>
+          </div>
+        </TabsContent>
+
         <TabsContent value="incentives" className="space-y-4">
           {/* Global Premium Override */}
           <Card>
