@@ -6,7 +6,7 @@ import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X,
 } from "lucide-react";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -93,6 +94,44 @@ const AdminSchedule = () => {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
   const [isDraft, setIsDraft] = useState(false);
+
+  // Quick-assign state
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<{ day: number; shift: ShiftType } | null>(null);
+  const [assignSearch, setAssignSearch] = useState("");
+
+  const handleOpenAssign = (day: number, shift: ShiftType) => {
+    setAssignTarget({ day, shift });
+    setAssignSearch("");
+    setAssignDialogOpen(true);
+  };
+
+  const handleAssignStaff = (staff: typeof staffMembers[0]) => {
+    if (!assignTarget) return;
+    const key = `${assignTarget.day}-${assignTarget.shift}`;
+    setSchedule((prev) => {
+      const existing = prev[key] || [];
+      // Avoid duplicates
+      if (existing.some((a) => a.staffId === staff.id)) return prev;
+      return {
+        ...prev,
+        [key]: [...existing, { staffId: staff.id, staffName: staff.name, role: staff.role }],
+      };
+    });
+    // Update coverage gaps
+    setCoverageGaps((prev) => {
+      const gapKey = `${assignTarget.day}-${assignTarget.shift}`;
+      const currentAssigned = (schedule[gapKey] || []).length + 1; // +1 for the one we just added
+      return prev.filter((g) => {
+        if (g.day === assignTarget.day && g.shift === assignTarget.shift) {
+          return currentAssigned < g.required;
+        }
+        return true;
+      });
+    });
+    toast({ title: "Staff Assigned", description: `${staff.name} assigned to ${assignTarget.shift} on ${monthInfo.short} ${assignTarget.day}.` });
+    setAssignDialogOpen(false);
+  };
 
   // Publication status
   const { publications, isGloballyPublished } = useSchedulePublications(selectedMonth + 1, 2026);
@@ -607,7 +646,16 @@ const AdminSchedule = () => {
                                           </Tooltip>
                                         </TooltipProvider>
                                       ))}
-                                      {isShort && shift !== "On-Call" && !justMe && viewMode === "week" && (
+                                      {isShort && !justMe && isAdmin && (
+                                        <button
+                                          onClick={() => handleOpenAssign(day, shift)}
+                                          className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
+                                        >
+                                          <UserPlus className="w-3 h-3" />
+                                          {viewMode === "week" && <span>Assign ({required - assignments.length} needed)</span>}
+                                        </button>
+                                      )}
+                                      {isShort && shift !== "On-Call" && !justMe && !isAdmin && viewMode === "week" && (
                                         <div className="text-[10px] text-destructive/70 italic">
                                           {required - assignments.length} needed
                                         </div>
@@ -713,6 +761,63 @@ const AdminSchedule = () => {
           )}
         </>
       )}
+
+      {/* Quick-Assign Dialog */}
+      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5" />
+              Assign Staff
+              {assignTarget && (
+                <Badge variant="outline" className="text-xs ml-1">
+                  {dayNames[getDayOfWeek(assignTarget.day)]} {monthInfo.short} {assignTarget.day} · {assignTarget.shift}
+                </Badge>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <input
+              type="text"
+              placeholder="Search staff..."
+              value={assignSearch}
+              onChange={(e) => setAssignSearch(e.target.value)}
+              className="w-full h-9 px-3 text-sm rounded-md border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+              autoFocus
+            />
+            <div className="max-h-[300px] overflow-y-auto space-y-1">
+              {staffMembers
+                .filter((s) => {
+                  if (assignSearch && !s.name.toLowerCase().includes(assignSearch.toLowerCase()) && !s.role.toLowerCase().includes(assignSearch.toLowerCase())) return false;
+                  // Don't show staff already assigned to this shift
+                  if (assignTarget) {
+                    const key = `${assignTarget.day}-${assignTarget.shift}`;
+                    if ((schedule[key] || []).some((a) => a.staffId === s.id)) return false;
+                  }
+                  return true;
+                })
+                .map((staff) => (
+                  <button
+                    key={staff.id}
+                    onClick={() => handleAssignStaff(staff)}
+                    className="w-full flex items-center justify-between py-2 px-3 rounded-md hover:bg-muted transition-colors text-left"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                        {staff.initials}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{staff.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{staff.type === "FT" ? "Full-Time" : "Part-Time"}</p>
+                      </div>
+                    </div>
+                    <Badge className={cn("text-[10px]", roleBadgeMap[staff.role])}>{staff.role}</Badge>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };
