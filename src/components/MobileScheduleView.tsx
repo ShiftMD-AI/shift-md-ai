@@ -153,14 +153,14 @@ const MobileScheduleView = ({
       const key = `${selectedDay}-${shift}`;
       const assignments = schedule[key] || [];
       const required = getRequired(shift);
-      const filtered = showMode === "my-schedule"
+      const filtered = effectiveMode === "my-schedule"
         ? assignments.filter(a => a.staffId === selfId)
         : assignments;
-      if (showMode === "my-schedule" && filtered.length === 0) continue;
+      if (effectiveMode === "my-schedule" && filtered.length === 0) continue;
       result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
     }
     return result;
-  }, [selectedDay, schedule, showMode, selfId]);
+  }, [selectedDay, schedule, effectiveMode, selfId]);
 
   const dow = getDayOfWeek(selectedDay);
 
