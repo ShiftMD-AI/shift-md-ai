@@ -216,6 +216,7 @@ const AdminSchedule = () => {
     setSchedule(newSchedule);
     setScheduleKey((k) => k + 1);
     setIsDraft(true);
+    setHasUnsavedChanges(true);
 
     // Compute coverage gaps
     const gaps: CoverageGap[] = [];
