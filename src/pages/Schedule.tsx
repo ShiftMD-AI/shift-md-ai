@@ -5,8 +5,8 @@ import { useViewRole } from "@/components/AppLayout";
 import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
-  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X,
+  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine,
 } from "lucide-react";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +33,7 @@ import {
 } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useLeaveRequests } from "@/hooks/useLeaveRequests";
+import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -98,6 +99,23 @@ const AdminSchedule = () => {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
   const [isDraft, setIsDraft] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Load saved assignments from DB
+  const { data: savedAssignments, isLoading: loadingAssignments } = useScheduleAssignments(selectedMonth + 1, 2026);
+  const saveScheduleMutation = useSaveSchedule();
+
+  // Load DB assignments into local state when they arrive
+  const [loadedMonth, setLoadedMonth] = useState<number | null>(null);
+  if (savedAssignments && loadedMonth !== selectedMonth && !isDemo) {
+    const hasData = Object.keys(savedAssignments).length > 0;
+    if (hasData) {
+      setSchedule(savedAssignments);
+      setIsDraft(true);
+      setHasUnsavedChanges(false);
+    }
+    setLoadedMonth(selectedMonth);
+  }
 
   // Quick-assign state
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
@@ -115,17 +133,15 @@ const AdminSchedule = () => {
     const key = `${assignTarget.day}-${assignTarget.shift}`;
     setSchedule((prev) => {
       const existing = prev[key] || [];
-      // Avoid duplicates
       if (existing.some((a) => a.staffId === staff.id)) return prev;
       return {
         ...prev,
         [key]: [...existing, { staffId: staff.id, staffName: staff.name, role: staff.role }],
       };
     });
-    // Update coverage gaps
     setCoverageGaps((prev) => {
       const gapKey = `${assignTarget.day}-${assignTarget.shift}`;
-      const currentAssigned = (schedule[gapKey] || []).length + 1; // +1 for the one we just added
+      const currentAssigned = (schedule[gapKey] || []).length + 1;
       return prev.filter((g) => {
         if (g.day === assignTarget.day && g.shift === assignTarget.shift) {
           return currentAssigned < g.required;
@@ -133,8 +149,48 @@ const AdminSchedule = () => {
         return true;
       });
     });
+    setHasUnsavedChanges(true);
     toast({ title: "Staff Assigned", description: `${staff.name} assigned to ${assignTarget.shift} on ${monthInfo.short} ${assignTarget.day}.` });
     setAssignDialogOpen(false);
+  };
+
+  const handleRemoveAssignment = (day: number, shift: ShiftType, staffId: string) => {
+    const key = `${day}-${shift}`;
+    setSchedule((prev) => ({
+      ...prev,
+      [key]: (prev[key] || []).filter((a) => a.staffId !== staffId),
+    }));
+    setHasUnsavedChanges(true);
+    toast({ title: "Assignment Removed", description: `Staff removed from ${shift} on ${monthInfo.short} ${day}.` });
+  };
+
+  const handleCreateManually = () => {
+    setSchedule({});
+    setIsDraft(true);
+    setHasUnsavedChanges(true);
+    setCoverageGaps([]);
+    setScheduleKey((k) => k + 1);
+    toast({ title: "Manual Schedule Started", description: "Click cells to assign staff to shifts." });
+  };
+
+  const handleSaveDraft = async () => {
+    if (isDemo) {
+      toast({ title: "Draft Saved", description: "Draft saved locally (demo mode)." });
+      setHasUnsavedChanges(false);
+      return;
+    }
+    try {
+      await saveScheduleMutation.mutateAsync({
+        schedule,
+        month: selectedMonth + 1,
+        year: 2026,
+        isDraft: true,
+      });
+      setHasUnsavedChanges(false);
+      toast({ title: "Draft Saved", description: `Schedule draft for ${monthInfo.label} 2026 saved.` });
+    } catch (err: any) {
+      toast({ title: "Error saving draft", description: err.message, variant: "destructive" });
+    }
   };
 
   // Publication status
@@ -160,6 +216,7 @@ const AdminSchedule = () => {
     setSchedule(newSchedule);
     setScheduleKey((k) => k + 1);
     setIsDraft(true);
+    setHasUnsavedChanges(true);
 
     // Compute coverage gaps
     const gaps: CoverageGap[] = [];
@@ -209,8 +266,8 @@ const AdminSchedule = () => {
     return filtered;
   };
 
-  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
-  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
+  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); setHasUnsavedChanges(false); setLoadedMonth(null); };
+  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); setHasUnsavedChanges(false); setLoadedMonth(null); };
 
   const toggleAvailDay = (day: number) => {
     if (availSubmitted) return;
@@ -269,7 +326,7 @@ const AdminSchedule = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {showScheduleGrid && (isCurrent || isPast) && (
+          {showScheduleGrid && (isCurrent || isPast || (isFuture && isDraft)) && (
             <>
               <div className="flex rounded-lg border border-border p-0.5">
                 <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
@@ -292,8 +349,14 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
+              {hasUnsavedChanges && (
+                <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
+                  {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Save Draft
+                </Button>
+              )}
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-4 h-4" />Regenerate
+                <Sparkles className="w-4 h-4" />{isDraft ? "Regenerate" : "Generate"}
               </Button>
               <Button className="gap-2" onClick={() => setPublishOpen(true)}>
                 <Globe className="w-4 h-4" />
@@ -538,10 +601,15 @@ const AdminSchedule = () => {
           {/* Future month (admin) — not yet generated */}
           {isFuture && isAdmin && !isDraft && (
             <div className="flex items-center justify-between gap-2 text-sm bg-muted/50 border border-border rounded-[var(--radius)] px-4 py-3">
-              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been generated yet.</span>
-              <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-3.5 h-3.5" />Generate
-              </Button>
+              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been created yet.</span>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={handleCreateManually}>
+                  <PenLine className="w-3.5 h-3.5" />Create Manually
+                </Button>
+                <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
+                  <Sparkles className="w-3.5 h-3.5" />AI Generate
+                </Button>
+              </div>
             </div>
           )}
 
@@ -636,22 +704,43 @@ const AdminSchedule = () => {
                                           <Tooltip>
                                             <TooltipTrigger asChild>
                                               <div className={cn(
-                                                "font-medium px-1 py-0.5 rounded truncate cursor-default",
+                                                "font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5 group",
                                                 viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
                                                 roleColorMap[a.role],
-                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40"
+                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40",
+                                                isAdmin && isDraft ? "cursor-default" : "cursor-default"
                                               )}>
-                                                {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
+                                                <span className="truncate">
+                                                  {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
+                                                </span>
+                                                {isAdmin && isDraft && !isPast && (
+                                                  <button
+                                                    onClick={(e) => { e.stopPropagation(); handleRemoveAssignment(day, shift, a.staffId); }}
+                                                    className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0"
+                                                  >
+                                                    <X className="w-3 h-3 text-destructive/70 hover:text-destructive" />
+                                                  </button>
+                                                )}
                                               </div>
                                             </TooltipTrigger>
                                             <TooltipContent side="top" className="text-xs">
                                               <p className="font-semibold">{a.staffName}</p>
                                               <p className="text-muted-foreground">{a.role} · {shift}</p>
+                                              {isAdmin && isDraft && <p className="text-[10px] text-destructive/70 mt-0.5">Hover to remove</p>}
                                             </TooltipContent>
                                           </Tooltip>
                                         </TooltipProvider>
                                       ))}
-                                      {isShort && !justMe && isAdmin && (
+                                      {isAdmin && isDraft && !isPast && (
+                                        <button
+                                          onClick={() => handleOpenAssign(day, shift)}
+                                          className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
+                                        >
+                                          <UserPlus className="w-3 h-3" />
+                                          {viewMode === "week" && <span>{isShort ? `Assign (${required - assignments.length} needed)` : "Add"}</span>}
+                                        </button>
+                                      )}
+                                      {!isDraft && isShort && !justMe && isAdmin && (
                                         <button
                                           onClick={() => handleOpenAssign(day, shift)}
                                           className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
