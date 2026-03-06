@@ -11,6 +11,7 @@ export interface ProfileData {
   preferred_contact: string;
   avatar_url: string;
   hobbies: string;
+  plan_tier: string | null;
 }
 
 const defaults: ProfileData = {
@@ -21,6 +22,7 @@ const defaults: ProfileData = {
   preferred_contact: "email",
   avatar_url: "",
   hobbies: "",
+  plan_tier: null,
 };
 
 export function useProfile() {
