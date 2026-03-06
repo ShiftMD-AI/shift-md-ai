@@ -73,21 +73,6 @@
     --sidebar-border: 224 30% 24%;
     --sidebar-ring: 174 84% 42%;
     --sidebar-muted: 224 25% 30%;
-
-    /* Marketing tokens */
-    --mk-navy: 224 40% 20%;
-    --mk-navy-dark: 224 40% 14%;
-    --mk-navy-mid: 224 40% 26%;
-    --mk-navy-light: 224 30% 38%;
-    --mk-teal: 174 84% 30%;
-    --mk-teal-bright: 174 84% 38%;
-    --mk-teal-pale: 174 60% 94%;
-    --mk-teal-muted: 174 40% 55%;
-    --mk-bg: 210 20% 98%;
-    --mk-red: 0 72% 51%;
-    --mk-border: 220 20% 88%;
-    --mk-text-body: 220 15% 40%;
-    --mk-text-muted: 220 10% 58%;
   }
 
   .dark {
@@ -139,6 +124,32 @@
   .schedule-cell {
     @apply bg-card p-2 min-h-[4rem] text-sm;
   }
+}
+
+/* Marketing page tokens */
+:root {
+  --mk-navy: 224 40% 20%;
+  --mk-navy-dark: 224 40% 14%;
+  --mk-navy-mid: 224 40% 26%;
+  --mk-navy-light: 224 30% 38%;
+  --mk-teal: 174 84% 30%;
+  --mk-teal-bright: 174 84% 38%;
+  --mk-teal-pale: 174 60% 94%;
+  --mk-teal-muted: 174 40% 55%;
+  --mk-bg: 210 20% 98%;
+  --mk-red: 0 72% 51%;
+  --mk-border: 220 20% 88%;
+  --mk-text-body: 220 15% 40%;
+  --mk-text-muted: 220 10% 58%;
+  --mk-role-md: 224 40% 20%;
+  --mk-role-pa: 174 84% 30%;
+  --mk-role-np: 262 52% 47%;
+  --mk-role-ma: 220 14% 46%;
+  --mk-role-fd: 34 60% 55%;
+  --mk-shift-am: 38 92% 50%;
+  --mk-shift-mid: 200 84% 50%;
+  --mk-shift-eve: 239 68% 56%;
+  --mk-shift-call: 349 89% 60%;
 }
 
 /* Marketing animations */
