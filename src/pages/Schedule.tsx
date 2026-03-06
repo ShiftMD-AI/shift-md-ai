@@ -99,6 +99,23 @@ const AdminSchedule = () => {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
   const [isDraft, setIsDraft] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Load saved assignments from DB
+  const { data: savedAssignments, isLoading: loadingAssignments } = useScheduleAssignments(selectedMonth + 1, 2026);
+  const saveScheduleMutation = useSaveSchedule();
+
+  // Load DB assignments into local state when they arrive
+  const [loadedMonth, setLoadedMonth] = useState<number | null>(null);
+  if (savedAssignments && loadedMonth !== selectedMonth && !isDemo) {
+    const hasData = Object.keys(savedAssignments).length > 0;
+    if (hasData) {
+      setSchedule(savedAssignments);
+      setIsDraft(true);
+      setHasUnsavedChanges(false);
+    }
+    setLoadedMonth(selectedMonth);
+  }
 
   // Quick-assign state
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
