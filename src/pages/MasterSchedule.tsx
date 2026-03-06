@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Users, Filter, Sun, Moon, Sunset, Phone, Repeat2, User } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import MobileScheduleView from "@/components/MobileScheduleView";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
