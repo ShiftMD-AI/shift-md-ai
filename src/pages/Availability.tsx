@@ -144,26 +144,26 @@ const Availability = () => {
                   </div>
                 )}
                 {missingStaff.map((staff) => (
-                  <div key={staff.name} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                  <div key={staff.name} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold shrink-0">
                         {staff.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{staff.name}</p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {staff.role}{staff.lastReminder ? ` · Last reminded ${staff.lastReminder}` : ""}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">{staff.name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {staff.role}{staff.lastReminder ? ` · Reminded ${staff.lastReminder}` : ""}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "app")}>
                         <Bell className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "email")}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "email")}>
                         <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "text")}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "text")}>
                         <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
                     </div>
