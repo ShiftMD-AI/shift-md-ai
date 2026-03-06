@@ -74,6 +74,11 @@ interface MobileScheduleViewProps {
 
 const LONG_PRESS_DURATION = 500;
 
+const PROGRESS_RING_SIZE = 36;
+const PROGRESS_RING_STROKE = 2.5;
+const PROGRESS_RING_RADIUS = (PROGRESS_RING_SIZE - PROGRESS_RING_STROKE) / 2;
+const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RING_RADIUS;
+
 function LongPressStaffRow({
   assignment: a,
   isSelf,
@@ -144,18 +149,54 @@ function LongPressStaffRow({
         pressing && "scale-[0.97] bg-accent/40"
       )}
     >
-      {/* Progress ring on long press */}
-      {pressing && (
-        <div className="absolute inset-0 rounded-lg border-2 border-primary/40 animate-pulse pointer-events-none" />
-      )}
-      {/* Avatar circle */}
-      <div className={cn(
-        "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0",
-        isSelf
-          ? "bg-primary text-primary-foreground"
-          : roleColorMap[a.role]
-      )}>
-        {a.staffName.split(" ").map(n => n[0]).join("")}
+      {/* Avatar with radial progress ring */}
+      <div className="relative shrink-0" style={{ width: PROGRESS_RING_SIZE, height: PROGRESS_RING_SIZE }}>
+        {/* SVG progress ring */}
+        <AnimatePresence>
+          {pressing && (
+            <motion.svg
+              className="absolute inset-0 -rotate-90 pointer-events-none"
+              width={PROGRESS_RING_SIZE}
+              height={PROGRESS_RING_SIZE}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              {/* Track */}
+              <circle
+                cx={PROGRESS_RING_SIZE / 2}
+                cy={PROGRESS_RING_SIZE / 2}
+                r={PROGRESS_RING_RADIUS}
+                fill="none"
+                className="stroke-primary/15"
+                strokeWidth={PROGRESS_RING_STROKE}
+              />
+              {/* Progress */}
+              <motion.circle
+                cx={PROGRESS_RING_SIZE / 2}
+                cy={PROGRESS_RING_SIZE / 2}
+                r={PROGRESS_RING_RADIUS}
+                fill="none"
+                className="stroke-primary"
+                strokeWidth={PROGRESS_RING_STROKE}
+                strokeLinecap="round"
+                strokeDasharray={PROGRESS_RING_CIRCUMFERENCE}
+                initial={{ strokeDashoffset: PROGRESS_RING_CIRCUMFERENCE }}
+                animate={{ strokeDashoffset: 0 }}
+                transition={{ duration: LONG_PRESS_DURATION / 1000, ease: "linear" }}
+              />
+            </motion.svg>
+          )}
+        </AnimatePresence>
+        {/* Avatar circle */}
+        <div className={cn(
+          "absolute inset-0 m-auto w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold",
+          isSelf
+            ? "bg-primary text-primary-foreground"
+            : roleColorMap[a.role]
+        )}>
+          {a.staffName.split(" ").map(n => n[0]).join("")}
+        </div>
       </div>
       <div className="flex-1 min-w-0">
         <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
