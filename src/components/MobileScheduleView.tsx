@@ -339,7 +339,7 @@ const MobileScheduleView = ({
                     <div className="space-y-1.5">
                       {assignments.map((a, i) => {
                         const isSelf = a.staffId === selfId;
-                        const canTrade = !isSelf && showMode === "full-schedule";
+                        const canTrade = !isSelf && effectiveMode === "full-schedule";
 
                         return (
                           <div
