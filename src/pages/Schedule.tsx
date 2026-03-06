@@ -5,8 +5,8 @@ import { useViewRole } from "@/components/AppLayout";
 import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
-  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X,
+  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine,
 } from "lucide-react";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
