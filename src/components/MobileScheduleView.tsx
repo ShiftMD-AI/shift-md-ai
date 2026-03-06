@@ -87,6 +87,9 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
+  const [justMe, setJustMe] = useState(showMode === "my-schedule");
+  const effectiveMode = justMe ? "my-schedule" : "full-schedule";
+
   const [selectedDay, setSelectedDay] = useState(
     selectedMonth === currentMonth ? today : 1
   );
