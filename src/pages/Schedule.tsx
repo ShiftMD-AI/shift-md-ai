@@ -704,22 +704,43 @@ const AdminSchedule = () => {
                                           <Tooltip>
                                             <TooltipTrigger asChild>
                                               <div className={cn(
-                                                "font-medium px-1 py-0.5 rounded truncate cursor-default",
+                                                "font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5 group",
                                                 viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
                                                 roleColorMap[a.role],
-                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40"
+                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40",
+                                                isAdmin && isDraft ? "cursor-default" : "cursor-default"
                                               )}>
-                                                {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
+                                                <span className="truncate">
+                                                  {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
+                                                </span>
+                                                {isAdmin && isDraft && !isPast && (
+                                                  <button
+                                                    onClick={(e) => { e.stopPropagation(); handleRemoveAssignment(day, shift, a.staffId); }}
+                                                    className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0"
+                                                  >
+                                                    <X className="w-3 h-3 text-destructive/70 hover:text-destructive" />
+                                                  </button>
+                                                )}
                                               </div>
                                             </TooltipTrigger>
                                             <TooltipContent side="top" className="text-xs">
                                               <p className="font-semibold">{a.staffName}</p>
                                               <p className="text-muted-foreground">{a.role} · {shift}</p>
+                                              {isAdmin && isDraft && <p className="text-[10px] text-destructive/70 mt-0.5">Hover to remove</p>}
                                             </TooltipContent>
                                           </Tooltip>
                                         </TooltipProvider>
                                       ))}
-                                      {isShort && !justMe && isAdmin && (
+                                      {isAdmin && isDraft && !isPast && (
+                                        <button
+                                          onClick={() => handleOpenAssign(day, shift)}
+                                          className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
+                                        >
+                                          <UserPlus className="w-3 h-3" />
+                                          {viewMode === "week" && <span>{isShort ? `Assign (${required - assignments.length} needed)` : "Add"}</span>}
+                                        </button>
+                                      )}
+                                      {!isDraft && isShort && !justMe && isAdmin && (
                                         <button
                                           onClick={() => handleOpenAssign(day, shift)}
                                           className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
