@@ -90,6 +90,20 @@ const MobileScheduleView = ({
   const [justMe, setJustMe] = useState(showMode === "my-schedule");
   const effectiveMode = justMe ? "my-schedule" : "full-schedule";
 
+  const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
+
+  const toggleShiftFilter = (shift: ShiftType) => {
+    setActiveShiftFilters(prev => {
+      const next = new Set(prev);
+      if (next.has(shift)) {
+        if (next.size > 1) next.delete(shift);
+      } else {
+        next.add(shift);
+      }
+      return next;
+    });
+  };
+
   const [selectedDay, setSelectedDay] = useState(
     selectedMonth === currentMonth ? today : 1
   );
