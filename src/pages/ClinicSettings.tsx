@@ -325,6 +325,7 @@ const ClinicSettings = () => {
         <TabsList className="flex-wrap">
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
           <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
+          <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
           <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
