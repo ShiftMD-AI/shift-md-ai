@@ -53,6 +53,7 @@ const MyProfile = () => {
   const { user } = useAuth();
   const { status } = useSubscription();
   const { profile, loading, saving, updateProfile, uploadAvatar } = useProfile();
+  const planLimits = usePlanLimits();
   const isAdmin = viewRole === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
 
