@@ -139,6 +139,7 @@ const MobileScheduleView = ({
   // Check if a day has shifts
   const dayHasShifts = (day: number) => {
     for (const shift of shiftTypes) {
+      if (!activeShiftFilters.has(shift)) continue;
       const key = `${day}-${shift}`;
       const assignments = schedule[key] || [];
       if (effectiveMode === "my-schedule") {
@@ -152,6 +153,7 @@ const MobileScheduleView = ({
 
   const dayHasMyShift = (day: number) => {
     for (const shift of shiftTypes) {
+      if (!activeShiftFilters.has(shift)) continue;
       const assignments = schedule[`${day}-${shift}`] || [];
       if (assignments.some(a => a.staffId === selfId)) return true;
     }
@@ -164,6 +166,7 @@ const MobileScheduleView = ({
   const selectedDayAssignments = useMemo(() => {
     const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
     for (const shift of shiftTypes) {
+      if (!activeShiftFilters.has(shift)) continue;
       const key = `${selectedDay}-${shift}`;
       const assignments = schedule[key] || [];
       const required = getRequired(shift);
@@ -174,7 +177,7 @@ const MobileScheduleView = ({
       result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
     }
     return result;
-  }, [selectedDay, schedule, effectiveMode, selfId]);
+  }, [selectedDay, schedule, effectiveMode, selfId, activeShiftFilters]);
 
   const dow = getDayOfWeek(selectedDay);
 
