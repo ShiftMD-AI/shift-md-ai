@@ -33,6 +33,7 @@ import {
 } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useLeaveRequests } from "@/hooks/useLeaveRequests";
+import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
