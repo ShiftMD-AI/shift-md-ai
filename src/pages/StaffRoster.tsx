@@ -58,14 +58,19 @@ const StaffRoster = () => {
       <motion.div variants={item} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Staff Roster</h1>
-          <p className="text-muted-foreground mt-1">{staffMembers.length} team members</p>
+          <p className="text-muted-foreground mt-1">
+            {staffMembers.length} team members · {planLimits.usedLicenses}/{planLimits.planLicenses >= 999 ? "∞" : planLimits.planLicenses} licenses used
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+          <Button className="gap-2" onClick={handleAddStaff}>
+            {planLimits.canAddStaff ? <Plus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            Add Staff
+          </Button>
           <Button
             variant="outline"
             className="gap-2"
-            onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+            onClick={() => setShowUpgradeDialog(true)}
           >
             <UserPlus className="w-4 h-4" />
             Add User — $12/mo
