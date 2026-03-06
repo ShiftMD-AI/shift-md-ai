@@ -301,11 +301,10 @@ const TradingBlockCard = ({ schedule }: TradingBlockCardProps) => {
               <AnimatePresence>
                 {expanded && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                    <div className="border-t border-border/50 px-3 pb-3 pt-3 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[9px] gap-1"><ArrowLeftRight className="w-2.5 h-2.5" />{acceptLabels[item.willingToAccept]}</Badge>
-                        {item.specificRequest && <span className="text-[10px] text-muted-foreground">· {item.specificRequest}</span>}
-                      </div>
+                    <div className="border-t border-border/50 px-4 pb-4 pt-3 space-y-3">
+                      {item.specificRequest && (
+                        <p className="text-xs text-muted-foreground">{item.specificRequest}</p>
+                      )}
 
                       {/* Offers */}
                       {item.offers.length > 0 && (
