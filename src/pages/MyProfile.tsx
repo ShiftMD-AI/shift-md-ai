@@ -358,7 +358,9 @@ const MyProfile = () => {
                   <p className="text-sm font-medium">Need additional locations?</p>
                   <p className="text-xs text-muted-foreground">Add extra clinic locations for $99/mo each</p>
                 </div>
-                <Button variant="outline" size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" />Add Location</Button>
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddLocationDialog(true)}>
+                  <MapPin className="w-3.5 h-3.5" />Add Location
+                </Button>
               </CardContent>
             </Card>
             <Card>
@@ -367,13 +369,8 @@ const MyProfile = () => {
                   <p className="text-sm font-medium">Need additional users?</p>
                   <p className="text-xs text-muted-foreground">Add extra team members for $12/mo each</p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
-                >
-                  <UserPlus className="w-3.5 h-3.5" />Add User — $12/mo
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddUserDialog(true)}>
+                  <UserPlus className="w-3.5 h-3.5" />Add User
                 </Button>
               </CardContent>
             </Card>
