@@ -377,6 +377,72 @@ const MyProfile = () => {
           </TabsContent>
         )}
       </Tabs>
+
+      {/* Add User Confirmation Dialog */}
+      <Dialog open={showAddUserDialog} onOpenChange={setShowAddUserDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-secondary" />Add User — $12/mo
+            </DialogTitle>
+            <DialogDescription>
+              Each additional user seat includes:
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Full mobile & web app access",
+              "AI-powered schedule generation",
+              "Shift swap & availability tools",
+              "Push notifications & calendar sync",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Check className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowAddUserDialog(false)}>Cancel</Button>
+            <Button onClick={() => { setShowAddUserDialog(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+              Continue to Checkout <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Location Confirmation Dialog */}
+      <Dialog open={showAddLocationDialog} onOpenChange={setShowAddLocationDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-secondary" />Add Location — $99/mo
+            </DialogTitle>
+            <DialogDescription>
+              Each additional clinic location includes:
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Separate schedule & coverage tracking",
+              "Location-specific shift rules",
+              "Independent staff assignments",
+              "Cross-location reporting",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Check className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowAddLocationDialog(false)}>Cancel</Button>
+            <Button onClick={() => { setShowAddLocationDialog(false); /* TODO: open Stripe location checkout link */ }} className="gap-1.5">
+              Continue to Checkout <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };
