@@ -4,6 +4,7 @@ import {
   CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ProviderPreferencesCard from "@/components/ProviderPreferencesCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -296,6 +297,9 @@ General notes: ${generalNotes || "None"}
           <Badge className={cn("text-xs border", typeBadgeColors.preferred)}>{preferredCount} preferred</Badge>
         )}
       </div>
+
+      {/* Scheduling Preferences */}
+      <ProviderPreferencesCard isPublished={isPublished} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Calendar */}

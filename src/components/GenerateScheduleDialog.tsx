@@ -38,6 +38,7 @@ const ADMIN_STEPS = [
   "Analyzing provider availability…",
   "Applying rotation patterns…",
   ...(activeTeamRules.length > 0 ? ["Enforcing custom team rules…"] : []),
+  "Checking provider preferences…",
   "Distributing on-call shifts fairly…",
   "Checking leave bank constraints…",
   "Optimizing coverage gaps…",
