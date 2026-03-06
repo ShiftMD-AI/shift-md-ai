@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart } from "lucide-react";
+import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { roleBadgeMap } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useStaffProfiles } from "@/hooks/useStaffProfiles";
 import { useState } from "react";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
