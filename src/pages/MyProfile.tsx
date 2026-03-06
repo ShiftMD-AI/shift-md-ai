@@ -6,7 +6,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
-  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase,
+  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { openStripeCheckout } from "@/lib/stripePlans";
+import { openStripeCheckout, stripePaymentLinks } from "@/lib/stripePlans";
 import CalendarSyncCard from "@/components/CalendarSyncCard";
 import { cn } from "@/lib/utils";
 
@@ -356,6 +356,22 @@ const MyProfile = () => {
                   <p className="text-xs text-muted-foreground">Add extra clinic locations for $99/mo each</p>
                 </div>
                 <Button variant="outline" size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" />Add Location</Button>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <p className="text-sm font-medium">Need additional users?</p>
+                  <p className="text-xs text-muted-foreground">Add extra team members for $12/mo each</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />Add User — $12/mo
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>
