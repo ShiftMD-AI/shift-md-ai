@@ -38,8 +38,10 @@ const MasterSchedule = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
 
+  const isMobile = useIsMobile();
+
   const [schedule] = useState(() => buildMockSchedule());
-  const [viewMode, setViewMode] = useState<"day" | "week">("week");
+  const [selectedMonth, setSelectedMonth] = useState(2); // March
   const [currentDay, setCurrentDay] = useState(4);
   const [currentWeek, setCurrentWeek] = useState(0);
   const [filterRole, setFilterRole] = useState<string>("all");
