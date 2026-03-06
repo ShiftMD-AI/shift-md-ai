@@ -170,8 +170,11 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           display_name: string | null
+          employment_type: string | null
+          hobbies: string | null
           id: string
           is_demo: boolean
           notification_email: boolean
@@ -179,14 +182,19 @@ export type Database = {
           notification_sms: boolean
           phone_number: string | null
           plan_tier: Database["public"]["Enums"]["plan_tier"] | null
+          position: string | null
+          preferred_contact: string | null
           subscription_status: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at: string | null
           trial_started_at: string | null
           user_id: string
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          employment_type?: string | null
+          hobbies?: string | null
           id?: string
           is_demo?: boolean
           notification_email?: boolean
@@ -194,14 +202,19 @@ export type Database = {
           notification_sms?: boolean
           phone_number?: string | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
+          position?: string | null
+          preferred_contact?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           trial_started_at?: string | null
           user_id: string
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          employment_type?: string | null
+          hobbies?: string | null
           id?: string
           is_demo?: boolean
           notification_email?: boolean
@@ -209,6 +222,8 @@ export type Database = {
           notification_sms?: boolean
           phone_number?: string | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"] | null
+          position?: string | null
+          preferred_contact?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           trial_started_at?: string | null
