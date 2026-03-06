@@ -244,6 +244,42 @@ const StaffRoster = () => {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* License limit upgrade dialog */}
+      <Dialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-secondary" />
+              {planLimits.canAddStaff ? "Add User — $12/mo" : "License Limit Reached"}
+            </DialogTitle>
+            <DialogDescription>
+              {planLimits.canAddStaff
+                ? "Each additional user seat includes:"
+                : `Your ${planLimits.tier} plan supports ${planLimits.planLicenses} staff members. You're currently using ${planLimits.usedLicenses}. Purchase additional seats to add more.`}
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Full mobile & web app access",
+              "AI-powered schedule generation",
+              "Shift swap & availability tools",
+              "Push notifications & calendar sync",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Check className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowUpgradeDialog(false)}>Cancel</Button>
+            <Button onClick={() => { setShowUpgradeDialog(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+              Purchase Seat — $12/mo <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };
