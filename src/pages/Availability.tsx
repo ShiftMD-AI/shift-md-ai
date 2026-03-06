@@ -234,27 +234,29 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {/* Filters */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <Filter className="w-4 h-4 text-muted-foreground" />
-                  <Select value={filterRole} onValueChange={setFilterRole}>
-                    <SelectTrigger className="w-32 h-8 text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Roles</SelectItem>
-                      {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Select value={filterStatus} onValueChange={setFilterStatus}>
-                    <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="submitted">Submitted</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-status-covered/30" /> Available</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-destructive/30" /> Blackout</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-muted" /> No Data</span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2">
+                    <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Select value={filterRole} onValueChange={setFilterRole}>
+                      <SelectTrigger className="w-28 sm:w-32 h-8 text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Roles</SelectItem>
+                        {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select value={filterStatus} onValueChange={setFilterStatus}>
+                      <SelectTrigger className="w-28 sm:w-36 h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Statuses</SelectItem>
+                        <SelectItem value="submitted">Submitted</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-3 sm:ml-auto text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-status-covered/30" /> Avail</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-destructive/30" /> Block</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted" /> None</span>
                   </div>
                 </div>
 

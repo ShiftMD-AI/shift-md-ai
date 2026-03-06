@@ -371,10 +371,10 @@ General notes: ${generalNotes || "None"}
             </div>
 
             {/* Legend */}
-            <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className={cn("w-3 h-3 rounded-sm", typeColors.available)} /> Available</span>
-              <span className="flex items-center gap-1.5"><span className={cn("w-3 h-3 rounded-sm", typeColors.unavailable)} /> Unavailable</span>
-              <span className="flex items-center gap-1.5"><span className={cn("w-3 h-3 rounded-sm", typeColors.preferred)} /> Preferred</span>
+            <div className="flex items-center gap-3 sm:gap-4 mt-3 text-[10px] sm:text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><span className={cn("w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm", typeColors.available)} /> Avail</span>
+              <span className="flex items-center gap-1"><span className={cn("w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm", typeColors.unavailable)} /> Unavail</span>
+              <span className="flex items-center gap-1"><span className={cn("w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm", typeColors.preferred)} /> Pref</span>
             </div>
           </CardContent>
         </Card>
