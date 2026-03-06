@@ -1,10 +1,11 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
@@ -86,6 +87,9 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
+  const [justMe, setJustMe] = useState(showMode === "my-schedule");
+  const effectiveMode = justMe ? "my-schedule" : "full-schedule";
+
   const [selectedDay, setSelectedDay] = useState(
     selectedMonth === currentMonth ? today : 1
   );
@@ -123,7 +127,7 @@ const MobileScheduleView = ({
     for (const shift of shiftTypes) {
       const key = `${day}-${shift}`;
       const assignments = schedule[key] || [];
-      if (showMode === "my-schedule") {
+      if (effectiveMode === "my-schedule") {
         if (assignments.some(a => a.staffId === selfId)) return true;
       } else {
         if (assignments.length > 0) return true;
@@ -149,14 +153,14 @@ const MobileScheduleView = ({
       const key = `${selectedDay}-${shift}`;
       const assignments = schedule[key] || [];
       const required = getRequired(shift);
-      const filtered = showMode === "my-schedule"
+      const filtered = effectiveMode === "my-schedule"
         ? assignments.filter(a => a.staffId === selfId)
         : assignments;
-      if (showMode === "my-schedule" && filtered.length === 0) continue;
+      if (effectiveMode === "my-schedule" && filtered.length === 0) continue;
       result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
     }
     return result;
-  }, [selectedDay, schedule, showMode, selfId]);
+  }, [selectedDay, schedule, effectiveMode, selfId]);
 
   const dow = getDayOfWeek(selectedDay);
 
@@ -174,7 +178,7 @@ const MobileScheduleView = ({
   return (
     <div className="space-y-0">
       {/* Month Header */}
-      <div className="flex items-center justify-between px-1 pb-3">
+      <div className="flex items-center justify-between px-1 pb-2">
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.max(0, selectedMonth - 1))} disabled={selectedMonth === 0}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
@@ -184,6 +188,18 @@ const MobileScheduleView = ({
         </Button>
       </div>
 
+      {/* Just Me Toggle */}
+      <div className="flex justify-center pb-3">
+        <Button
+          size="sm"
+          variant={justMe ? "default" : "outline"}
+          className="text-xs h-8 gap-1.5 rounded-full px-4"
+          onClick={() => setJustMe(!justMe)}
+        >
+          <User className="w-3.5 h-3.5" />
+          {justMe ? "Just Me" : "Full Team"}
+        </Button>
+      </div>
       {/* Week Strip Calendar */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         {/* Day name headers */}
@@ -271,7 +287,7 @@ const MobileScheduleView = ({
             <p className="text-xs text-muted-foreground">
               {selectedDayAssignments.length === 0
                 ? "No shifts scheduled"
-                : showMode === "my-schedule"
+                : effectiveMode === "my-schedule"
                   ? `${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
                   : `${selectedDayAssignments.reduce((sum, s) => sum + s.assignments.length, 0)} staff across ${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
               }
@@ -335,7 +351,7 @@ const MobileScheduleView = ({
                     <div className="space-y-1.5">
                       {assignments.map((a, i) => {
                         const isSelf = a.staffId === selfId;
-                        const canTrade = !isSelf && showMode === "full-schedule";
+                        const canTrade = !isSelf && effectiveMode === "full-schedule";
 
                         return (
                           <div
