@@ -42,6 +42,7 @@ const MasterSchedule = () => {
 
   const [schedule] = useState(() => buildMockSchedule());
   const [selectedMonth, setSelectedMonth] = useState(2); // March
+  const [viewMode, setViewMode] = useState<"day" | "week">("week");
   const [currentDay, setCurrentDay] = useState(4);
   const [currentWeek, setCurrentWeek] = useState(0);
   const [filterRole, setFilterRole] = useState<string>("all");
