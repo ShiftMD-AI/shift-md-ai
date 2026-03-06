@@ -129,6 +129,15 @@ const StaffRoster = () => {
                           {profile?.position && (
                             <p className="text-[11px] text-muted-foreground truncate">{profile.position}</p>
                           )}
+                          {(member.locations || []).length > 0 && (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              {(member.locations || []).map((loc) => (
+                                <Badge key={loc} variant="outline" className="text-[9px] gap-0.5 py-0 h-4">
+                                  <MapPin className="w-2 h-2" />{loc}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {/* Desktop details */}
