@@ -93,20 +93,17 @@ const Availability = () => {
       {/* Summary Bar */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-6">
-              <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <div className="shrink-0">
                 <p className="text-xs text-muted-foreground">Submissions</p>
                 <p className="text-xl font-bold">{submittedCount}/{totalCount}</p>
               </div>
-              <Progress value={(submittedCount / totalCount) * 100} className="h-2 w-32" />
-              <div>
-                <p className="text-xs text-muted-foreground">Deadline</p>
-                <p className="text-sm font-semibold">Feb 25, 2026</p>
-              </div>
-              <Badge variant="outline" className="text-xs">3 days left</Badge>
+              <Progress value={(submittedCount / totalCount) * 100} className="h-2 w-24 sm:w-32" />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="outline" className="text-xs">Due Feb 25</Badge>
+              <Badge variant="outline" className="text-xs">3 days left</Badge>
               {missingStaff.length > 0 && (
                 <Badge className="bg-destructive/10 text-destructive border-0 text-xs gap-1">
                   <AlertCircle className="w-3 h-3" />{missingStaff.length} missing
@@ -133,40 +130,40 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {missingStaff.length > 0 && (
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span className="text-[10px] text-muted-foreground mr-1">Remind all via:</span>
+                  <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    <span className="text-[10px] text-muted-foreground mr-1">Remind all:</span>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("app")}>
-                      <Bell className="w-3 h-3" />App
+                      <Bell className="w-3 h-3" /><span className="hidden sm:inline">App</span>
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("email")}>
-                      <Mail className="w-3 h-3" />Email
+                      <Mail className="w-3 h-3" /><span className="hidden sm:inline">Email</span>
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("text")}>
-                      <MessageSquare className="w-3 h-3" />Text
+                      <MessageSquare className="w-3 h-3" /><span className="hidden sm:inline">Text</span>
                     </Button>
                   </div>
                 )}
                 {missingStaff.map((staff) => (
-                  <div key={staff.name} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                  <div key={staff.name} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold shrink-0">
                         {staff.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{staff.name}</p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {staff.role}{staff.lastReminder ? ` · Last reminded ${staff.lastReminder}` : ""}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">{staff.name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {staff.role}{staff.lastReminder ? ` · Reminded ${staff.lastReminder}` : ""}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "app")}>
                         <Bell className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "email")}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "email")}>
                         <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "text")}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "text")}>
                         <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
                       </Button>
                     </div>
@@ -194,20 +191,23 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-2">
                 {shiftRequests.map((req, i) => (
-                  <div key={i} className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors border border-border/50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                  <div key={i} className="flex items-start sm:items-center justify-between py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors border border-border/50 gap-2">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold shrink-0 mt-0.5 sm:mt-0">
                         {req.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{req.name}</p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-sm font-medium truncate">{req.name}</p>
+                          <Badge variant="outline" className="text-[10px] sm:hidden">{req.role}</Badge>
+                        </div>
                         <p className="text-xs text-muted-foreground">{req.detail}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px]">{req.role}</Badge>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge variant="outline" className="text-[10px] hidden sm:inline-flex">{req.role}</Badge>
                       <Badge variant={req.type === "shift" ? "default" : "secondary"} className="text-[10px]">
-                        {req.type === "shift" ? "Shift Pref" : "Day Off"}
+                        {req.type === "shift" ? "Shift" : "Day"}
                       </Badge>
                     </div>
                   </div>
@@ -234,27 +234,29 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {/* Filters */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <Filter className="w-4 h-4 text-muted-foreground" />
-                  <Select value={filterRole} onValueChange={setFilterRole}>
-                    <SelectTrigger className="w-32 h-8 text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Roles</SelectItem>
-                      {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Select value={filterStatus} onValueChange={setFilterStatus}>
-                    <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="submitted">Submitted</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-status-covered/30" /> Available</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-destructive/30" /> Blackout</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-muted" /> No Data</span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2">
+                    <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Select value={filterRole} onValueChange={setFilterRole}>
+                      <SelectTrigger className="w-28 sm:w-32 h-8 text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Roles</SelectItem>
+                        {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select value={filterStatus} onValueChange={setFilterStatus}>
+                      <SelectTrigger className="w-28 sm:w-36 h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Statuses</SelectItem>
+                        <SelectItem value="submitted">Submitted</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-3 sm:ml-auto text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-status-covered/30" /> Avail</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-destructive/30" /> Block</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted" /> None</span>
                   </div>
                 </div>
 
