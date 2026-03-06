@@ -266,8 +266,8 @@ const AdminSchedule = () => {
     return filtered;
   };
 
-  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
-  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); };
+  const prevMonth = () => { setSelectedMonth((m) => Math.max(0, m - 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); setHasUnsavedChanges(false); setLoadedMonth(null); };
+  const nextMonth = () => { setSelectedMonth((m) => Math.min(11, m + 1)); setViewWeek(0); setIsDraft(false); setCoverageGaps([]); setHasUnsavedChanges(false); setLoadedMonth(null); };
 
   const toggleAvailDay = (day: number) => {
     if (availSubmitted) return;
