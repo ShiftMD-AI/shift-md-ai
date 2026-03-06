@@ -185,7 +185,7 @@ function LongPressStaffRow({
   );
 }
 
-
+const MobileScheduleView = ({
   selectedMonth,
   onMonthChange,
   schedule,
