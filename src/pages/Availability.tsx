@@ -93,20 +93,17 @@ const Availability = () => {
       {/* Summary Bar */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-6">
-              <div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <div className="shrink-0">
                 <p className="text-xs text-muted-foreground">Submissions</p>
                 <p className="text-xl font-bold">{submittedCount}/{totalCount}</p>
               </div>
-              <Progress value={(submittedCount / totalCount) * 100} className="h-2 w-32" />
-              <div>
-                <p className="text-xs text-muted-foreground">Deadline</p>
-                <p className="text-sm font-semibold">Feb 25, 2026</p>
-              </div>
-              <Badge variant="outline" className="text-xs">3 days left</Badge>
+              <Progress value={(submittedCount / totalCount) * 100} className="h-2 w-24 sm:w-32" />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="outline" className="text-xs">Due Feb 25</Badge>
+              <Badge variant="outline" className="text-xs">3 days left</Badge>
               {missingStaff.length > 0 && (
                 <Badge className="bg-destructive/10 text-destructive border-0 text-xs gap-1">
                   <AlertCircle className="w-3 h-3" />{missingStaff.length} missing
