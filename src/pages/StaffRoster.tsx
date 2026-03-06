@@ -1,26 +1,40 @@
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Plus, Search, ChevronRight, Phone } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { roleBadgeMap } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useStaffProfiles } from "@/hooks/useStaffProfiles";
 import { useState } from "react";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
 
+const contactIcon: Record<string, typeof Mail> = { email: Mail, text: MessageSquare, call: Phone };
+
 const StaffRoster = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const { data: staffMembers = [], isLoading } = useStaffMembers();
+
+  // Collect user_ids for profile lookup
+  const userIds = staffMembers.map((m) => m.userId ?? null);
+  const { data: profileMap } = useStaffProfiles(userIds);
 
   const filtered = staffMembers.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()) || m.role.toLowerCase().includes(search.toLowerCase())
   );
+
+  const toggleExpand = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -49,72 +63,141 @@ const StaffRoster = () => {
                 {staffMembers.length === 0 ? "No staff members yet. Add your first team member to get started." : "No results found."}
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4">Name</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4">Role</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4 hidden sm:table-cell">Type</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4 hidden md:table-cell">PTO Left</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4 hidden md:table-cell">Sick Left</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4 hidden lg:table-cell">CME Left</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4 hidden lg:table-cell">On-Call</th>
-                      <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-4">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((member) => {
-                      const ptoRemaining = member.leaveBank.pto.total - member.leaveBank.pto.used;
-                      const sickRemaining = member.leaveBank.sick.total - member.leaveBank.sick.used;
-                      const cmeRemaining = member.leaveBank.cme.total - member.leaveBank.cme.used;
-                      const isPtoLow = ptoRemaining <= 5 && member.leaveBank.pto.total > 0;
+              <div className="divide-y divide-border/50">
+                {filtered.map((member) => {
+                  const ptoRemaining = member.leaveBank.pto.total - member.leaveBank.pto.used;
+                  const sickRemaining = member.leaveBank.sick.total - member.leaveBank.sick.used;
+                  const cmeRemaining = member.leaveBank.cme.total - member.leaveBank.cme.used;
+                  const isPtoLow = ptoRemaining <= 5 && member.leaveBank.pto.total > 0;
+                  const isExpanded = expandedId === member.id;
+                  const profile = member.userId ? profileMap?.get(member.userId) : null;
+                  const hasProfile = profile && (profile.avatar_url || profile.position || profile.hobbies);
 
-                      return (
-                        <tr key={member.id} onClick={() => navigate(`/staff/${member.id}`)} className="border-b border-border/50 last:border-0 hover:bg-muted/50 transition-colors cursor-pointer">
-                          <td className="p-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
-                                {member.initials}
+                  return (
+                    <div key={member.id}>
+                      {/* Main row */}
+                      <div
+                        className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/staff/${member.id}`)}
+                      >
+                        {/* Avatar */}
+                        <Avatar className="w-9 h-9 shrink-0">
+                          {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt={member.name} />}
+                          <AvatarFallback className="text-xs font-semibold bg-muted">
+                            {member.initials}
+                          </AvatarFallback>
+                        </Avatar>
+
+                        {/* Name & role */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-sm truncate">{member.name}</span>
+                            <Badge className={cn("text-xs shrink-0", roleBadgeMap[member.role])}>{member.role}</Badge>
+                          </div>
+                          {profile?.position && (
+                            <p className="text-[11px] text-muted-foreground truncate">{profile.position}</p>
+                          )}
+                        </div>
+
+                        {/* Desktop details */}
+                        <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground shrink-0">
+                          <span>{member.type}</span>
+                          <span className={cn(isPtoLow && "text-destructive font-medium")}>{ptoRemaining}d PTO</span>
+                          <span>{sickRemaining}d Sick</span>
+                          <span className="hidden lg:inline">{cmeRemaining}d CME</span>
+                          {member.onCallEligible && <Phone className="w-3.5 h-3.5 text-shift-oncall" />}
+                        </div>
+
+                        {/* Status + expand */}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            variant={member.availabilityStatus === "submitted" ? "default" : "outline"}
+                            className="text-[10px] hidden sm:inline-flex"
+                          >
+                            {member.availabilityStatus === "submitted" ? "Submitted" : "Pending"}
+                          </Badge>
+                          {hasProfile && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              onClick={(e) => toggleExpand(member.id, e)}
+                            >
+                              <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
+                            </Button>
+                          )}
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        </div>
+                      </div>
+
+                      {/* Expandable profile card */}
+                      <AnimatePresence>
+                        {isExpanded && hasProfile && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-4 pb-4 pt-0">
+                              <div className="rounded-lg border border-border bg-muted/20 p-4">
+                                <div className="flex items-start gap-4">
+                                  {/* Larger avatar */}
+                                  <Avatar className="w-14 h-14 shrink-0 hidden sm:flex">
+                                    {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt={member.name} />}
+                                    <AvatarFallback className="text-lg font-bold bg-primary/10 text-primary">
+                                      {member.initials}
+                                    </AvatarFallback>
+                                  </Avatar>
+
+                                  <div className="flex-1 min-w-0 space-y-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <h3 className="font-semibold text-sm">{member.name}</h3>
+                                      {profile?.position && (
+                                        <Badge variant="outline" className="text-[10px] gap-1">
+                                          <Briefcase className="w-2.5 h-2.5" />{profile.position}
+                                        </Badge>
+                                      )}
+                                      {profile?.employment_type && (
+                                        <Badge variant="secondary" className="text-[10px]">{profile.employment_type}</Badge>
+                                      )}
+                                    </div>
+
+                                    {/* Contact info */}
+                                    <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                                      <span className="flex items-center gap-1">
+                                        <Mail className="w-3 h-3" />{member.email}
+                                      </span>
+                                      {profile?.phone_number && (
+                                        <span className="flex items-center gap-1">
+                                          <Phone className="w-3 h-3" />{profile.phone_number}
+                                        </span>
+                                      )}
+                                      {profile?.preferred_contact && (
+                                        <span className="flex items-center gap-1">
+                                          Prefers: {profile.preferred_contact}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Hobbies */}
+                                    {profile?.hobbies && (
+                                      <div className="flex items-start gap-1.5 text-xs">
+                                        <Heart className="w-3 h-3 text-secondary mt-0.5 shrink-0" />
+                                        <p className="text-muted-foreground">{profile.hobbies}</p>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
-                              <span className="font-medium text-sm">{member.name}</span>
                             </div>
-                          </td>
-                          <td className="p-4">
-                            <Badge className={`text-xs ${roleBadgeMap[member.role]}`}>{member.role}</Badge>
-                          </td>
-                          <td className="p-4 hidden sm:table-cell">
-                            <span className="text-sm text-muted-foreground">{member.type}</span>
-                          </td>
-                          <td className="p-4 hidden md:table-cell">
-                            <span className={cn("text-sm font-medium", isPtoLow && "text-destructive")}>{ptoRemaining}d</span>
-                          </td>
-                          <td className="p-4 hidden md:table-cell">
-                            <span className="text-sm">{sickRemaining}d</span>
-                          </td>
-                          <td className="p-4 hidden lg:table-cell">
-                            <span className="text-sm">{cmeRemaining}d</span>
-                          </td>
-                          <td className="p-4 hidden lg:table-cell">
-                            {member.onCallEligible ? (
-                              <Phone className="w-3.5 h-3.5 text-shift-oncall" />
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center gap-2">
-                              <Badge variant={member.availabilityStatus === "submitted" ? "default" : "outline"} className="text-xs">
-                                {member.availabilityStatus === "submitted" ? "Submitted" : "Pending"}
-                              </Badge>
-                              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </CardContent>
