@@ -1,10 +1,11 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
