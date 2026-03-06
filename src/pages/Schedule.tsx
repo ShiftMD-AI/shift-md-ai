@@ -601,10 +601,15 @@ const AdminSchedule = () => {
           {/* Future month (admin) — not yet generated */}
           {isFuture && isAdmin && !isDraft && (
             <div className="flex items-center justify-between gap-2 text-sm bg-muted/50 border border-border rounded-[var(--radius)] px-4 py-3">
-              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been generated yet.</span>
-              <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-3.5 h-3.5" />Generate
-              </Button>
+              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been created yet.</span>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={handleCreateManually}>
+                  <PenLine className="w-3.5 h-3.5" />Create Manually
+                </Button>
+                <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
+                  <Sparkles className="w-3.5 h-3.5" />AI Generate
+                </Button>
+              </div>
             </div>
           )}
 
