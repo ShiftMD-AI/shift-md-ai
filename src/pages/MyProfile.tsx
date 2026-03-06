@@ -58,6 +58,8 @@ const MyProfile = () => {
   // Local form state
   const [form, setForm] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [showAddUserDialog, setShowAddUserDialog] = useState(false);
+  const [showAddLocationDialog, setShowAddLocationDialog] = useState(false);
 
   const getValue = (key: string) => form[key] ?? (profile as any)[key] ?? "";
 
