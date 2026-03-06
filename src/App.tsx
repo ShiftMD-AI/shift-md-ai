@@ -21,7 +21,6 @@ import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
 import PlanSelection from "@/pages/PlanSelection";
-import MarketingSite from "@/pages/MarketingSite";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -94,11 +93,10 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route path="/" element={<MarketingSite />} />
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/plans" element={<PlanGate />} />
-            <Route path="/schedule" element={wrap(Schedule)} />
+            <Route path="/" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
             <Route path="/staff" element={wrap(StaffRoster)} />

@@ -15,7 +15,6 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        mono: ['"DM Mono"', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -89,25 +88,7 @@ export default {
           a: "hsl(var(--payperiod-a))",
           b: "hsl(var(--payperiod-b))",
         },
-        mk: {
-          navy: {
-            DEFAULT: "hsl(var(--mk-navy))",
-            dark: "hsl(var(--mk-navy-dark))",
-            mid: "hsl(var(--mk-navy-mid))",
-            light: "hsl(var(--mk-navy-light))",
-          },
-          teal: {
-            DEFAULT: "hsl(var(--mk-teal))",
-            bright: "hsl(var(--mk-teal-bright))",
-            pale: "hsl(var(--mk-teal-pale))",
-            muted: "hsl(var(--mk-teal-muted))",
-          },
-          bg: "hsl(var(--mk-bg))",
-          red: "hsl(var(--mk-red))",
-          border: "hsl(var(--mk-border))",
-          body: "hsl(var(--mk-text-body))",
-          muted: "hsl(var(--mk-text-muted))",
-        },
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

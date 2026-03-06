@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -125,61 +125,3 @@
     @apply bg-card p-2 min-h-[4rem] text-sm;
   }
 }
-
-/* Marketing page tokens */
-:root {
-  --mk-navy: 224 40% 20%;
-  --mk-navy-dark: 224 40% 14%;
-  --mk-navy-mid: 224 40% 26%;
-  --mk-navy-light: 224 30% 38%;
-  --mk-teal: 174 84% 30%;
-  --mk-teal-bright: 174 84% 38%;
-  --mk-teal-pale: 174 60% 94%;
-  --mk-teal-muted: 174 40% 55%;
-  --mk-bg: 210 20% 98%;
-  --mk-red: 0 72% 51%;
-  --mk-border: 220 20% 88%;
-  --mk-text-body: 220 15% 40%;
-  --mk-text-muted: 220 10% 58%;
-  --mk-role-md: 224 40% 20%;
-  --mk-role-pa: 174 84% 30%;
-  --mk-role-np: 262 52% 47%;
-  --mk-role-ma: 220 14% 46%;
-  --mk-role-fd: 34 60% 55%;
-  --mk-shift-am: 38 92% 50%;
-  --mk-shift-mid: 200 84% 50%;
-  --mk-shift-eve: 239 68% 56%;
-  --mk-shift-call: 349 89% 60%;
-}
-
-/* Marketing animations */
-@keyframes mk-fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes mk-float-card {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(-1.5deg); }
-}
-@keyframes mk-pulse-dot {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.75); opacity: 0.6; }
-}
-@keyframes mk-scan-line {
-  0% { top: -20%; }
-  100% { top: 120%; }
-}
-@keyframes mk-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.mk-fade-up { animation: mk-fadeUp 0.6s ease-out both; }
-.mk-fade-up-1 { animation: mk-fadeUp 0.6s 0.1s ease-out both; }
-.mk-fade-up-2 { animation: mk-fadeUp 0.6s 0.2s ease-out both; }
-.mk-fade-up-3 { animation: mk-fadeUp 0.6s 0.3s ease-out both; }
-.mk-fade-up-4 { animation: mk-fadeUp 0.6s 0.4s ease-out both; }
-.mk-float-card { animation: mk-float-card 6s ease-in-out infinite; }
-.mk-pulse-dot { animation: mk-pulse-dot 1.8s ease-in-out infinite; }
-.mk-scan-line { animation: mk-scan-line 4s linear infinite; }
-.mk-spin { animation: mk-spin 0.7s linear infinite; }
