@@ -74,6 +74,11 @@ interface MobileScheduleViewProps {
 
 const LONG_PRESS_DURATION = 500;
 
+const PROGRESS_RING_SIZE = 36;
+const PROGRESS_RING_STROKE = 2.5;
+const PROGRESS_RING_RADIUS = (PROGRESS_RING_SIZE - PROGRESS_RING_STROKE) / 2;
+const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RING_RADIUS;
+
 function LongPressStaffRow({
   assignment: a,
   isSelf,
