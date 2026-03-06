@@ -44,8 +44,8 @@ export function usePlanLimits(): PlanLimits {
 
     // Derive unique locations from all staff location tags
     const allLocations = new Set<string>();
-    staffMembers.forEach((m: any) => {
-      const locs = (m as any).locations as string[] | undefined;
+    staffMembers.forEach((m) => {
+      const locs = m.locations;
       if (locs) locs.forEach((l) => allLocations.add(l));
     });
     // Always count at least 1 location (primary)
