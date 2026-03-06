@@ -15,6 +15,8 @@ import {
 import TradeProposalDialog from "@/components/TradeProposalDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFilters } from "@/components/ScheduleFilters";
+import { useIsMobile } from "@/hooks/use-mobile";
+import MobileScheduleView from "@/components/MobileScheduleView";
 
 const SELF_ID = "1";
 
@@ -149,6 +151,7 @@ const DayCellAssignments = ({
 };
 
 const ProviderCalendarView = () => {
+  const isMobile = useIsMobile();
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
   const [showMode, setShowMode] = useState<ShowMode>("full-schedule");
   const [schedule] = useState(() => buildMockSchedule());
@@ -260,6 +263,30 @@ const ProviderCalendarView = () => {
     setTradeTarget({ day, shift, staffId, staffName, role });
     setTradeOpen(true);
   };
+
+  // Mobile: Skylight-style view
+  if (isMobile) {
+    return (
+      <>
+        <MobileScheduleView
+          selectedMonth={selectedMonth}
+          onMonthChange={setSelectedMonth}
+          schedule={schedule}
+          selfId={SELF_ID}
+          tradeBlockKeys={tradeBlockKeys}
+          premiumKeys={premiumKeys}
+          onShiftClick={handleShiftClick}
+          showMode={showMode}
+        />
+        <TradeProposalDialog
+          open={tradeOpen}
+          onOpenChange={setTradeOpen}
+          targetShift={tradeTarget}
+          schedule={schedule}
+        />
+      </>
+    );
+  }
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">

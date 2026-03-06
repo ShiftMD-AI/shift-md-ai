@@ -1,0 +1,386 @@
+import { useState, useMemo, useRef, useEffect } from "react";
+import { motion, AnimatePresence, PanInfo } from "framer-motion";
+import {
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import {
+  shiftTypes, getDayOfWeek, isWeekend,
+  roleColorMap, shiftColorMap,
+  type ShiftType, type ShiftAssignment, type Role,
+} from "@/lib/mockData";
+
+const MONTHS = [
+  { label: "January", short: "Jan", days: 31 },
+  { label: "February", short: "Feb", days: 28 },
+  { label: "March", short: "Mar", days: 31 },
+  { label: "April", short: "Apr", days: 30 },
+  { label: "May", short: "May", days: 31 },
+  { label: "June", short: "Jun", days: 30 },
+  { label: "July", short: "Jul", days: 31 },
+  { label: "August", short: "Aug", days: 31 },
+  { label: "September", short: "Sep", days: 30 },
+  { label: "October", short: "Oct", days: 31 },
+  { label: "November", short: "Nov", days: 30 },
+  { label: "December", short: "Dec", days: 31 },
+];
+
+const DAY_NAMES_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
+const DAY_NAMES_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const shiftIcons: Record<ShiftType, typeof Sun> = {
+  Morning: Sun,
+  Mid: Sunset,
+  Evening: Moon,
+  "On-Call": Phone,
+};
+
+const shiftTimeLabel = (shift: ShiftType) => {
+  switch (shift) {
+    case "Morning": return "8:00 AM – 4:00 PM";
+    case "Mid": return "12:00 PM – 12:00 AM";
+    case "Evening": return "4:00 PM – 12:00 AM";
+    case "On-Call": return "10:00 PM – 6:00 AM";
+  }
+};
+
+const shiftBgColor: Record<ShiftType, string> = {
+  Morning: "bg-shift-morning/10 border-shift-morning/25",
+  Mid: "bg-shift-mid/10 border-shift-mid/25",
+  Evening: "bg-shift-evening/10 border-shift-evening/25",
+  "On-Call": "bg-shift-oncall/10 border-shift-oncall/25",
+};
+
+const shiftIconColor: Record<ShiftType, string> = {
+  Morning: "text-shift-morning bg-shift-morning/20",
+  Mid: "text-shift-mid bg-shift-mid/20",
+  Evening: "text-shift-evening bg-shift-evening/20",
+  "On-Call": "text-shift-oncall bg-shift-oncall/20",
+};
+
+interface MobileScheduleViewProps {
+  selectedMonth: number;
+  onMonthChange: (month: number) => void;
+  schedule: Record<string, ShiftAssignment[]>;
+  selfId: string;
+  tradeBlockKeys?: Set<string>;
+  premiumKeys?: Set<string>;
+  onShiftClick?: (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => void;
+  showMode?: "my-schedule" | "full-schedule";
+}
+
+const MobileScheduleView = ({
+  selectedMonth,
+  onMonthChange,
+  schedule,
+  selfId,
+  tradeBlockKeys = new Set(),
+  premiumKeys = new Set(),
+  onShiftClick,
+  showMode = "full-schedule",
+}: MobileScheduleViewProps) => {
+  const monthInfo = MONTHS[selectedMonth];
+  const daysInMonth = monthInfo.days;
+  const today = 6; // March 6, 2026
+  const currentMonth = 2;
+
+  const [selectedDay, setSelectedDay] = useState(
+    selectedMonth === currentMonth ? today : 1
+  );
+
+  // Reset selected day when month changes
+  useEffect(() => {
+    setSelectedDay(selectedMonth === currentMonth ? today : 1);
+  }, [selectedMonth]);
+
+  // Build week rows for the month
+  const firstDow = getDayOfWeek(1);
+  const calendarCells = useMemo(() => {
+    const cells: (number | null)[] = [];
+    for (let i = 0; i < firstDow; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push(null);
+    return cells;
+  }, [firstDow, daysInMonth]);
+
+  const weeks = useMemo(() => {
+    const w: (number | null)[][] = [];
+    for (let i = 0; i < calendarCells.length; i += 7) {
+      w.push(calendarCells.slice(i, i + 7));
+    }
+    return w;
+  }, [calendarCells]);
+
+  // Which week contains the selected day
+  const selectedWeekIndex = useMemo(() => {
+    return weeks.findIndex(week => week.includes(selectedDay));
+  }, [weeks, selectedDay]);
+
+  // Check if a day has shifts
+  const dayHasShifts = (day: number) => {
+    for (const shift of shiftTypes) {
+      const key = `${day}-${shift}`;
+      const assignments = schedule[key] || [];
+      if (showMode === "my-schedule") {
+        if (assignments.some(a => a.staffId === selfId)) return true;
+      } else {
+        if (assignments.length > 0) return true;
+      }
+    }
+    return false;
+  };
+
+  const dayHasMyShift = (day: number) => {
+    for (const shift of shiftTypes) {
+      const assignments = schedule[`${day}-${shift}`] || [];
+      if (assignments.some(a => a.staffId === selfId)) return true;
+    }
+    return false;
+  };
+
+  // Get assignments for selected day
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+
+  const selectedDayAssignments = useMemo(() => {
+    const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
+    for (const shift of shiftTypes) {
+      const key = `${selectedDay}-${shift}`;
+      const assignments = schedule[key] || [];
+      const required = getRequired(shift);
+      const filtered = showMode === "my-schedule"
+        ? assignments.filter(a => a.staffId === selfId)
+        : assignments;
+      if (showMode === "my-schedule" && filtered.length === 0) continue;
+      result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
+    }
+    return result;
+  }, [selectedDay, schedule, showMode, selfId]);
+
+  const dow = getDayOfWeek(selectedDay);
+
+  // Swipe handler for day navigation
+  const handleDragEnd = (_: any, info: PanInfo) => {
+    if (Math.abs(info.offset.x) > 50) {
+      if (info.offset.x > 0 && selectedDay > 1) {
+        setSelectedDay(d => d - 1);
+      } else if (info.offset.x < 0 && selectedDay < daysInMonth) {
+        setSelectedDay(d => d + 1);
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-0">
+      {/* Month Header */}
+      <div className="flex items-center justify-between px-1 pb-3">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.max(0, selectedMonth - 1))} disabled={selectedMonth === 0}>
+          <ChevronLeft className="w-5 h-5" />
+        </Button>
+        <h2 className="text-lg font-bold tracking-tight">{monthInfo.label} 2026</h2>
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.min(11, selectedMonth + 1))} disabled={selectedMonth === 11}>
+          <ChevronRight className="w-5 h-5" />
+        </Button>
+      </div>
+
+      {/* Week Strip Calendar */}
+      <div className="bg-card rounded-xl border border-border overflow-hidden">
+        {/* Day name headers */}
+        <div className="grid grid-cols-7 px-2 pt-2">
+          {DAY_NAMES_SHORT.map((d, i) => (
+            <div key={i} className="text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider py-1">
+              {d}
+            </div>
+          ))}
+        </div>
+
+        {/* Compact month grid */}
+        <div className="px-2 pb-2">
+          {weeks.map((week, wi) => (
+            <div key={wi} className="grid grid-cols-7 gap-0.5">
+              {week.map((day, di) => {
+                if (day === null) {
+                  return <div key={di} className="h-10" />;
+                }
+                const isToday = day === today && selectedMonth === currentMonth;
+                const isSelected = day === selectedDay;
+                const hasShifts = dayHasShifts(day);
+                const hasMyShift = dayHasMyShift(day);
+                const weekend = isWeekend(day);
+
+                return (
+                  <button
+                    key={di}
+                    onClick={() => setSelectedDay(day)}
+                    className={cn(
+                      "h-10 flex flex-col items-center justify-center rounded-xl transition-all relative",
+                      isSelected
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : isToday
+                          ? "bg-secondary/15 text-secondary font-bold"
+                          : weekend
+                            ? "text-muted-foreground"
+                            : "text-foreground",
+                      !isSelected && "active:scale-95"
+                    )}
+                  >
+                    <span className={cn(
+                      "text-sm",
+                      isSelected ? "font-bold" : isToday ? "font-bold" : "font-medium"
+                    )}>
+                      {day}
+                    </span>
+                    {/* Event dot indicator */}
+                    {hasShifts && !isSelected && (
+                      <div className={cn(
+                        "absolute bottom-1 w-1 h-1 rounded-full",
+                        hasMyShift ? "bg-primary" : "bg-muted-foreground/40"
+                      )} />
+                    )}
+                    {hasShifts && isSelected && (
+                      <div className="absolute bottom-1 w-1 h-1 rounded-full bg-primary-foreground" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Day Detail — Agenda View */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={selectedDay}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.15 }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.1}
+          onDragEnd={handleDragEnd}
+          className="pt-4 space-y-3 touch-pan-y"
+        >
+          {/* Day heading */}
+          <div className="px-1">
+            <h3 className="text-base font-bold">
+              {DAY_NAMES_FULL[dow]}, {monthInfo.short} {selectedDay}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {selectedDayAssignments.length === 0
+                ? "No shifts scheduled"
+                : showMode === "my-schedule"
+                  ? `${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
+                  : `${selectedDayAssignments.reduce((sum, s) => sum + s.assignments.length, 0)} staff across ${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
+              }
+            </p>
+          </div>
+
+          {/* Shift Cards */}
+          {selectedDayAssignments.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+              <Sun className="w-8 h-8 mb-2 opacity-30" />
+              <p className="text-sm font-medium">Day off</p>
+              <p className="text-xs">No shifts scheduled</p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {selectedDayAssignments.map(({ shift, assignments, required, isOpen }) => {
+                const Icon = shiftIcons[shift];
+                const key = `${selectedDay}-${shift}`;
+                const isOnTradeBlock = tradeBlockKeys.has(key);
+                const isPremium = premiumKeys.has(key);
+
+                return (
+                  <div
+                    key={shift}
+                    className={cn(
+                      "rounded-xl border p-3.5 transition-colors",
+                      shiftBgColor[shift],
+                    )}
+                  >
+                    {/* Shift header */}
+                    <div className="flex items-center justify-between mb-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", shiftIconColor[shift])}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold">{shift}</p>
+                          <p className="text-[11px] text-muted-foreground">{shiftTimeLabel(shift)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {isPremium && (
+                          <Badge variant="secondary" className="text-[9px] h-5 gap-0.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                            <DollarSign className="w-2.5 h-2.5" />Incentive
+                          </Badge>
+                        )}
+                        {isOnTradeBlock && !isPremium && (
+                          <Badge variant="secondary" className="text-[9px] h-5 gap-0.5">
+                            <Repeat2 className="w-2.5 h-2.5" />Tradeable
+                          </Badge>
+                        )}
+                        {isOpen && (
+                          <Badge variant="destructive" className="text-[9px] h-5">
+                            {required - assignments.length} open
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Staff list */}
+                    <div className="space-y-1.5">
+                      {assignments.map((a, i) => {
+                        const isSelf = a.staffId === selfId;
+                        const canTrade = !isSelf && showMode === "full-schedule";
+
+                        return (
+                          <div
+                            key={i}
+                            onClick={() => canTrade && onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
+                            className={cn(
+                              "flex items-center gap-2.5 py-2 px-2.5 rounded-lg transition-colors",
+                              isSelf
+                                ? "bg-primary/10 ring-1 ring-primary/20"
+                                : "bg-background/60",
+                              canTrade && "active:bg-background cursor-pointer"
+                            )}
+                          >
+                            {/* Avatar circle */}
+                            <div className={cn(
+                              "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0",
+                              isSelf
+                                ? "bg-primary text-primary-foreground"
+                                : roleColorMap[a.role]
+                            )}>
+                              {a.staffName.split(" ").map(n => n[0]).join("")}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
+                                {a.staffName}
+                                {isSelf && <span className="text-[10px] font-normal text-primary/70 ml-1">(You)</span>}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">{a.role}</p>
+                            </div>
+                            {canTrade && (
+                              <Repeat2 className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default MobileScheduleView;
