@@ -50,6 +50,7 @@ export function useProfile() {
           preferred_contact: (data as any).preferred_contact || "email",
           avatar_url: (data as any).avatar_url || "",
           hobbies: (data as any).hobbies || "",
+          plan_tier: (data as any).plan_tier || null,
         });
       }
       setLoading(false);
