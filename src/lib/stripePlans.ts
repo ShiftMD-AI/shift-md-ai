@@ -4,6 +4,7 @@ export const stripePaymentLinks: Record<string, string> = {
   mid: "https://buy.stripe.com/test_cNidR9f4N4Ch8qI8z7aEE02",
   large: "https://buy.stripe.com/test_cNicN52i1ecRcGYcPnaEE03",
   enterprise: "https://buy.stripe.com/test_8x2eVd9Ktb0F7mE7v3aEE04",
+  add_user: "https://buy.stripe.com/test_5kQ4gz09T3yd9uMcPnaEE05",
 };
 
 export const openStripeCheckout = (tier: string) => {

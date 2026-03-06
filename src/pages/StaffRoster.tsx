@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart } from "lucide-react";
+import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { roleBadgeMap } from "@/lib/mockData";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useStaffProfiles } from "@/hooks/useStaffProfiles";
 import { useState } from "react";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
@@ -43,7 +44,17 @@ const StaffRoster = () => {
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Staff Roster</h1>
           <p className="text-muted-foreground mt-1">{staffMembers.length} team members</p>
         </div>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+        <div className="flex gap-2">
+          <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+          >
+            <UserPlus className="w-4 h-4" />
+            Add User — $12/mo
+          </Button>
+        </div>
       </motion.div>
 
       <motion.div variants={item} className="flex gap-2">
