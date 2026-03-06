@@ -35,6 +35,7 @@ function mapDbStaff(row: any): StaffMember {
     },
     availabilityStatus: row.availability_status as "submitted" | "pending",
     submittedDate: row.submitted_date ?? undefined,
+    userId: row.user_id ?? null,
   };
 }
 
