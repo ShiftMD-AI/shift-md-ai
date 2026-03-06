@@ -26,17 +26,10 @@ export function useStaffProfiles(userIds: (string | null)[]) {
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("user_id, display_name, phone_number")
-        .in("user_id", validIds);
-
-      // profiles table has new columns but types.ts may not reflect them yet
-      // We'll query with a raw select to get all fields
-      const { data: fullData, error: fullError } = await supabase
-        .from("profiles")
         .select("*")
         .in("user_id", validIds);
 
-      if (fullError) throw fullError;
+      if (error) throw error;
 
       const map = new Map<string, StaffProfile>();
       (fullData || []).forEach((row: any) => {
