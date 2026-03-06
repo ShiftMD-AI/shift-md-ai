@@ -32,7 +32,7 @@ export function useStaffProfiles(userIds: (string | null)[]) {
       if (error) throw error;
 
       const map = new Map<string, StaffProfile>();
-      (fullData || []).forEach((row: any) => {
+      (data || []).forEach((row: any) => {
         map.set(row.user_id, {
           user_id: row.user_id,
           display_name: row.display_name,
