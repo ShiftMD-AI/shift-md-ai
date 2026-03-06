@@ -133,17 +133,15 @@ const AdminSchedule = () => {
     const key = `${assignTarget.day}-${assignTarget.shift}`;
     setSchedule((prev) => {
       const existing = prev[key] || [];
-      // Avoid duplicates
       if (existing.some((a) => a.staffId === staff.id)) return prev;
       return {
         ...prev,
         [key]: [...existing, { staffId: staff.id, staffName: staff.name, role: staff.role }],
       };
     });
-    // Update coverage gaps
     setCoverageGaps((prev) => {
       const gapKey = `${assignTarget.day}-${assignTarget.shift}`;
-      const currentAssigned = (schedule[gapKey] || []).length + 1; // +1 for the one we just added
+      const currentAssigned = (schedule[gapKey] || []).length + 1;
       return prev.filter((g) => {
         if (g.day === assignTarget.day && g.shift === assignTarget.shift) {
           return currentAssigned < g.required;
@@ -151,8 +149,48 @@ const AdminSchedule = () => {
         return true;
       });
     });
+    setHasUnsavedChanges(true);
     toast({ title: "Staff Assigned", description: `${staff.name} assigned to ${assignTarget.shift} on ${monthInfo.short} ${assignTarget.day}.` });
     setAssignDialogOpen(false);
+  };
+
+  const handleRemoveAssignment = (day: number, shift: ShiftType, staffId: string) => {
+    const key = `${day}-${shift}`;
+    setSchedule((prev) => ({
+      ...prev,
+      [key]: (prev[key] || []).filter((a) => a.staffId !== staffId),
+    }));
+    setHasUnsavedChanges(true);
+    toast({ title: "Assignment Removed", description: `Staff removed from ${shift} on ${monthInfo.short} ${day}.` });
+  };
+
+  const handleCreateManually = () => {
+    setSchedule({});
+    setIsDraft(true);
+    setHasUnsavedChanges(true);
+    setCoverageGaps([]);
+    setScheduleKey((k) => k + 1);
+    toast({ title: "Manual Schedule Started", description: "Click cells to assign staff to shifts." });
+  };
+
+  const handleSaveDraft = async () => {
+    if (isDemo) {
+      toast({ title: "Draft Saved", description: "Draft saved locally (demo mode)." });
+      setHasUnsavedChanges(false);
+      return;
+    }
+    try {
+      await saveScheduleMutation.mutateAsync({
+        schedule,
+        month: selectedMonth + 1,
+        year: 2026,
+        isDraft: true,
+      });
+      setHasUnsavedChanges(false);
+      toast({ title: "Draft Saved", description: `Schedule draft for ${monthInfo.label} 2026 saved.` });
+    } catch (err: any) {
+      toast({ title: "Error saving draft", description: err.message, variant: "destructive" });
+    }
   };
 
   // Publication status
