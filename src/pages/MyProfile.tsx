@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useViewRole } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useProfile } from "@/hooks/useProfile";
 import { motion } from "framer-motion";
 import {
