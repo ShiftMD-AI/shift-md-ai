@@ -191,20 +191,23 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-2">
                 {shiftRequests.map((req, i) => (
-                  <div key={i} className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors border border-border/50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold">
+                  <div key={i} className="flex items-start sm:items-center justify-between py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors border border-border/50 gap-2">
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold shrink-0 mt-0.5 sm:mt-0">
                         {req.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{req.name}</p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-sm font-medium truncate">{req.name}</p>
+                          <Badge variant="outline" className="text-[10px] sm:hidden">{req.role}</Badge>
+                        </div>
                         <p className="text-xs text-muted-foreground">{req.detail}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px]">{req.role}</Badge>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge variant="outline" className="text-[10px] hidden sm:inline-flex">{req.role}</Badge>
                       <Badge variant={req.type === "shift" ? "default" : "secondary"} className="text-[10px]">
-                        {req.type === "shift" ? "Shift Pref" : "Day Off"}
+                        {req.type === "shift" ? "Shift" : "Day"}
                       </Badge>
                     </div>
                   </div>
