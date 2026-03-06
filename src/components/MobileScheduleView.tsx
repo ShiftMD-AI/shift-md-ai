@@ -127,7 +127,7 @@ const MobileScheduleView = ({
     for (const shift of shiftTypes) {
       const key = `${day}-${shift}`;
       const assignments = schedule[key] || [];
-      if (showMode === "my-schedule") {
+      if (effectiveMode === "my-schedule") {
         if (assignments.some(a => a.staffId === selfId)) return true;
       } else {
         if (assignments.length > 0) return true;
