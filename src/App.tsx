@@ -94,10 +94,11 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            <Route path="/" element={<MarketingSite />} />
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/plans" element={<PlanGate />} />
-            <Route path="/" element={wrap(Schedule)} />
+            <Route path="/schedule" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
             <Route path="/staff" element={wrap(StaffRoster)} />
