@@ -130,16 +130,16 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {missingStaff.length > 0 && (
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span className="text-[10px] text-muted-foreground mr-1">Remind all via:</span>
+                  <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    <span className="text-[10px] text-muted-foreground mr-1">Remind all:</span>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("app")}>
-                      <Bell className="w-3 h-3" />App
+                      <Bell className="w-3 h-3" /><span className="hidden sm:inline">App</span>
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("email")}>
-                      <Mail className="w-3 h-3" />Email
+                      <Mail className="w-3 h-3" /><span className="hidden sm:inline">Email</span>
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("text")}>
-                      <MessageSquare className="w-3 h-3" />Text
+                      <MessageSquare className="w-3 h-3" /><span className="hidden sm:inline">Text</span>
                     </Button>
                   </div>
                 )}
