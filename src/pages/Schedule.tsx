@@ -326,7 +326,7 @@ const AdminSchedule = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {showScheduleGrid && (isCurrent || isPast) && (
+          {showScheduleGrid && (isCurrent || isPast || (isFuture && isDraft)) && (
             <>
               <div className="flex rounded-lg border border-border p-0.5">
                 <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
@@ -349,8 +349,14 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
+              {hasUnsavedChanges && (
+                <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
+                  {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Save Draft
+                </Button>
+              )}
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-4 h-4" />Regenerate
+                <Sparkles className="w-4 h-4" />{isDraft ? "Regenerate" : "Generate"}
               </Button>
               <Button className="gap-2" onClick={() => setPublishOpen(true)}>
                 <Globe className="w-4 h-4" />
