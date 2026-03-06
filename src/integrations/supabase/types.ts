@@ -306,6 +306,48 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_preferences: {
+        Row: {
+          added_by_admin: boolean
+          applies_to_month: string | null
+          created_at: string
+          id: string
+          is_static: boolean
+          label: string
+          preference_type: Database["public"]["Enums"]["preference_type"]
+          priority: Database["public"]["Enums"]["preference_priority"]
+          updated_at: string
+          user_id: string
+          value: Json
+        }
+        Insert: {
+          added_by_admin?: boolean
+          applies_to_month?: string | null
+          created_at?: string
+          id?: string
+          is_static?: boolean
+          label: string
+          preference_type: Database["public"]["Enums"]["preference_type"]
+          priority?: Database["public"]["Enums"]["preference_priority"]
+          updated_at?: string
+          user_id: string
+          value?: Json
+        }
+        Update: {
+          added_by_admin?: boolean
+          applies_to_month?: string | null
+          created_at?: string
+          id?: string
+          is_static?: boolean
+          label?: string
+          preference_type?: Database["public"]["Enums"]["preference_type"]
+          priority?: Database["public"]["Enums"]["preference_priority"]
+          updated_at?: string
+          user_id?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       schedule_assignments: {
         Row: {
           created_at: string
@@ -613,6 +655,15 @@ export type Database = {
       leave_status: "pending" | "approved" | "denied"
       leave_type: "PTO" | "Sick" | "CME"
       plan_tier: "small" | "growing" | "mid" | "large" | "enterprise"
+      preference_priority: "strong" | "soft"
+      preference_type:
+        | "shift_time"
+        | "days_off"
+        | "max_consecutive"
+        | "min_days_off"
+        | "shift_type"
+        | "coworker"
+        | "other"
       publication_scope:
         | "global"
         | "location"
@@ -764,6 +815,16 @@ export const Constants = {
       leave_status: ["pending", "approved", "denied"],
       leave_type: ["PTO", "Sick", "CME"],
       plan_tier: ["small", "growing", "mid", "large", "enterprise"],
+      preference_priority: ["strong", "soft"],
+      preference_type: [
+        "shift_time",
+        "days_off",
+        "max_consecutive",
+        "min_days_off",
+        "shift_type",
+        "coworker",
+        "other",
+      ],
       publication_scope: [
         "global",
         "location",
