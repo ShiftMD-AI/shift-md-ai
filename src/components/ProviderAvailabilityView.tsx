@@ -217,15 +217,15 @@ General notes: ${generalNotes || "None"}
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">My Availability</h1>
-          <p className="text-muted-foreground mt-1">{monthNames[viewMonth - 1]} {viewYear} — Submit your availability for scheduling</p>
+          <p className="text-sm text-muted-foreground mt-1">{monthNames[viewMonth - 1]} {viewYear}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {isPublished && (
             <Badge variant="secondary" className="text-xs gap-1 bg-muted text-muted-foreground">
-              <Lock className="w-3 h-3" />Published — Locked
+              <Lock className="w-3 h-3" />Locked
             </Badge>
           )}
           {submittedAt && (
@@ -233,15 +233,18 @@ General notes: ${generalNotes || "None"}
               Submitted
             </Badge>
           )}
-          <Badge variant="outline" className="text-xs">Deadline: Feb 25</Badge>
-          <Button variant="outline" onClick={handleAiSuggest} className="gap-1.5" disabled={isPublished || aiSuggesting}>
-            {aiSuggesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            AI Suggest
-          </Button>
-          <Button onClick={submitToDb} className="gap-1.5" disabled={isPublished || saving}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Submit
-          </Button>
+          <Badge variant="outline" className="text-xs">Due Feb 25</Badge>
+          <div className="flex items-center gap-2 ml-auto">
+            <Button variant="outline" size="sm" onClick={handleAiSuggest} className="gap-1.5 h-8" disabled={isPublished || aiSuggesting}>
+              {aiSuggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">AI Suggest</span>
+              <span className="sm:hidden">AI</span>
+            </Button>
+            <Button size="sm" onClick={submitToDb} className="gap-1.5 h-8" disabled={isPublished || saving}>
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              Submit
+            </Button>
+          </div>
         </div>
       </div>
 
