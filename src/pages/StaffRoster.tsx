@@ -24,13 +24,25 @@ const contactIcon: Record<string, typeof Mail> = { email: Mail, text: MessageSqu
 
 const StaffRoster = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const { data: staffMembers = [], isLoading } = useStaffMembers();
+  const planLimits = usePlanLimits();
 
   // Collect user_ids for profile lookup
   const userIds = staffMembers.map((m) => m.userId ?? null);
   const { data: profileMap } = useStaffProfiles(userIds);
+
+  const handleAddStaff = () => {
+    if (!planLimits.canAddStaff) {
+      setShowUpgradeDialog(true);
+      return;
+    }
+    // TODO: open add staff form
+    toast({ title: "Add Staff", description: "Staff creation form coming soon." });
+  };
 
   const filtered = staffMembers.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()) || m.role.toLowerCase().includes(search.toLowerCase())
