@@ -527,6 +527,7 @@ export type Database = {
           id: string
           initials: string
           is_active: boolean
+          locations: string[] | null
           monthly_hours: number
           name: string
           on_call_eligible: boolean
@@ -554,6 +555,7 @@ export type Database = {
           id?: string
           initials?: string
           is_active?: boolean
+          locations?: string[] | null
           monthly_hours?: number
           name: string
           on_call_eligible?: boolean
@@ -581,6 +583,7 @@ export type Database = {
           id?: string
           initials?: string
           is_active?: boolean
+          locations?: string[] | null
           monthly_hours?: number
           name?: string
           on_call_eligible?: boolean

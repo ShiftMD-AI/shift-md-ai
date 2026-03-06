@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus } from "lucide-react";
+import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus, Lock, MapPin } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,10 @@ import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useStaffProfiles } from "@/hooks/useStaffProfiles";
 import { useState } from "react";
 import { stripePaymentLinks } from "@/lib/stripePlans";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Check, ArrowUpRight } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
@@ -20,13 +24,25 @@ const contactIcon: Record<string, typeof Mail> = { email: Mail, text: MessageSqu
 
 const StaffRoster = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const { data: staffMembers = [], isLoading } = useStaffMembers();
+  const planLimits = usePlanLimits();
 
   // Collect user_ids for profile lookup
   const userIds = staffMembers.map((m) => m.userId ?? null);
   const { data: profileMap } = useStaffProfiles(userIds);
+
+  const handleAddStaff = () => {
+    if (!planLimits.canAddStaff) {
+      setShowUpgradeDialog(true);
+      return;
+    }
+    // TODO: open add staff form
+    toast({ title: "Add Staff", description: "Staff creation form coming soon." });
+  };
 
   const filtered = staffMembers.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()) || m.role.toLowerCase().includes(search.toLowerCase())
@@ -42,14 +58,19 @@ const StaffRoster = () => {
       <motion.div variants={item} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Staff Roster</h1>
-          <p className="text-muted-foreground mt-1">{staffMembers.length} team members</p>
+          <p className="text-muted-foreground mt-1">
+            {staffMembers.length} team members · {planLimits.usedLicenses}/{planLimits.planLicenses >= 999 ? "∞" : planLimits.planLicenses} licenses used
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+          <Button className="gap-2" onClick={handleAddStaff}>
+            {planLimits.canAddStaff ? <Plus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            Add Staff
+          </Button>
           <Button
             variant="outline"
             className="gap-2"
-            onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+            onClick={() => setShowUpgradeDialog(true)}
           >
             <UserPlus className="w-4 h-4" />
             Add User — $12/mo
@@ -107,6 +128,15 @@ const StaffRoster = () => {
                           </div>
                           {profile?.position && (
                             <p className="text-[11px] text-muted-foreground truncate">{profile.position}</p>
+                          )}
+                          {(member.locations || []).length > 0 && (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              {(member.locations || []).map((loc) => (
+                                <Badge key={loc} variant="outline" className="text-[9px] gap-0.5 py-0 h-4">
+                                  <MapPin className="w-2 h-2" />{loc}
+                                </Badge>
+                              ))}
+                            </div>
                           )}
                         </div>
 
@@ -214,6 +244,42 @@ const StaffRoster = () => {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* License limit upgrade dialog */}
+      <Dialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-secondary" />
+              {planLimits.canAddStaff ? "Add User — $12/mo" : "License Limit Reached"}
+            </DialogTitle>
+            <DialogDescription>
+              {planLimits.canAddStaff
+                ? "Each additional user seat includes:"
+                : `Your ${planLimits.tier} plan supports ${planLimits.planLicenses} staff members. You're currently using ${planLimits.usedLicenses}. Purchase additional seats to add more.`}
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Full mobile & web app access",
+              "AI-powered schedule generation",
+              "Shift swap & availability tools",
+              "Push notifications & calendar sync",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Check className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowUpgradeDialog(false)}>Cancel</Button>
+            <Button onClick={() => { setShowUpgradeDialog(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+              Purchase Seat — $12/mo <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };

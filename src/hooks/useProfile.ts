@@ -11,6 +11,7 @@ export interface ProfileData {
   preferred_contact: string;
   avatar_url: string;
   hobbies: string;
+  plan_tier: string | null;
 }
 
 const defaults: ProfileData = {
@@ -21,6 +22,7 @@ const defaults: ProfileData = {
   preferred_contact: "email",
   avatar_url: "",
   hobbies: "",
+  plan_tier: null,
 };
 
 export function useProfile() {
@@ -36,7 +38,7 @@ export function useProfile() {
       setLoading(true);
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies")
+        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies, plan_tier")
         .eq("user_id", user.id)
         .maybeSingle();
       if (data) {
@@ -48,6 +50,7 @@ export function useProfile() {
           preferred_contact: (data as any).preferred_contact || "email",
           avatar_url: (data as any).avatar_url || "",
           hobbies: (data as any).hobbies || "",
+          plan_tier: (data as any).plan_tier || null,
         });
       }
       setLoading(false);

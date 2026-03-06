@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +8,18 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff } from "lucide-react";
+import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff, UserPlus, X, Check } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { defaultTeamRules, type TeamRule } from "@/lib/mockData";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useStaffProfiles } from "@/hooks/useStaffProfiles";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 
 const locationOptions = [
   { id: "global", name: "Global (All Locations)" },
@@ -319,6 +325,7 @@ const ClinicSettings = () => {
         <TabsList className="flex-wrap">
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
           <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
+          <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
           <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
@@ -883,8 +890,256 @@ const ClinicSettings = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Staff Roster Tab */}
+        <TabsContent value="staff-roster" className="space-y-4">
+          <StaffRosterSettingsTab />
+        </TabsContent>
       </Tabs>
     </motion.div>
+  );
+};
+
+/** Staff Roster sub-tab inside Settings — shows staff with location tagging */
+const StaffRosterSettingsTab = () => {
+  const { toast } = useToast();
+  const { data: staffMembers = [], isLoading } = useStaffMembers();
+  const planLimits = usePlanLimits();
+  const queryClient = useQueryClient();
+  const userIds = staffMembers.map((m) => m.userId ?? null);
+  const { data: profileMap } = useStaffProfiles(userIds);
+  const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editLocations, setEditLocations] = useState<string[]>([]);
+  const [newLoc, setNewLoc] = useState("");
+
+  const filtered = staffMembers.filter((m) =>
+    m.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const startEditing = (member: any) => {
+    setEditingId(member.id);
+    setEditLocations(member.locations || []);
+    setNewLoc("");
+  };
+
+  const addLocation = () => {
+    const loc = newLoc.trim();
+    if (!loc || editLocations.includes(loc)) return;
+
+    // Check location limit
+    const allLocations = new Set<string>();
+    staffMembers.forEach((m) => {
+      (m.locations || []).forEach((l) => allLocations.add(l));
+    });
+    allLocations.add(loc);
+    if (allLocations.size > planLimits.planLocations) {
+      toast({
+        title: "Location limit reached",
+        description: `Your ${planLimits.tier} plan includes ${planLimits.planLocations} location(s). Upgrade or purchase an add-on to use more.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setEditLocations([...editLocations, loc]);
+    setNewLoc("");
+  };
+
+  const removeLocation = (loc: string) => {
+    setEditLocations(editLocations.filter((l) => l !== loc));
+  };
+
+  const saveLocations = async (memberId: string) => {
+    const { error } = await supabase
+      .from("staff_members")
+      .update({ locations: editLocations } as any)
+      .eq("id", memberId);
+
+    if (error) {
+      toast({ title: "Error", description: "Failed to save locations.", variant: "destructive" });
+    } else {
+      toast({ title: "Locations Updated" });
+      queryClient.invalidateQueries({ queryKey: ["staff-members"] });
+    }
+    setEditingId(null);
+  };
+
+  // Collect all known locations for suggestions
+  const allKnownLocations = Array.from(
+    new Set(staffMembers.flatMap((m) => m.locations || []))
+  ).concat(locationOptions.filter((l) => l.id !== "global").map((l) => l.name));
+  const uniqueKnown = Array.from(new Set(allKnownLocations));
+
+  return (
+    <div className="space-y-4">
+      {/* Usage summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-secondary" />
+                <span className="text-sm font-medium">Licenses</span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {planLimits.usedLicenses} / {planLimits.planLicenses >= 999 ? "∞" : planLimits.planLicenses}
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all",
+                  planLimits.availableLicenses <= 1 ? "bg-destructive" : "bg-secondary"
+                )}
+                style={{ width: `${Math.min(100, (planLimits.usedLicenses / planLimits.planLicenses) * 100)}%` }}
+              />
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-1">
+              {planLimits.availableLicenses} seat{planLimits.availableLicenses !== 1 ? "s" : ""} available
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-secondary" />
+                <span className="text-sm font-medium">Locations</span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {planLimits.usedLocations} / {planLimits.planLocations >= 999 ? "∞" : planLimits.planLocations}
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all",
+                  planLimits.availableLocations <= 0 ? "bg-destructive" : "bg-secondary"
+                )}
+                style={{ width: `${Math.min(100, (planLimits.usedLocations / planLimits.planLocations) * 100)}%` }}
+              />
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-1">
+              {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} available
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-sm">
+        <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Search staff..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      {/* Staff list */}
+      <Card>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="p-8 text-center text-muted-foreground">Loading staff...</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground">No staff found.</div>
+          ) : (
+            <div className="divide-y divide-border/50">
+              {filtered.map((member) => {
+                const profile = member.userId ? profileMap?.get(member.userId) : null;
+                const isEditing = editingId === member.id;
+
+                return (
+                  <div key={member.id} className="p-4 space-y-2">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="w-8 h-8 shrink-0">
+                        {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt={member.name} />}
+                        <AvatarFallback className="text-xs font-semibold bg-muted">{member.initials}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium truncate">{member.name}</span>
+                          <Badge variant="outline" className="text-[10px]">{member.role}</Badge>
+                          <Badge variant="secondary" className="text-[10px]">{member.type}</Badge>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                          {(member.locations || []).length > 0 ? (
+                            (member.locations || []).map((loc) => (
+                              <Badge key={loc} variant="outline" className="text-[10px] gap-1">
+                                <MapPin className="w-2.5 h-2.5" />{loc}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground italic">No locations assigned</span>
+                          )}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={isEditing ? "secondary" : "outline"}
+                        className="text-xs gap-1 shrink-0"
+                        onClick={() => isEditing ? setEditingId(null) : startEditing(member)}
+                      >
+                        <MapPin className="w-3 h-3" />
+                        {isEditing ? "Cancel" : "Edit Locations"}
+                      </Button>
+                    </div>
+
+                    {/* Inline location editor */}
+                    <AnimatePresence>
+                      {isEditing && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
+                            <div className="flex flex-wrap gap-1.5">
+                              {editLocations.map((loc) => (
+                                <Badge key={loc} variant="default" className="gap-1 text-xs">
+                                  <MapPin className="w-2.5 h-2.5" />{loc}
+                                  <button onClick={() => removeLocation(loc)} className="ml-0.5 hover:text-destructive">
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </Badge>
+                              ))}
+                              {editLocations.length === 0 && (
+                                <span className="text-xs text-muted-foreground">No locations — add one below</span>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <Input
+                                value={newLoc}
+                                onChange={(e) => setNewLoc(e.target.value)}
+                                onKeyDown={(e) => e.key === "Enter" && addLocation()}
+                                placeholder="Type location name..."
+                                className="h-8 text-xs flex-1"
+                                list={`loc-suggestions-${member.id}`}
+                              />
+                              <datalist id={`loc-suggestions-${member.id}`}>
+                                {uniqueKnown.filter((l) => !editLocations.includes(l)).map((l) => (
+                                  <option key={l} value={l} />
+                                ))}
+                              </datalist>
+                              <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={addLocation}>
+                                <Plus className="w-3 h-3" />Add
+                              </Button>
+                            </div>
+                            <div className="flex justify-end">
+                              <Button size="sm" className="h-8 text-xs gap-1" onClick={() => saveLocations(member.id)}>
+                                <Check className="w-3 h-3" />Save
+                              </Button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

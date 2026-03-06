@@ -2,11 +2,12 @@ import { useState, useRef } from "react";
 import { useViewRole } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useProfile } from "@/hooks/useProfile";
 import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
-  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus,
+  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ const MyProfile = () => {
   const { user } = useAuth();
   const { status } = useSubscription();
   const { profile, loading, saving, updateProfile, uploadAvatar } = useProfile();
+  const planLimits = usePlanLimits();
   const isAdmin = viewRole === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -282,6 +284,65 @@ const MyProfile = () => {
               </CardContent>
             </Card>
 
+            {/* Usage Reporting */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Users className="w-4 h-4 text-secondary" />Usage & Limits
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Licenses */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-secondary" />Licenses
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {planLimits.usedLicenses} / {planLimits.planLicenses >= 999 ? "∞" : planLimits.planLicenses}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          planLimits.availableLicenses <= 1 ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (planLimits.usedLicenses / Math.max(1, planLimits.planLicenses)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {planLimits.availableLicenses} seat{planLimits.availableLicenses !== 1 ? "s" : ""} remaining · $12/mo per additional
+                    </p>
+                  </div>
+                  {/* Locations */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-secondary" />Locations
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {planLimits.usedLocations} / {planLimits.planLocations >= 999 ? "∞" : planLimits.planLocations}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          planLimits.availableLocations <= 0 ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (planLimits.usedLocations / Math.max(1, planLimits.planLocations)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} remaining · $99/mo per additional
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             <div className="grid md:grid-cols-2 gap-4">
               <Card>
                 <CardHeader className="pb-3">
@@ -312,6 +373,15 @@ const MyProfile = () => {
                       <p className="text-xs text-muted-foreground">$99/mo per extra location</p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" />Add</Button>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
+                    <div>
+                      <p className="text-sm font-medium">Additional User</p>
+                      <p className="text-xs text-muted-foreground">$12/mo per extra seat</p>
+                    </div>
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddUserDialog(true)}>
+                      <UserPlus className="w-3.5 h-3.5" />Add
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
