@@ -6,7 +6,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
-  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase,
+  Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
