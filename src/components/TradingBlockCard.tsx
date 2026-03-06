@@ -255,48 +255,46 @@ const TradingBlockCard = ({ schedule }: TradingBlockCardProps) => {
 
           return (
             <motion.div key={item.id} layout className={cn("border rounded-xl overflow-hidden transition-all", isMine ? "border-primary/20 bg-primary/[0.02]" : "border-border")}>
-              <div className="flex items-center gap-3 p-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setExpandedId(expanded ? null : item.id)}>
-                {/* Shift badge stack */}
-                <div className="relative shrink-0">
-                  <div className={cn("w-12 h-12 rounded-xl flex flex-col items-center justify-center", shiftColorMap[primaryShift.shift])}>
-                    <PrimaryIcon className="w-4 h-4" />
-                    <span className="text-[9px] font-bold mt-0.5">Mar {primaryShift.day}</span>
-                  </div>
-                  {isMulti && (
-                    <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center text-[9px] font-bold">
-                      {item.shifts.length}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
+              <div className="p-4 cursor-pointer active:bg-muted/30 transition-colors" onClick={() => setExpandedId(expanded ? null : item.id)}>
+                {/* Mobile-first: flat card layout */}
+                {/* Header: name + role + badges */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
                     <span className="text-sm font-semibold">{item.staffName}</span>
-                    <Badge className={cn("text-[9px]", roleBadgeMap[item.role])}>{item.role}</Badge>
+                    <Badge className={cn("text-[9px] sm:text-[10px]", roleBadgeMap[item.role])}>{item.role}</Badge>
                     {isMine && <Badge variant="outline" className="text-[9px]">Yours</Badge>}
-                    {isMulti && <Badge variant="secondary" className="text-[9px] gap-0.5"><Layers className="w-2.5 h-2.5" />{item.shifts.length} shifts</Badge>}
-                    {hasPartial && <Badge variant="outline" className="text-[9px] border-shift-mid/40 text-shift-mid">Partial</Badge>}
                   </div>
-                  {/* Show all shifts inline */}
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {item.shifts.map((s, i) => (
-                      <ShiftBadge key={i} day={s.day} shift={s.shift} coverage={s.coverage} />
-                    ))}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {hasOffers && (
+                      <Badge variant="secondary" className="text-[10px] gap-1 min-h-[28px] min-w-[28px] justify-center">
+                        <Flame className="w-3 h-3" />{item.offers.length}
+                      </Badge>
+                    )}
+                    {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                   </div>
-                  {item.note && (
-                    <div className="flex items-start gap-1.5 mt-1.5 px-2 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/20">
-                      <MessageSquare className="w-3 h-3 text-amber-600 mt-0.5 shrink-0" />
-                      <p className="text-xs font-medium text-amber-700 dark:text-amber-400">{item.note}</p>
-                    </div>
-                  )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {hasOffers && (
-                    <Badge variant="secondary" className="text-[10px] gap-1"><Flame className="w-3 h-3" />{item.offers.length}</Badge>
-                  )}
-                  <span className="text-xs text-muted-foreground hidden sm:block">{item.listedAt}</span>
-                  {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                {/* Subtitle: shift badges inline */}
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {item.shifts.map((s, i) => (
+                    <ShiftBadge key={i} day={s.day} shift={s.shift} coverage={s.coverage} />
+                  ))}
+                  {isMulti && <Badge variant="secondary" className="text-[9px] gap-0.5"><Layers className="w-2.5 h-2.5" />{item.shifts.length} shifts</Badge>}
+                  {hasPartial && <Badge variant="outline" className="text-[9px] border-shift-mid/40 text-shift-mid">Partial</Badge>}
+                </div>
+
+                {/* Note: full-width, no nesting */}
+                {item.note && (
+                  <p className="text-xs sm:text-sm text-foreground/70 mt-2 leading-relaxed">
+                    <MessageSquare className="w-3 h-3 text-amber-600 inline mr-1.5 -mt-0.5" />
+                    {item.note}
+                  </p>
+                )}
+
+                {/* Meta row */}
+                <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
+                  <span>{item.listedAt}</span>
+                  <Badge variant="outline" className="text-[9px] gap-1"><ArrowLeftRight className="w-2.5 h-2.5" />{acceptLabels[item.willingToAccept]}</Badge>
                 </div>
               </div>
 
