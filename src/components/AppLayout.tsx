@@ -132,7 +132,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 <NotificationBell />
                 <div className="hidden sm:flex items-center gap-2">
                   <Link
-                    to="/profile"
+                    to="/my-profile"
                     className="flex items-center gap-2 rounded-md px-2 py-1 -mx-2 -my-1 hover:bg-sidebar-accent/50 transition-colors"
                   >
                     <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
