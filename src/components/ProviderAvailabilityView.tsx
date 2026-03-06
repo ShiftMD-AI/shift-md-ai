@@ -298,6 +298,9 @@ General notes: ${generalNotes || "None"}
         )}
       </div>
 
+      {/* Scheduling Preferences */}
+      <ProviderPreferencesCard isPublished={isPublished} />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Calendar */}
         <Card className="lg:col-span-2">
