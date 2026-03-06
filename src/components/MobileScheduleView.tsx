@@ -214,6 +214,29 @@ const MobileScheduleView = ({
           {justMe ? "Just Me" : "Full Team"}
         </Button>
       </div>
+      {/* Shift Type Filter Chips */}
+      <div className="flex justify-center gap-1.5 pb-3 px-1">
+        {shiftTypes.map((shift) => {
+          const Icon = shiftIcons[shift];
+          const active = activeShiftFilters.has(shift);
+          return (
+            <button
+              key={shift}
+              onClick={() => toggleShiftFilter(shift)}
+              className={cn(
+                "flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition-all border",
+                active
+                  ? shiftBgColor[shift]
+                  : "bg-muted/30 border-transparent text-muted-foreground opacity-50"
+              )}
+            >
+              <Icon className="w-3 h-3" />
+              {shift}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Week Strip Calendar */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         {/* Day name headers */}
