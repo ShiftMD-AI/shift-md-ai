@@ -21,6 +21,7 @@ import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
 import PlanSelection from "@/pages/PlanSelection";
+import MarketingSite from "@/pages/MarketingSite";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
