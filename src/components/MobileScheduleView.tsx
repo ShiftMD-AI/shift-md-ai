@@ -178,7 +178,7 @@ const MobileScheduleView = ({
   return (
     <div className="space-y-0">
       {/* Month Header */}
-      <div className="flex items-center justify-between px-1 pb-3">
+      <div className="flex items-center justify-between px-1 pb-2">
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.max(0, selectedMonth - 1))} disabled={selectedMonth === 0}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
@@ -188,6 +188,18 @@ const MobileScheduleView = ({
         </Button>
       </div>
 
+      {/* Just Me Toggle */}
+      <div className="flex justify-center pb-3">
+        <Button
+          size="sm"
+          variant={justMe ? "default" : "outline"}
+          className="text-xs h-8 gap-1.5 rounded-full px-4"
+          onClick={() => setJustMe(!justMe)}
+        >
+          <User className="w-3.5 h-3.5" />
+          {justMe ? "Just Me" : "Full Team"}
+        </Button>
+      </div>
       {/* Week Strip Calendar */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         {/* Day name headers */}
