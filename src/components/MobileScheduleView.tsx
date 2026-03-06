@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
   ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User,
@@ -70,6 +70,119 @@ interface MobileScheduleViewProps {
   premiumKeys?: Set<string>;
   onShiftClick?: (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => void;
   showMode?: "my-schedule" | "full-schedule";
+}
+
+const LONG_PRESS_DURATION = 500;
+
+function LongPressStaffRow({
+  assignment: a,
+  isSelf,
+  canTrade,
+  selfId,
+  onTrade,
+}: {
+  assignment: ShiftAssignment;
+  isSelf: boolean;
+  canTrade: boolean;
+  selfId: string;
+  onTrade: () => void;
+}) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pressing, setPressing] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const didLongPress = useRef(false);
+
+  const startPress = useCallback(() => {
+    if (!canTrade) return;
+    didLongPress.current = false;
+    setPressing(true);
+    timerRef.current = setTimeout(() => {
+      didLongPress.current = true;
+      setPressing(false);
+      setShowHint(true);
+      // Trigger haptic if available
+      if (navigator.vibrate) navigator.vibrate(30);
+      onTrade();
+      setTimeout(() => setShowHint(false), 1200);
+    }, LONG_PRESS_DURATION);
+  }, [canTrade, onTrade]);
+
+  const cancelPress = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setPressing(false);
+  }, []);
+
+  const handleClick = useCallback(() => {
+    if (didLongPress.current) return;
+    if (!canTrade) return;
+    // Show a brief hint that long-press is needed
+    setShowHint(true);
+    setTimeout(() => setShowHint(false), 1500);
+  }, [canTrade]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return (
+    <div
+      onTouchStart={startPress}
+      onTouchEnd={cancelPress}
+      onTouchCancel={cancelPress}
+      onMouseDown={startPress}
+      onMouseUp={cancelPress}
+      onMouseLeave={cancelPress}
+      onClick={handleClick}
+      className={cn(
+        "flex items-center gap-2.5 py-2 px-2.5 rounded-lg transition-all relative select-none",
+        isSelf
+          ? "bg-primary/10 ring-1 ring-primary/20"
+          : "bg-background/60",
+        canTrade && "cursor-pointer",
+        pressing && "scale-[0.97] bg-accent/40"
+      )}
+    >
+      {/* Progress ring on long press */}
+      {pressing && (
+        <div className="absolute inset-0 rounded-lg border-2 border-primary/40 animate-pulse pointer-events-none" />
+      )}
+      {/* Avatar circle */}
+      <div className={cn(
+        "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0",
+        isSelf
+          ? "bg-primary text-primary-foreground"
+          : roleColorMap[a.role]
+      )}>
+        {a.staffName.split(" ").map(n => n[0]).join("")}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
+          {a.staffName}
+          {isSelf && <span className="text-[10px] font-normal text-primary/70 ml-1">(You)</span>}
+        </p>
+        <p className="text-[11px] text-muted-foreground">{a.role}</p>
+      </div>
+      {canTrade && !showHint && (
+        <Repeat2 className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+      )}
+      {/* Long-press hint */}
+      <AnimatePresence>
+        {showHint && canTrade && !pressing && (
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            className="text-[10px] font-medium text-primary shrink-0 flex items-center gap-1"
+          >
+            <Repeat2 className="w-3 h-3" />
+            Hold to trade
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 const MobileScheduleView = ({
@@ -394,37 +507,14 @@ const MobileScheduleView = ({
                         const canTrade = !isSelf && effectiveMode === "full-schedule";
 
                         return (
-                          <div
+                          <LongPressStaffRow
                             key={i}
-                            onClick={() => canTrade && onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
-                            className={cn(
-                              "flex items-center gap-2.5 py-2 px-2.5 rounded-lg transition-colors",
-                              isSelf
-                                ? "bg-primary/10 ring-1 ring-primary/20"
-                                : "bg-background/60",
-                              canTrade && "active:bg-background cursor-pointer"
-                            )}
-                          >
-                            {/* Avatar circle */}
-                            <div className={cn(
-                              "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0",
-                              isSelf
-                                ? "bg-primary text-primary-foreground"
-                                : roleColorMap[a.role]
-                            )}>
-                              {a.staffName.split(" ").map(n => n[0]).join("")}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
-                                {a.staffName}
-                                {isSelf && <span className="text-[10px] font-normal text-primary/70 ml-1">(You)</span>}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">{a.role}</p>
-                            </div>
-                            {canTrade && (
-                              <Repeat2 className="w-4 h-4 text-muted-foreground/40 shrink-0" />
-                            )}
-                          </div>
+                            assignment={a}
+                            isSelf={isSelf}
+                            canTrade={canTrade}
+                            selfId={selfId}
+                            onTrade={() => onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
+                          />
                         );
                       })}
                     </div>
