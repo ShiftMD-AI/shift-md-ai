@@ -275,7 +275,7 @@ const MobileScheduleView = ({
             <p className="text-xs text-muted-foreground">
               {selectedDayAssignments.length === 0
                 ? "No shifts scheduled"
-                : showMode === "my-schedule"
+                : effectiveMode === "my-schedule"
                   ? `${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
                   : `${selectedDayAssignments.reduce((sum, s) => sum + s.assignments.length, 0)} staff across ${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
               }
