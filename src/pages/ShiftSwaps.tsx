@@ -14,18 +14,19 @@ import { cn } from "@/lib/utils";
 import { tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
 import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
 import TradingBlockCard from "@/components/TradingBlockCard";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const mockSchedule = buildMockSchedule();
 
 const SELF_ID = "1";
 
-const statusConfig: Record<SwapStatus, { label: string; color: string; icon: typeof Clock }> = {
-  proposed:      { label: "Open Proposal",    color: "bg-shift-morning/15 text-shift-morning", icon: Send },
-  countered:     { label: "Counter Offered",  color: "bg-shift-mid/15 text-shift-mid",         icon: MessageSquare },
-  agreed:        { label: "Agreed",           color: "bg-status-covered/15 text-status-covered", icon: Check },
-  pending_admin: { label: "Awaiting Admin",   color: "bg-shift-evening/15 text-shift-evening", icon: ShieldCheck },
-  approved:      { label: "Approved",         color: "bg-status-covered/15 text-status-covered", icon: Check },
-  denied:        { label: "Denied",           color: "bg-destructive/15 text-destructive",     icon: X },
+const statusConfig: Record<SwapStatus, { label: string; shortLabel: string; color: string; icon: typeof Clock }> = {
+  proposed:      { label: "Open Proposal",    shortLabel: "Open",     color: "bg-shift-morning/15 text-shift-morning", icon: Send },
+  countered:     { label: "Counter Offered",  shortLabel: "Counter",  color: "bg-shift-mid/15 text-shift-mid",         icon: MessageSquare },
+  agreed:        { label: "Agreed",           shortLabel: "Agreed",   color: "bg-status-covered/15 text-status-covered", icon: Check },
+  pending_admin: { label: "Awaiting Admin",   shortLabel: "Pending",  color: "bg-shift-evening/15 text-shift-evening", icon: ShieldCheck },
+  approved:      { label: "Approved",         shortLabel: "Approved", color: "bg-status-covered/15 text-status-covered", icon: Check },
+  denied:        { label: "Denied",           shortLabel: "Denied",   color: "bg-destructive/15 text-destructive",     icon: X },
 };
 
 const SwapCard = ({ swap, isAdmin, onAction }: {
@@ -34,6 +35,7 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
   onAction: (id: number, action: string) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const isMobile = useIsMobile();
   const status = statusConfig[swap.status];
   const StatusIcon = status.icon;
   const isSelf = swap.proposerId === SELF_ID || swap.recipientId === SELF_ID;
@@ -43,49 +45,51 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
   return (
     <Card className={cn("transition-all", isSelf && !isAdmin && "ring-1 ring-primary/20")}>
       <CardContent className="p-0">
+        {/* Mobile: stacked layout */}
         <div
-          className="flex items-start gap-3 p-4 cursor-pointer"
+          className="p-4 cursor-pointer active:bg-muted/30 transition-colors"
           onClick={() => setExpanded(!expanded)}
         >
-          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
-            <ArrowLeftRight className="w-4 h-4 text-muted-foreground" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+          {/* Top row: names + status */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
               <span className="font-semibold text-sm">{swap.proposerName}</span>
               {isOneSided ? (
-                <Badge variant="outline" className="text-[10px]">Open trade</Badge>
+                <Badge variant="outline" className="text-[10px]">Open</Badge>
               ) : (
                 <>
-                  <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                  <ArrowRight className="w-3 h-3 text-muted-foreground shrink-0" />
                   <span className="font-semibold text-sm">{swap.recipientName || "Anyone"}</span>
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 mt-1.5 text-xs">
-              <div className="px-2 py-1 rounded bg-muted">
-                <span className="text-muted-foreground">Giving: </span>
-                <span className="font-medium">{swap.offering.date} · {swap.offering.shift}</span>
-              </div>
-              {swap.requesting && (
-                <>
-                  <ArrowLeftRight className="w-3 h-3 text-muted-foreground" />
-                  <div className="px-2 py-1 rounded bg-muted">
-                    <span className="text-muted-foreground">Wants: </span>
-                    <span className="font-medium">{swap.requesting.date} · {swap.requesting.shift}</span>
-                  </div>
-                </>
-              )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Badge className={cn("text-[10px] border-0 gap-1 whitespace-nowrap", status.color)}>
+                <StatusIcon className="w-3 h-3" />
+                {isMobile ? status.shortLabel : status.label}
+              </Badge>
+              {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">"{swap.reason}" · {swap.createdAt}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Badge className={cn("text-[10px] border-0 gap-1", status.color)}>
-              <StatusIcon className="w-3 h-3" />
-              {status.label}
-            </Badge>
-            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+
+          {/* Shift details - stacked on mobile */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 mt-2">
+            <div className="px-2.5 py-1.5 rounded bg-muted text-xs">
+              <span className="text-muted-foreground">Giving: </span>
+              <span className="font-medium">{swap.offering.date} · {swap.offering.shift}</span>
+            </div>
+            {swap.requesting && (
+              <>
+                <ArrowLeftRight className="w-3 h-3 text-muted-foreground hidden sm:block" />
+                <div className="px-2.5 py-1.5 rounded bg-muted text-xs">
+                  <span className="text-muted-foreground">Wants: </span>
+                  <span className="font-medium">{swap.requesting.date} · {swap.requesting.shift}</span>
+                </div>
+              </>
+            )}
           </div>
+
+          <p className="text-xs text-muted-foreground mt-2 line-clamp-2">"{swap.reason}" · {swap.createdAt}</p>
         </div>
 
         <AnimatePresence>
@@ -132,13 +136,13 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-2 mt-3 flex-wrap">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-3">
                   {isAdmin && swap.status === "pending_admin" && (
                     <>
-                      <Button size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive text-xs" onClick={() => onAction(swap.id, "deny")}>
+                      <Button size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "deny")}>
                         <X className="w-3 h-3" />Deny
                       </Button>
-                      <Button size="sm" className="gap-1 text-xs" onClick={() => onAction(swap.id, "approve")}>
+                      <Button size="sm" className="gap-1 text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "approve")}>
                         <Check className="w-3 h-3" />Approve Swap
                       </Button>
                     </>
@@ -150,25 +154,25 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
                       )}
                       {swap.status === "proposed" && (isRecipient || !swap.recipientId) && !isSelf && (
                         <>
-                          <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => onAction(swap.id, "counter")}>
+                          <Button size="sm" variant="outline" className="gap-1 text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "counter")}>
                             <MessageSquare className="w-3 h-3" />Counter Offer
                           </Button>
-                          <Button size="sm" className="gap-1 text-xs" onClick={() => onAction(swap.id, "accept")}>
+                          <Button size="sm" className="gap-1 text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "accept")}>
                             <Check className="w-3 h-3" />Accept Trade
                           </Button>
                         </>
                       )}
                       {swap.status === "proposed" && !swap.recipientId && !isSelf && (
-                        <Button size="sm" className="gap-1 text-xs" onClick={() => onAction(swap.id, "claim")}>
+                        <Button size="sm" className="gap-1 text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "claim")}>
                           <User className="w-3 h-3" />Claim This Shift
                         </Button>
                       )}
                       {swap.status === "countered" && swap.proposerId === SELF_ID && (
                         <>
-                          <Button size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive text-xs" onClick={() => onAction(swap.id, "reject_counter")}>
+                          <Button size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "reject_counter")}>
                             <X className="w-3 h-3" />Decline Counter
                           </Button>
-                          <Button size="sm" className="gap-1 text-xs" onClick={() => onAction(swap.id, "accept_counter")}>
+                          <Button size="sm" className="gap-1 text-xs min-h-[44px] sm:min-h-0" onClick={() => onAction(swap.id, "accept_counter")}>
                             <Check className="w-3 h-3" />Accept Counter
                           </Button>
                         </>
@@ -193,6 +197,7 @@ const SwapCard = ({ swap, isAdmin, onAction }: {
 const ShiftSwaps = () => {
   const { role } = useViewRole();
   const isAdmin = role === "admin";
+  const isMobile = useIsMobile();
   const { toast } = useToast();
   const { data: fetchedSwaps = [] } = useShiftSwaps();
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
@@ -240,58 +245,88 @@ const ShiftSwaps = () => {
   const deniedSwaps = swaps.filter((s) => s.status === "denied");
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={cn("space-y-4 sm:space-y-6", !isAdmin && "pb-20 sm:pb-0")}>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Shift Swaps</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Shift Swaps</h1>
+          <p className="text-sm text-muted-foreground mt-0.5 sm:mt-1">
             {isAdmin ? "Review and approve agreed swaps" : "Propose, negotiate, and trade shifts"}
           </p>
         </div>
-        {!isAdmin && (
+        {/* Desktop propose button */}
+        {!isAdmin && !isMobile && (
           <Button className="gap-2">
             <Plus className="w-4 h-4" />Propose Trade
           </Button>
         )}
       </div>
 
-      {/* Workflow explainer for providers */}
+      {/* Workflow stepper — vertical on mobile, horizontal on desktop */}
       {!isAdmin && (
-        <div className="flex items-center gap-6 text-xs text-muted-foreground p-3 rounded-lg bg-muted/50 border border-border">
-          <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-morning/15 flex items-center justify-center"><Send className="w-2.5 h-2.5 text-shift-morning" /></div>Propose</div>
-          <ArrowRight className="w-3 h-3" />
-          <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-mid/15 flex items-center justify-center"><MessageSquare className="w-2.5 h-2.5 text-shift-mid" /></div>Negotiate</div>
-          <ArrowRight className="w-3 h-3" />
-          <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-status-covered/15 flex items-center justify-center"><Check className="w-2.5 h-2.5 text-status-covered" /></div>Agree</div>
-          <ArrowRight className="w-3 h-3" />
-          <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-evening/15 flex items-center justify-center"><ShieldCheck className="w-2.5 h-2.5 text-shift-evening" /></div>Admin Approves</div>
+        <div className="p-3 rounded-lg bg-muted/50 border border-border">
+          {/* Mobile: compact vertical */}
+          <div className="flex sm:hidden items-center gap-3 overflow-x-auto no-scrollbar">
+            {[
+              { icon: Send, label: "Propose", color: "bg-shift-morning/15 text-shift-morning" },
+              { icon: MessageSquare, label: "Negotiate", color: "bg-shift-mid/15 text-shift-mid" },
+              { icon: Check, label: "Agree", color: "bg-status-covered/15 text-status-covered" },
+              { icon: ShieldCheck, label: "Admin OK", color: "bg-shift-evening/15 text-shift-evening" },
+            ].map((step, i) => (
+              <div key={step.label} className="flex items-center gap-2 shrink-0">
+                {i > 0 && <ArrowRight className="w-3 h-3 text-muted-foreground shrink-0" />}
+                <div className="flex items-center gap-1.5">
+                  <div className={cn("w-6 h-6 rounded-full flex items-center justify-center shrink-0", step.color)}>
+                    <step.icon className="w-3 h-3" />
+                  </div>
+                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">{step.label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Desktop: horizontal */}
+          <div className="hidden sm:flex items-center gap-6 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-morning/15 flex items-center justify-center"><Send className="w-2.5 h-2.5 text-shift-morning" /></div>Propose</div>
+            <ArrowRight className="w-3 h-3" />
+            <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-mid/15 flex items-center justify-center"><MessageSquare className="w-2.5 h-2.5 text-shift-mid" /></div>Negotiate</div>
+            <ArrowRight className="w-3 h-3" />
+            <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-status-covered/15 flex items-center justify-center"><Check className="w-2.5 h-2.5 text-status-covered" /></div>Agree</div>
+            <ArrowRight className="w-3 h-3" />
+            <div className="flex items-center gap-1.5"><div className="w-5 h-5 rounded-full bg-shift-evening/15 flex items-center justify-center"><ShieldCheck className="w-2.5 h-2.5 text-shift-evening" /></div>Admin Approves</div>
+          </div>
         </div>
       )}
 
       <Tabs defaultValue="trading-block">
-        <TabsList>
-          <TabsTrigger value="trading-block" className="gap-1.5">
-            <Package className="w-3.5 h-3.5" />
-            Trading Block
-            {tradingBlock.length > 0 && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{tradingBlock.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="pending" className="gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Pending Approval
-            {pendingAdminSwaps.length > 0 && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{pendingAdminSwaps.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="approved" className="gap-1.5">
-            <Check className="w-3.5 h-3.5" />
-            Approved
-            {approvedSwaps.length > 0 && (
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0">{approvedSwaps.length}</Badge>
-            )}
-          </TabsTrigger>
-        </TabsList>
+        {/* Scrollable tab bar with fade indicators */}
+        <div className="relative">
+          <div className="overflow-x-auto no-scrollbar">
+            <TabsList className="w-auto inline-flex min-w-full sm:min-w-0">
+              <TabsTrigger value="trading-block" className="gap-1.5 min-h-[44px] sm:min-h-0 whitespace-nowrap text-xs sm:text-sm px-3 sm:px-4">
+                <Package className="w-3.5 h-3.5" />
+                <span>Trading Block</span>
+                {tradingBlock.length > 0 && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{tradingBlock.length}</Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="pending" className="gap-1.5 min-h-[44px] sm:min-h-0 whitespace-nowrap text-xs sm:text-sm px-3 sm:px-4">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Pending</span>
+                {pendingAdminSwaps.length > 0 && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{pendingAdminSwaps.length}</Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="approved" className="gap-1.5 min-h-[44px] sm:min-h-0 whitespace-nowrap text-xs sm:text-sm px-3 sm:px-4">
+                <Check className="w-3.5 h-3.5" />
+                <span>Approved</span>
+                {approvedSwaps.length > 0 && (
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0">{approvedSwaps.length}</Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          {/* Right fade indicator */}
+          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent pointer-events-none sm:hidden" />
+        </div>
 
         {/* Trading Block */}
         <TabsContent value="trading-block" className="space-y-4 mt-4">
@@ -340,6 +375,15 @@ const ShiftSwaps = () => {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Sticky mobile Propose Trade button */}
+      {!isAdmin && isMobile && (
+        <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-3 pt-2 bg-gradient-to-t from-background via-background to-transparent">
+          <Button className="w-full gap-2 min-h-[48px] text-base font-semibold shadow-lg">
+            <Plus className="w-5 h-5" />Propose Trade
+          </Button>
+        </div>
+      )}
     </motion.div>
   );
 };
