@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { openStripeCheckout } from "@/lib/stripePlans";
+import { openStripeCheckout, stripePaymentLinks } from "@/lib/stripePlans";
 import CalendarSyncCard from "@/components/CalendarSyncCard";
 import { cn } from "@/lib/utils";
 
