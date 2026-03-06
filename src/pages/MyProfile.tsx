@@ -358,6 +358,22 @@ const MyProfile = () => {
                 <Button variant="outline" size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" />Add Location</Button>
               </CardContent>
             </Card>
+            <Card>
+              <CardContent className="p-4 flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <p className="text-sm font-medium">Need additional users?</p>
+                  <p className="text-xs text-muted-foreground">Add extra team members for $12/mo each</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />Add User — $12/mo
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
         )}
       </Tabs>
