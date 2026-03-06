@@ -23,6 +23,7 @@ export interface StaffMember {
   initials: string;
   onCallEligible: boolean;
   userId?: string | null;
+  locations?: string[];
   rotationPattern?: {
     frequency: RotationFrequency;
     blockFridayBefore: boolean;
