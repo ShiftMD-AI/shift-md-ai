@@ -44,7 +44,17 @@ const StaffRoster = () => {
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Staff Roster</h1>
           <p className="text-muted-foreground mt-1">{staffMembers.length} team members</p>
         </div>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+        <div className="flex gap-2">
+          <Button className="gap-2"><Plus className="w-4 h-4" />Add Staff</Button>
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => window.open(stripePaymentLinks.add_user, "_blank")}
+          >
+            <UserPlus className="w-4 h-4" />
+            Add User — $12/mo
+          </Button>
+        </div>
       </motion.div>
 
       <motion.div variants={item} className="flex gap-2">
