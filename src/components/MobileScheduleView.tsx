@@ -394,37 +394,14 @@ const MobileScheduleView = ({
                         const canTrade = !isSelf && effectiveMode === "full-schedule";
 
                         return (
-                          <div
+                          <LongPressStaffRow
                             key={i}
-                            onClick={() => canTrade && onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
-                            className={cn(
-                              "flex items-center gap-2.5 py-2 px-2.5 rounded-lg transition-colors",
-                              isSelf
-                                ? "bg-primary/10 ring-1 ring-primary/20"
-                                : "bg-background/60",
-                              canTrade && "active:bg-background cursor-pointer"
-                            )}
-                          >
-                            {/* Avatar circle */}
-                            <div className={cn(
-                              "w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0",
-                              isSelf
-                                ? "bg-primary text-primary-foreground"
-                                : roleColorMap[a.role]
-                            )}>
-                              {a.staffName.split(" ").map(n => n[0]).join("")}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
-                                {a.staffName}
-                                {isSelf && <span className="text-[10px] font-normal text-primary/70 ml-1">(You)</span>}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">{a.role}</p>
-                            </div>
-                            {canTrade && (
-                              <Repeat2 className="w-4 h-4 text-muted-foreground/40 shrink-0" />
-                            )}
-                          </div>
+                            assignment={a}
+                            isSelf={isSelf}
+                            canTrade={canTrade}
+                            selfId={selfId}
+                            onTrade={() => onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
+                          />
                         );
                       })}
                     </div>
