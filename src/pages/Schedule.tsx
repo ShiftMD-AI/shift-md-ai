@@ -93,7 +93,7 @@ const AdminSchedule = () => {
   const daysInMonth = monthInfo.days;
 
   const [schedule, setSchedule] = useState(() => isDemo ? buildMockSchedule() : {});
-  const [showPayPeriods, setShowPayPeriods] = useState(true);
+  
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterLocation, setFilterLocation] = useState<string>("all");
   const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
