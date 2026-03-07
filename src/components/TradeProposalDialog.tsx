@@ -367,30 +367,36 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                 <div className="space-y-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">You Get</p>
                   {initTheirShifts.map((s, i) => (
-                    <ShiftCard key={`${s.day}-${s.shift}`} shift={s} onCoverageChange={(c) => updateTheirCoverage(i, c)} onRemove={i > 0 ? () => setTheirShifts(prev => prev.filter((_, j) => j !== i)) : undefined} />
+                    <ShiftCard key={`${s.day}-${s.shift}-${s.staffId}`} shift={s} onCoverageChange={(c) => updateTheirCoverage(i, c)} onRemove={() => setTheirShifts(prev => prev.filter((_, j) => j !== i))} />
                   ))}
-                  {initTheirShifts.length < 4 && targetOtherShifts.length > 0 && (
+                  {initTheirShifts.length < 4 && (targetOtherShifts.length > 0 || allOtherShifts.length > 0) && (
                     showTheirPicker ? (
-                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-border rounded-xl bg-card p-2.5 space-y-2 max-h-[140px] overflow-y-auto">
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-border rounded-xl bg-card p-2.5 space-y-2 max-h-[180px] overflow-y-auto">
                         <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-semibold text-muted-foreground">{targetName}'s shifts</p>
+                          <p className="text-[10px] font-semibold text-muted-foreground">{targetShift ? `${targetName}'s shifts` : "Pick a shift"}</p>
                           <button onClick={() => setShowTheirPicker(false)}><X className="w-3 h-3 text-muted-foreground" /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-1">
-                          {targetOtherShifts.slice(0, 8).map(s => {
+                          {(targetShift ? targetOtherShifts : allOtherShifts).slice(0, 12).map(s => {
                             const SIcon = shiftIcons[s.shift];
                             return (
-                              <button key={`${s.day}-${s.shift}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left">
+                              <button key={`${s.day}-${s.shift}-${s.staffId}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left">
                                 <div className={cn("w-4 h-4 rounded flex items-center justify-center", shiftColorMap[s.shift])}><SIcon className="w-2.5 h-2.5" /></div>
-                                <div><p className="text-[10px] font-medium">Mar {s.day}</p><p className="text-[8px] text-muted-foreground">{s.shift}</p></div>
+                                <div>
+                                  <p className="text-[10px] font-medium">Mar {s.day}</p>
+                                  <p className="text-[8px] text-muted-foreground">{!targetShift ? s.staffName.split(" ").slice(-1)[0] + " · " : ""}{s.shift}</p>
+                                </div>
                               </button>
                             );
                           })}
                         </div>
                       </motion.div>
                     ) : (
-                      <AddShiftButton onClick={() => setShowTheirPicker(true)} label="Request another" />
+                      <AddShiftButton onClick={() => setShowTheirPicker(true)} label={initTheirShifts.length === 0 ? "Pick a shift to request" : "Request another"} />
                     )
+                  )}
+                  {initTheirShifts.length === 0 && allOtherShifts.length === 0 && !targetShift && !showTheirPicker && (
+                    <AddShiftButton onClick={() => setShowTheirPicker(true)} label="Pick a shift to request" />
                   )}
                 </div>
               </div>
