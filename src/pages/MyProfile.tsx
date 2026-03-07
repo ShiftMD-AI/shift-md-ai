@@ -372,7 +372,7 @@ const MyProfile = () => {
                       <p className="text-sm font-medium">Additional Location</p>
                       <p className="text-xs text-muted-foreground">$99/mo per extra location</p>
                     </div>
-                    <Button variant="outline" size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" />Add</Button>
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddLocationDialog(true)}><Plus className="w-3.5 h-3.5" />Add</Button>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
                     <div>
