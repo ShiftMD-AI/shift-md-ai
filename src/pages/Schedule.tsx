@@ -6,7 +6,7 @@ import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight,
 } from "lucide-react";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,8 @@ import {
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useLeaveRequests } from "@/hooks/useLeaveRequests";
 import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
