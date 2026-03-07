@@ -36,6 +36,7 @@ import { useLeaveRequests } from "@/hooks/useLeaveRequests";
 import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { stripePaymentLinks } from "@/lib/stripePlans";
+import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
