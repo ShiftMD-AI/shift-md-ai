@@ -504,8 +504,12 @@ const UnifiedChatPanel = () => {
               {view === "dm-chat" && activeDmPartner && (
                 <>
                   <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+                    <div className="flex items-center justify-center gap-1.5 py-2 px-3 mx-auto rounded-lg bg-muted/50 w-fit">
+                      <Lock className="w-3 h-3 text-muted-foreground" />
+                      <p className="text-[10px] text-muted-foreground text-center">Messages are end-to-end encrypted and disappear after 24 hours</p>
+                    </div>
                     {dmChatMessages.length === 0 && (
-                      <p className="text-xs text-muted-foreground text-center py-8">No messages yet. Say hello! 👋</p>
+                      <p className="text-xs text-muted-foreground text-center py-6">No messages yet. Say hello! 👋</p>
                     )}
                     {dmChatMessages.map((msg) => (
                       <div key={msg.id} className={cn("flex", msg.sender_id === user?.id ? "justify-end" : "justify-start")}>
