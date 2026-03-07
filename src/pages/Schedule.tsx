@@ -702,7 +702,7 @@ const AdminSchedule = () => {
                                       className={cn(
                                         "p-1.5 align-top transition-colors",
                                         viewMode === "week" && "p-2",
-                                        showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
+                                        ppIdx % 2 === 1 && "bg-payperiod-b",
                                       )}
                                     >
                                       <div className={cn("min-h-[1.5rem]", viewMode === "week" && "min-h-[3rem]")}>
