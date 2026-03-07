@@ -305,10 +305,6 @@ const MyProfile = () => {
                   />
                 </div>
               ))}
-              <Button onClick={handleSave} disabled={!dirty || saving} className="gap-2 mt-2">
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Save Preferences
-              </Button>
             </CardContent>
           </Card>
 
