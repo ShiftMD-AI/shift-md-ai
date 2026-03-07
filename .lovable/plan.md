@@ -1,65 +1,41 @@
 
-## Phase 1 — COMPLETED
 
-### Database tables created:
-- `organizations` — multi-tenant clinic scoping
-- `user_roles` — admin/provider roles with `app_role` enum, linked to org
-- `staff_members` — full staff records with leave banks, rotation patterns, org scoping
-- `schedule_assignments` — per-day/shift assignments linked to staff and org
+## Launch Readiness Assessment
 
-### Security:
-- `has_role()` security definer function for RLS without recursion
-- `get_user_org_id()` helper for org-scoped access
-- RLS policies: org members read, admins write
+### What works today
+- Authentication: login, signup, email verification, Google/Apple OAuth, demo account, password reset
+- Admin onboarding: multi-step wizard creates org, roles, staff, clinic config, team rules
+- Subscription: Stripe payment links, webhook mapping, nightly sync, trial/active/expired gating, add-on tracking
+- Schedule page: month/week navigation, quick-assign, save draft, publish, coverage gap detection
+- Staff roster, shift swaps, leave requests — all wired to DB with RLS
+- Notifications: DB triggers for swaps, leave, schedule publish
+- Plan limits: gates staff/location additions based on tier + add-ons
 
-### Code refactored:
-- `useOrganization` hook — fetches user's org and role from `user_roles`
-- `useStaffMembers` hook — fetches from DB (mock for demo users)
-- `useScheduleAssignments` / `useSaveSchedule` / `useAssignStaff` hooks
-- StaffRoster page — uses `useStaffMembers` hook
-- Schedule page — uses `useStaffMembers` and `useLeaveRequests` hooks
+### Blockers — must fix before launch
 
----
+1. **Schedule generation uses mock data, not AI or real logic.** `handleGenerate` calls `buildMockSchedule()` which returns random/hardcoded assignments. A real admin clicking "Generate" gets fake data — this is the core product feature and it does nothing real.
 
-## Phase 2 — COMPLETED
+2. **Provider onboarding is completely hardcoded.** `ProviderOnboarding.tsx` has `CLINIC_NAME = "Valley Urgent Care"`, `PROVIDER_NAME = "Mike Torres"`, etc. There is no invite system — Phase 4 item #1 (provider invite edge function) and #3 (wire provider onboarding) are unfinished.
 
-### Database tables created:
-- `shift_swaps` — with `swap_status` enum (proposed/countered/agreed/pending_admin/approved/denied)
-- `leave_requests` — with `leave_type` enum (PTO/Sick/CME) and `leave_status` enum (pending/approved/denied)
+3. **ClinicSettings uses mock data for team rules.** Phase 4 item #2 — imports `defaultTeamRules` from mockData instead of using `useTeamRules` hook.
 
-### Code refactored:
-- `useShiftSwaps` / `useUpdateSwapStatus` / `useCreateSwap` hooks
-- `useLeaveRequests` / `useCreateLeaveRequest` / `useUpdateLeaveStatus` hooks
-- ShiftSwaps page — uses `useShiftSwaps` hook
-- Schedule page — uses `useLeaveRequests` hook for assign dialog filtering
+4. **Clinic config hooks not built.** Phase 4 item #4 — shifts, coverage, pay periods are not loaded/saved from the `clinic_config` table.
 
----
+5. **Getting Started checklist is static.** Items are hardcoded `done: true/false` — not driven by actual completion state from the database.
 
-## Phase 3 — COMPLETED
+6. **Stripe payment links use test mode URLs.** The `stripePaymentLinks` in `stripePlans.ts` are `buy.stripe.com/test_*` — need live mode links before real customers can pay.
 
-### Database tables created:
-- `team_rules` — org-scoped scheduling rules with RLS
-- `clinic_config` — shifts, coverage, pay periods, clinic info (JSONB config per type/location)
+7. **No email delivery for invites/notifications.** DB triggers create notification rows but there's no edge function or integration that actually sends emails.
 
-### Notification triggers:
-- `notify_on_swap_insert` — notifies swap recipient
-- `notify_on_leave_status_change` — notifies staff on approve/deny
-- `notify_on_schedule_publish` — notifies all assigned staff
-- `notify_on_leave_request_insert` — notifies admins on new leave request
+### Summary
 
-### Admin onboarding wired:
-- Creates organization, admin role, staff records, clinic config, and team rules on launch
-- ProtectedRoute redirects users without an org to `/onboarding/admin`
-- Signup now shows email verification message instead of auto-login
+**Not launchable yet.** The four Phase 4 TODO items are all incomplete, and the core "Generate Schedule" feature produces mock output. The critical path to launch:
 
-### Code created:
-- `useTeamRules` / `useCreateTeamRule` / `useUpdateTeamRule` / `useDeleteTeamRule` hooks
+1. Wire real schedule generation (AI or constraint-based) to replace `buildMockSchedule()`
+2. Build provider invite flow (edge function sends email, provider onboarding reads invite token)
+3. Wire ClinicSettings and clinic config to DB
+4. Switch Stripe payment links from test to live mode
+5. Add email delivery for notifications
 
----
+Would you like me to plan implementation for any of these items?
 
-## Phase 4 — TODO
-
-1. **Provider invite edge function** — send email invites, link to provider onboarding
-2. **Wire ClinicSettings** — use `useTeamRules` hook instead of mock data
-3. **Wire ProviderOnboarding** — accept invite, create account, link to staff record
-4. **Clinic config hooks** — load/save shifts, coverage, pay periods from `clinic_config`
