@@ -834,49 +834,6 @@ const AdminSchedule = () => {
           {/* Missing Availability — admin only */}
           {isAdmin && (isCurrent || isFuture) && <MissingAvailabilityCard month={monthInfo.label} toast={toast} />}
 
-          {/* Pay Period Summary (Provider view) */}
-          {!isAdmin && isCurrent && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Download className="w-4 h-4 text-muted-foreground" />
-                  Pay Period Summary
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  {payPeriods.map((pp) => {
-                    let dayShifts = 0;
-                    let callShifts = 0;
-                    for (let d = pp.startDay; d <= pp.endDay; d++) {
-                      for (const s of dayShiftTypes) {
-                        if ((schedule[`${d}-${s}`] || []).some((a) => a.staffId === SELF_ID)) dayShifts++;
-                      }
-                      if ((schedule[`${d}-On-Call`] || []).some((a) => a.staffId === SELF_ID)) callShifts++;
-                    }
-                    return (
-                      <div key={pp.id} className={cn("p-4 rounded-lg border", pp.index % 2 === 0 ? "bg-card" : "bg-payperiod-b")}>
-                        <p className="text-xs font-semibold text-muted-foreground">{monthInfo.short} {pp.startDay}–{pp.endDay}</p>
-                        <div className="flex items-center gap-4 mt-2">
-                          <div>
-                            <p className="text-2xl font-bold">{dayShifts}</p>
-                            <p className="text-[10px] text-muted-foreground">Day Shifts</p>
-                          </div>
-                          <div>
-                            <p className="text-2xl font-bold text-shift-oncall">{callShifts}</p>
-                            <p className="text-[10px] text-muted-foreground">On-Call</p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <Button variant="outline" size="sm" className="mt-3 gap-1.5 text-xs">
-                  <Download className="w-3 h-3" /> Export CSV
-                </Button>
-              </CardContent>
-            </Card>
-          )}
         </>
       )}
 
