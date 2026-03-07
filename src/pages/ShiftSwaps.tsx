@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
 import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
 import TradingBlockCard from "@/components/TradingBlockCard";
+import TradeProposalDialog from "@/components/TradeProposalDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const mockSchedule = buildMockSchedule();
