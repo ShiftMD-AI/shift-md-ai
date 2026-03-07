@@ -242,49 +242,69 @@ const ClinicSettings = () => {
   const [globalPremium, setGlobalPremium] = useState(0);
   const [globalPremiumEnabled, setGlobalPremiumEnabled] = useState(false);
 
-  // Team Rules state
-  const [teamRules, setTeamRules] = useState<TeamRule[]>(() => [...defaultTeamRules]);
+  // Team Rules — load from DB
+  const { data: dbTeamRules = [], isLoading: loadingRules } = useTeamRules();
+  const createRuleMutation = useCreateTeamRule();
+  const updateRuleMutation = useUpdateTeamRule();
+  const deleteRuleMutation = useDeleteTeamRule();
+
+  // Local state for team rules (synced from DB)
+  const [teamRules, setTeamRules] = useState<TeamRule[]>([]);
+  useEffect(() => {
+    if (dbTeamRules.length > 0) setTeamRules(dbTeamRules);
+  }, [dbTeamRules]);
+
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [newRuleName, setNewRuleName] = useState("");
   const [newRuleDesc, setNewRuleDesc] = useState("");
   const [newRuleBadge, setNewRuleBadge] = useState("");
-  const [newRuleBadgeColor, setNewRuleBadgeColor] = useState<TeamRule["badgeColor"]>("amber");
+  const [newRuleBadgeColor, setNewRuleBadgeColor] = useState<string>("amber");
   const [newRuleSchedule, setNewRuleSchedule] = useState(false);
   const [showAddRule, setShowAddRule] = useState(false);
 
-  const addRule = () => {
+  const addRule = async () => {
     if (!newRuleName.trim() || !newRuleDesc.trim()) return;
     if (teamRules.length >= 20) {
       toast({ title: "Limit Reached", description: "Maximum 20 rules allowed.", variant: "destructive" });
       return;
     }
-    setTeamRules((prev) => [
-      ...prev,
-      {
-        id: `tr-${Date.now()}`,
+    try {
+      await createRuleMutation.mutateAsync({
         name: newRuleName.trim(),
         description: newRuleDesc.trim(),
         active: true,
-        badgeLabel: newRuleBadge.trim() || undefined,
-        badgeColor: newRuleBadge.trim() ? newRuleBadgeColor : undefined,
+        badgeLabel: newRuleBadge.trim() || null,
+        badgeColor: newRuleBadge.trim() ? newRuleBadgeColor : null,
         appliesToSchedule: newRuleSchedule,
-      },
-    ]);
-    setNewRuleName("");
-    setNewRuleDesc("");
-    setNewRuleBadge("");
-    setNewRuleSchedule(false);
-    setShowAddRule(false);
-    toast({ title: "Rule Added" });
+      });
+      setNewRuleName("");
+      setNewRuleDesc("");
+      setNewRuleBadge("");
+      setNewRuleSchedule(false);
+      setShowAddRule(false);
+      toast({ title: "Rule Added" });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
-  const deleteRule = (id: string) => {
-    setTeamRules((prev) => prev.filter((r) => r.id !== id));
-    toast({ title: "Rule Deleted" });
+  const deleteRule = async (id: string) => {
+    try {
+      await deleteRuleMutation.mutateAsync(id);
+      toast({ title: "Rule Deleted" });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
-  const toggleRule = (id: string) => {
-    setTeamRules((prev) => prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r)));
+  const toggleRule = async (id: string) => {
+    const rule = teamRules.find((r) => r.id === id);
+    if (!rule) return;
+    try {
+      await updateRuleMutation.mutateAsync({ id, active: !rule.active });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
   const handleSaveRules = () => {
