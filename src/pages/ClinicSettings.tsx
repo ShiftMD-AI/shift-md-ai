@@ -1124,4 +1124,149 @@ const StaffRosterSettingsTab = () => {
   );
 };
 
+/** Clinic Info tab with location management + PLG gate */
+const ClinicInfoTab = () => {
+  const { toast } = useToast();
+  const planLimits = usePlanLimits();
+  const { data: staffMembers = [] } = useStaffMembers();
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
+  // Derive current locations from staff
+  const allLocations = new Set<string>();
+  staffMembers.forEach((m) => {
+    (m.locations || []).forEach((l: string) => allLocations.add(l));
+  });
+  const locationList = Array.from(allLocations);
+
+  const handleAddLocation = () => {
+    if (!planLimits.canAddLocation) {
+      setShowUpgrade(true);
+      return;
+    }
+    toast({ title: "Add Location", description: "Tag a staff member with a new location name in the Staff Roster tab to register it." });
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Clinic Info</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="clinic-name">Clinic Name</Label>
+            <Input id="clinic-name" defaultValue="Chandler Urgent Care" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="address">Address</Label>
+            <Input id="address" defaultValue="3000 S Alma School Rd, Chandler, AZ 85248" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="timezone">Timezone</Label>
+            <Input id="timezone" defaultValue="America/Phoenix" disabled />
+          </div>
+          <Button>Save Changes</Button>
+        </CardContent>
+      </Card>
+
+      {/* Locations Card */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-secondary" />
+              Locations
+            </CardTitle>
+            <Badge variant="outline" className="text-xs">
+              {locationList.length} / {planLimits.planLocations} used
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {locationList.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No locations tagged yet. Add locations by tagging staff in the Staff Roster tab.</p>
+          ) : (
+            <div className="space-y-2">
+              {locationList.map((loc) => (
+                <div key={loc} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">{loc}</span>
+                  </div>
+                  <Badge variant="secondary" className="text-xs">
+                    {staffMembers.filter((m) => (m.locations || []).includes(loc)).length} staff
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Usage bar */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Location usage</span>
+              <span>{locationList.length} of {planLimits.planLocations}</span>
+            </div>
+            <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all",
+                  locationList.length >= planLimits.planLocations ? "bg-destructive" : "bg-primary"
+                )}
+                style={{ width: `${Math.min(100, (locationList.length / planLimits.planLocations) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <Button
+            variant={planLimits.canAddLocation ? "default" : "outline"}
+            className="w-full gap-2"
+            onClick={handleAddLocation}
+          >
+            {planLimits.canAddLocation ? (
+              <>
+                <Plus className="w-4 h-4" />
+                Add Location
+              </>
+            ) : (
+              <>
+                <MapPin className="w-4 h-4" />
+                Add Location — Upgrade Required
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Upgrade Dialog */}
+      {showUpgrade && (
+        <Card className="border-destructive/50 bg-destructive/5">
+          <CardContent className="pt-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-destructive" />
+              <h3 className="font-semibold">Location Limit Reached</h3>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Your <span className="font-medium capitalize">{planLimits.tier}</span> plan includes {planLimits.planLocations} location(s). Add more for $99/mo each.
+            </p>
+            <ul className="text-xs text-muted-foreground space-y-1.5 ml-1">
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-primary" /> Separate scheduling per site</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-primary" /> Location-specific shift rules</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-primary" /> Per-location analytics</li>
+            </ul>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowUpgrade(false)}>Cancel</Button>
+              <Button size="sm" className="gap-1" asChild>
+                <a href="https://buy.stripe.com/test_location_addon" target="_blank" rel="noopener noreferrer">
+                  Continue to Checkout
+                </a>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
 export default ClinicSettings;
