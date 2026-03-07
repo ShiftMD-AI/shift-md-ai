@@ -124,7 +124,7 @@ function buildScheduleContext(schedule: Record<string, ShiftAssignment[]>): stri
 /* ------------------------------------------------------------------ */
 const UnifiedChatPanel = () => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
 
   /* --- state --- */
   const [open, setOpen] = useState(false);
