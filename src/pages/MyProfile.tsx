@@ -275,6 +275,43 @@ const MyProfile = () => {
             </CardContent>
           </Card>
 
+          {/* Notification Preferences */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-secondary" />Notification Preferences
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-xs text-muted-foreground">Choose how you'd like to be notified when you receive a direct message or schedule update.</p>
+              {[
+                { key: "notification_in_app" as const, icon: Bell, label: "In-App Notifications", desc: "See alerts in your notification bell" },
+                { key: "notification_email" as const, icon: Mail, label: "Email Notifications", desc: "Receive an email for new messages" },
+                { key: "notification_sms" as const, icon: MessageSquare, label: "SMS / Text Notifications", desc: "Get a text message for urgent updates" },
+              ].map((n) => (
+                <div key={n.key} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                  <div className="flex items-center gap-3">
+                    <n.icon className="w-4 h-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium">{n.label}</p>
+                      <p className="text-[11px] text-muted-foreground">{n.desc}</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={getValue(n.key) === true || getValue(n.key) === "true"}
+                    onCheckedChange={(v) => {
+                      setField(n.key, v ? "true" : "false");
+                    }}
+                  />
+                </div>
+              ))}
+              <Button onClick={handleSave} disabled={!dirty || saving} className="gap-2 mt-2">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                Save Preferences
+              </Button>
+            </CardContent>
+          </Card>
+
           <CalendarSyncCard />
         </TabsContent>
 
