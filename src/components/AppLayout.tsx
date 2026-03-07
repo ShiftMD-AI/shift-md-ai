@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
-import ShiftBuddyChat from "@/components/ShiftBuddyChat";
-import DirectMessagesPanel from "@/components/DirectMessagesPanel";
+import UnifiedChatPanel from "@/components/UnifiedChatPanel";
 
 type ViewRole = "admin" | "provider";
 
@@ -193,11 +192,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           <div className="p-4 md:p-8 max-w-7xl mx-auto">{children}</div>
         </main>
 
-        {/* Direct Messages */}
-        <DirectMessagesPanel />
-
-        {/* Shift Buddy Chat */}
-        <ShiftBuddyChat />
+        {/* Unified Chat Panel */}
+        <UnifiedChatPanel />
       </div>
     </ViewRoleContext.Provider>
   );
