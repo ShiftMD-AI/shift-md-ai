@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff, UserPlus, X, Check, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useTeamRules, useCreateTeamRule, useUpdateTeamRule, useDeleteTeamRule } from "@/hooks/useTeamRules";
+import { useCoverageConfig, useSaveClinicConfig } from "@/hooks/useClinicConfig";
 import type { TeamRule } from "@/hooks/useTeamRules";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
@@ -1359,10 +1360,21 @@ const ClinicInfoTab = () => {
   );
 };
 
-/** Coverage Rules tab — per-location minimum staffing */
+/** Coverage Rules tab — per-location minimum staffing, persisted to clinic_config */
+type CoverageMap = Record<string, { shift: string; min: number }[]>;
+
+const defaultCoverageShifts = [
+  { shift: "Morning", min: 3 },
+  { shift: "Mid", min: 2 },
+  { shift: "Evening", min: 2 },
+];
+
 const CoverageTab = () => {
   const { toast } = useToast();
+  const { isDemo } = useAuth();
   const { data: staffMembers = [] } = useStaffMembers();
+  const { data: savedCoverage, isLoading } = useCoverageConfig();
+  const saveMutation = useSaveClinicConfig();
 
   // Derive unique locations from staff
   const allLocations = Array.from(
@@ -1372,16 +1384,18 @@ const CoverageTab = () => {
   const locations = ["Global (All Locations)", ...allLocations];
   const [selectedLoc, setSelectedLoc] = useState("Global (All Locations)");
 
-  const defaultShifts = [
-    { shift: "Morning", min: 3 },
-    { shift: "Mid", min: 2 },
-    { shift: "Evening", min: 2 },
-  ];
-
-  // Store coverage per location key
-  const [coverageMap, setCoverageMap] = useState<Record<string, { shift: string; min: number }[]>>({
-    "Global (All Locations)": defaultShifts.map((s) => ({ ...s })),
+  // Local state seeded from DB
+  const [coverageMap, setCoverageMap] = useState<CoverageMap>({
+    "Global (All Locations)": defaultCoverageShifts.map((s) => ({ ...s })),
   });
+  const [seeded, setSeeded] = useState(false);
+
+  useEffect(() => {
+    if (savedCoverage && Object.keys(savedCoverage).length > 0 && !seeded) {
+      setCoverageMap(savedCoverage);
+      setSeeded(true);
+    }
+  }, [savedCoverage, seeded]);
 
   const currentCoverage = coverageMap[selectedLoc] || coverageMap["Global (All Locations)"];
   const isOverride = selectedLoc !== "Global (All Locations)" && !!coverageMap[selectedLoc];
@@ -1401,8 +1415,17 @@ const CoverageTab = () => {
     toast({ title: "Reset to Global", description: "Location override removed." });
   };
 
-  const handleSave = () => {
-    toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+  const handleSave = async () => {
+    if (isDemo) {
+      toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+      return;
+    }
+    try {
+      await saveMutation.mutateAsync({ configType: "coverage" as any, config: coverageMap });
+      toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
+    }
   };
 
   return (

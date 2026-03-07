@@ -70,6 +70,10 @@ export function useCoverageRules() {
   return useClinicConfigQuery<CoverageRule[]>("coverage", []);
 }
 
+export function useCoverageConfig() {
+  return useClinicConfigQuery<Record<string, { shift: string; min: number }[]>>("coverage", {});
+}
+
 export function usePayPeriodConfig() {
   return useClinicConfigQuery<PayPeriodConfig>("pay_period", { cadence: "biweekly", startDate: "" });
 }
