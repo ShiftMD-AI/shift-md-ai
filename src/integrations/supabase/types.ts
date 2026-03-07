@@ -212,6 +212,7 @@ export type Database = {
           hobbies: string | null
           id: string
           is_demo: boolean
+          last_stripe_sync: string | null
           notification_email: boolean
           notification_in_app: boolean
           notification_sms: boolean
@@ -232,6 +233,7 @@ export type Database = {
           hobbies?: string | null
           id?: string
           is_demo?: boolean
+          last_stripe_sync?: string | null
           notification_email?: boolean
           notification_in_app?: boolean
           notification_sms?: boolean
@@ -252,6 +254,7 @@ export type Database = {
           hobbies?: string | null
           id?: string
           is_demo?: boolean
+          last_stripe_sync?: string | null
           notification_email?: boolean
           notification_in_app?: boolean
           notification_sms?: boolean
@@ -637,6 +640,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "staff_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_addons: {
+        Row: {
+          addon_type: string
+          created_at: string
+          id: string
+          organization_id: string
+          quantity: number
+          status: string
+          stripe_price_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          addon_type: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          quantity?: number
+          status?: string
+          stripe_price_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          addon_type?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          quantity?: number
+          status?: string
+          stripe_price_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_addons_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
