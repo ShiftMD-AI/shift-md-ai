@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
 import ShiftBuddyChat from "@/components/ShiftBuddyChat";
+import DirectMessagesPanel from "@/components/DirectMessagesPanel";
 
 type ViewRole = "admin" | "provider";
 
