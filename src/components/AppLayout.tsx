@@ -150,7 +150,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             </div>
 
             {/* Tab row */}
-            <nav className="flex gap-0.5 -mb-px overflow-x-auto scrollbar-none">
+            <nav className="hidden md:flex gap-0.5 -mb-px overflow-x-auto scrollbar-none">
               {tabs.map((tab) => (
                 <Link
                   key={tab.href}
