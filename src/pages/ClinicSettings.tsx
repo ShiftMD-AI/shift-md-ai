@@ -812,26 +812,7 @@ const ClinicSettings = () => {
 
         {/* Clinic Info */}
         <TabsContent value="clinic-info">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Clinic Info</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="clinic-name">Clinic Name</Label>
-                <Input id="clinic-name" defaultValue="Chandler Urgent Care" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Input id="address" defaultValue="3000 S Alma School Rd, Chandler, AZ 85248" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="timezone">Timezone</Label>
-                <Input id="timezone" defaultValue="America/Phoenix" disabled />
-              </div>
-              <Button>Save Changes</Button>
-            </CardContent>
-          </Card>
+          <ClinicInfoTab />
         </TabsContent>
 
         {/* Shift Definitions */}
