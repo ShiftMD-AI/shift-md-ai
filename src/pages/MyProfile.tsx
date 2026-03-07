@@ -82,7 +82,6 @@ const MyProfile = () => {
       }
     })();
   }, [user, isDemo, isAdmin, currentMonth, currentYear]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Local form state
   const [form, setForm] = useState<Record<string, string>>({});
