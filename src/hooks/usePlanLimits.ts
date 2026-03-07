@@ -28,6 +28,10 @@ export interface PlanLimits {
   canAddStaff: boolean;
   /** Whether user can add more locations */
   canAddLocation: boolean;
+  /** Max AI schedule generations per month */
+  maxScheduleGenerations: number;
+  /** Max AI availability suggestions per month */
+  maxAvailabilitySuggestions: number;
   /** Plan tier string */
   tier: string;
 }
