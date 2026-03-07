@@ -142,6 +142,8 @@ const UnifiedChatPanel = () => {
   const { data: allDms = [] } = useConversations();
   const { data: staff = [] } = useStaffMembers();
   const sendDm = useSendMessage();
+  const { encrypt, decrypt, isEncrypted: isE2E } = useE2ECrypto();
+  const [decryptedMessages, setDecryptedMessages] = useState<Record<string, string>>({});
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
