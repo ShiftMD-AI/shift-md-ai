@@ -507,7 +507,7 @@ const MyProfile = () => {
           </ul>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setShowAddLocationDialog(false)}>Cancel</Button>
-            <Button onClick={() => { setShowAddLocationDialog(false); /* TODO: open Stripe location checkout link */ }} className="gap-1.5">
+            <Button onClick={() => { setShowAddLocationDialog(false); window.open(stripePaymentLinks.add_location, "_blank"); }} className="gap-1.5">
               Continue to Checkout <ArrowUpRight className="w-3.5 h-3.5" />
             </Button>
           </DialogFooter>
