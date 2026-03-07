@@ -360,6 +360,7 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
+              <ScheduleExportButton monthLabel={monthInfo.label} year={2026} printTargetId="schedule-grid" />
               {hasUnsavedChanges && (
                 <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
                   {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
