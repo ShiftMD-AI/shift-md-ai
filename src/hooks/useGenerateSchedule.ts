@@ -27,7 +27,15 @@ export function useGenerateSchedule() {
         body: { month, year, customPrompt },
       });
 
-      if (fnError) throw new Error(fnError.message || "Generation failed");
+      if (fnError) {
+        // Check if it's a rate limit error (429)
+        if (fnError.message?.includes("Monthly limit reached") || (fnError as any)?.status === 429) {
+          const msg = fnError.message || "Monthly AI generation limit reached for your plan.";
+          setError(msg);
+          throw new Error(msg);
+        }
+        throw new Error(fnError.message || "Generation failed");
+      }
       if (data?.error) throw new Error(data.error);
       if (!data?.schedule) throw new Error("No schedule returned");
 

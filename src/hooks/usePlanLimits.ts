@@ -67,6 +67,8 @@ export function usePlanLimits(): PlanLimits {
       availableLocations,
       canAddStaff: usedLicenses < limits.maxLicenses,
       canAddLocation: usedLocations < limits.maxLocations,
+      maxScheduleGenerations: limits.maxScheduleGenerations,
+      maxAvailabilitySuggestions: limits.maxAvailabilitySuggestions,
       tier,
     };
   }, [staffMembers, profile.plan_tier]);

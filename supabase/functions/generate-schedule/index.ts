@@ -7,6 +7,14 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const TIER_LIMITS: Record<string, number> = {
+  small: 10,
+  growing: 20,
+  mid: 30,
+  large: 40,
+  enterprise: 100,
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -32,6 +40,35 @@ serve(async (req) => {
     // Get org
     const { data: orgId } = await supabase.rpc("get_user_org_id", { _user_id: user.id });
     if (!orgId) throw new Error("No organization found");
+
+    // --- Rate limiting ---
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("plan_tier")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const tier = profile?.plan_tier || "growing";
+    const maxGenerations = TIER_LIMITS[tier] ?? TIER_LIMITS.growing;
+
+    const { data: usageRow } = await supabase
+      .from("ai_usage_logs")
+      .select("count")
+      .eq("organization_id", orgId)
+      .eq("function_name", "generate-schedule")
+      .eq("month", month)
+      .eq("year", year)
+      .maybeSingle();
+
+    const currentCount = usageRow?.count ?? 0;
+    if (currentCount >= maxGenerations) {
+      return new Response(
+        JSON.stringify({
+          error: `Monthly limit reached (${maxGenerations} schedule generations for your ${tier} plan). Resets next month.`,
+        }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Fetch all data in parallel
     const [staffRes, availRes, leaveRes, rulesRes] = await Promise.all([
@@ -192,10 +229,9 @@ Generate assignments for ALL ${daysInMonth} days × 4 shifts. Use actual staff I
     let validCount = 0;
     for (const a of assignments) {
       const s = staffMap[a.staff_id];
-      if (!s) continue; // skip invalid IDs
+      if (!s) continue;
       const key = `${a.day}-${a.shift}`;
       if (!scheduleMap[key]) scheduleMap[key] = [];
-      // Avoid duplicates
       if (!scheduleMap[key].some(x => x.staffId === s.id)) {
         scheduleMap[key].push({ staffId: s.id, staffName: s.name, role: s.role });
         validCount++;
@@ -203,6 +239,21 @@ Generate assignments for ALL ${daysInMonth} days × 4 shifts. Use actual staff I
     }
 
     console.log(`[generate-schedule] Generated ${validCount} valid assignments across ${Object.keys(scheduleMap).length} slots`);
+
+    // --- Increment usage counter ---
+    await supabase
+      .from("ai_usage_logs")
+      .upsert(
+        {
+          organization_id: orgId,
+          function_name: "generate-schedule",
+          month,
+          year,
+          count: currentCount + 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "organization_id,function_name,month,year" }
+      );
 
     return new Response(JSON.stringify({ schedule: scheduleMap }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
