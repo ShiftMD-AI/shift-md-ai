@@ -51,7 +51,7 @@ export function useCreateTeamRule() {
 
   return useMutation({
     mutationFn: async (rule: Omit<TeamRule, "id" | "sortOrder">) => {
-      if (!org?.organizationId) throw new Error("No org");
+      if (!org?.organizationId) throw new Error("No organization found. Please complete onboarding first.");
       const { error } = await (supabase as any).from("team_rules").insert({
         organization_id: org.organizationId,
         name: rule.name,
