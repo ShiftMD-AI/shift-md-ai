@@ -392,6 +392,7 @@ const ClinicSettings = () => {
         <TabsList className="flex-wrap">
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
           <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
+          <TabsTrigger value="availability-priority">Availability</TabsTrigger>
           <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
           <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
@@ -399,6 +400,101 @@ const ClinicSettings = () => {
           <TabsTrigger value="shift-defs">Shift Definitions</TabsTrigger>
           <TabsTrigger value="coverage">Coverage</TabsTrigger>
         </TabsList>
+
+        {/* Availability Priority Configuration */}
+        <TabsContent value="availability-priority" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Users className="w-4 h-4 text-secondary" />
+                Availability Acceptance Priority
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-xs text-muted-foreground">
+                Control the order in which providers can view and submit availability for each month.
+              </p>
+
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Priority Mode</Label>
+                <Select value={availPriorityMode} onValueChange={(v) => setAvailPriorityMode(v as any)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="open">Open (Everyone at once)</SelectItem>
+                    <SelectItem value="seniority">By Seniority (most senior first)</SelectItem>
+                    <SelectItem value="ft-then-pt">Full-Time first, then Part-Time</SelectItem>
+                    <SelectItem value="custom">Custom Order (admin sets)</SelectItem>
+                    <SelectItem value="turns">Turns (round-robin)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {availPriorityMode === "seniority" && (
+                <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground mb-1">Seniority-Based</p>
+                  <p className="text-xs">Providers pick in order of seniority (highest first). Each provider's availability window opens after the previous provider submits.</p>
+                </div>
+              )}
+
+              {availPriorityMode === "ft-then-pt" && (
+                <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground mb-1">Full-Time → Part-Time</p>
+                  <p className="text-xs">All full-time providers submit first. Once all FT submissions are in, part-time providers are notified to submit.</p>
+                </div>
+              )}
+
+              {availPriorityMode === "turns" && (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                    <p className="font-medium text-foreground mb-1">Turn-Based Scheduling</p>
+                    <p className="text-xs">Providers take turns picking availability in a round-robin order. No one can pick until it's their turn. Order rotates each month.</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm mb-1.5 block">Turn Order Basis</Label>
+                    <Select value={turnOrderBasis} onValueChange={(v) => setTurnOrderBasis(v as any)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="seniority">By Seniority</SelectItem>
+                        <SelectItem value="ft-then-pt">FT first, then PT</SelectItem>
+                        <SelectItem value="custom">Admin-set custom order</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <ToggleField
+                    label="Rotate Starting Position"
+                    description="Shift who picks first each month so it stays fair"
+                    checked={rotateTurns}
+                    onChange={setRotateTurns}
+                  />
+                </div>
+              )}
+
+              {availPriorityMode === "custom" && (
+                <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground mb-1">Custom Order</p>
+                  <p className="text-xs">Drag providers into your preferred order in the Staff Roster tab. The order there will determine availability submission priority.</p>
+                </div>
+              )}
+
+              {availPriorityMode === "open" && (
+                <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground mb-1">Open Access</p>
+                  <p className="text-xs">All providers can submit availability simultaneously. No priority ordering applied.</p>
+                </div>
+              )}
+
+              <div className="pt-2">
+                <Button onClick={() => toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` })} className="gap-2">
+                  <Save className="w-4 h-4" />Save Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* Pay Period Configuration */}
         <TabsContent value="pay-periods" className="space-y-4">
