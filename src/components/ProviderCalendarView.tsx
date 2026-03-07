@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign, AlertCircle,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, User, Repeat2, Eye, DollarSign, AlertCircle, Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import {
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
+import ScheduleExportButton from "@/components/ScheduleExportButton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFilters } from "@/components/ScheduleFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
