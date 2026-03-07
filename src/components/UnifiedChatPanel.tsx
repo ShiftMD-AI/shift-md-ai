@@ -414,9 +414,10 @@ const UnifiedChatPanel = () => {
                                 {formatDistanceToNow(new Date(conv.lastMessage.created_at), { addSuffix: true })}
                               </span>
                             </div>
-                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                            <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
+                              {isE2E(conv.lastMessage.message) && <Lock className="w-2.5 h-2.5 shrink-0" />}
                               {conv.lastMessage.sender_id === user?.id ? "You: " : ""}
-                              {conv.lastMessage.message}
+                              {isE2E(conv.lastMessage.message) ? "Encrypted message" : conv.lastMessage.message}
                             </p>
                           </div>
                           {conv.unread > 0 && (
