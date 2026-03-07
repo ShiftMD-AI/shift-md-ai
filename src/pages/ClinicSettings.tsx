@@ -395,9 +395,18 @@ const ClinicSettings = () => {
 
   const isLocationOverride = selectedLocation !== "global" && rulesMap[selectedLocation] !== undefined;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const locName = locationOptions.find((l) => l.id === selectedLocation)?.name || selectedLocation;
-    toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+    if (isDemo) {
+      toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+      return;
+    }
+    try {
+      await saveMutation.mutateAsync({ configType: "shift_rules", config: rulesMap });
+      toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
+    }
   };
 
   const handleResetToGlobal = () => {
