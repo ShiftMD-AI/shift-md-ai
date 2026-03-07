@@ -44,7 +44,7 @@ export function useProfile() {
       setLoading(true);
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies, plan_tier")
+        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies, plan_tier, notification_in_app, notification_email, notification_sms")
         .eq("user_id", user.id)
         .maybeSingle();
       if (data) {
