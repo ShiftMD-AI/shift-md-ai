@@ -82,6 +82,14 @@ export function useClinicInfo() {
   return useClinicConfigQuery<ClinicInfo>("clinic_info", { name: "", city: "", state: "", locations: "1", phone: "", logo: null });
 }
 
+export function useShiftRulesConfig() {
+  return useClinicConfigQuery<Record<string, any>>("shift_rules", {});
+}
+
+export function useAvailPriorityConfig() {
+  return useClinicConfigQuery<Record<string, any>>("avail_priority", {});
+}
+
 export function useSaveClinicConfig() {
   const qc = useQueryClient();
   const { data: org } = useOrganization();
