@@ -557,7 +557,21 @@ const ClinicSettings = () => {
               )}
 
               <div className="pt-2">
-                <Button onClick={() => toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` })} className="gap-2">
+                <Button onClick={async () => {
+                  if (isDemo) {
+                    toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` });
+                    return;
+                  }
+                  try {
+                    await saveMutation.mutateAsync({
+                      configType: "avail_priority",
+                      config: { mode: availPriorityMode, turnOrderBasis, rotateTurns },
+                    });
+                    toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` });
+                  } catch (err: any) {
+                    toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
+                  }
+                }} className="gap-2">
                   <Save className="w-4 h-4" />Save Settings
                 </Button>
               </div>
