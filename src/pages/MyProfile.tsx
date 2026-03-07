@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
   Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
-  Settings, ExternalLink,
+  Settings, ExternalLink, Bell, BellRing,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { openStripeCheckout, stripePaymentLinks } from "@/lib/stripePlans";
@@ -271,6 +272,39 @@ const MyProfile = () => {
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 Save Profile
               </Button>
+            </CardContent>
+          </Card>
+
+          {/* Notification Preferences */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-secondary" />Notification Preferences
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-xs text-muted-foreground">Choose how you'd like to be notified when you receive a direct message or schedule update.</p>
+              {[
+                { key: "notification_in_app" as const, icon: Bell, label: "In-App Notifications", desc: "See alerts in your notification bell" },
+                { key: "notification_email" as const, icon: Mail, label: "Email Notifications", desc: "Receive an email for new messages" },
+                { key: "notification_sms" as const, icon: MessageSquare, label: "SMS / Text Notifications", desc: "Get a text message for urgent updates" },
+              ].map((n) => (
+                <div key={n.key} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                  <div className="flex items-center gap-3">
+                    <n.icon className="w-4 h-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium">{n.label}</p>
+                      <p className="text-[11px] text-muted-foreground">{n.desc}</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={profile[n.key] as boolean}
+                    onCheckedChange={(v) => {
+                      updateProfile({ [n.key]: v } as any);
+                    }}
+                  />
+                </div>
+              ))}
             </CardContent>
           </Card>
 

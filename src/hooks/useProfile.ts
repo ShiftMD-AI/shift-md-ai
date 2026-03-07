@@ -12,6 +12,9 @@ export interface ProfileData {
   avatar_url: string;
   hobbies: string;
   plan_tier: string | null;
+  notification_in_app: boolean;
+  notification_email: boolean;
+  notification_sms: boolean;
 }
 
 const defaults: ProfileData = {
@@ -23,6 +26,9 @@ const defaults: ProfileData = {
   avatar_url: "",
   hobbies: "",
   plan_tier: null,
+  notification_in_app: true,
+  notification_email: false,
+  notification_sms: false,
 };
 
 export function useProfile() {
@@ -38,7 +44,7 @@ export function useProfile() {
       setLoading(true);
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies, plan_tier")
+        .select("display_name, position, employment_type, phone_number, preferred_contact, avatar_url, hobbies, plan_tier, notification_in_app, notification_email, notification_sms")
         .eq("user_id", user.id)
         .maybeSingle();
       if (data) {
@@ -51,6 +57,9 @@ export function useProfile() {
           avatar_url: (data as any).avatar_url || "",
           hobbies: (data as any).hobbies || "",
           plan_tier: (data as any).plan_tier || null,
+          notification_in_app: data.notification_in_app ?? true,
+          notification_email: data.notification_email ?? false,
+          notification_sms: data.notification_sms ?? false,
         });
       }
       setLoading(false);
