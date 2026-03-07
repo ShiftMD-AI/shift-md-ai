@@ -419,7 +419,7 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">Add a note (optional)</label>
                 <Textarea
-                  placeholder={`Hey ${targetName}, any chance we could swap? I have a conflict...`}
+                  placeholder={targetName ? `Hey ${targetName}, any chance we could swap? I have a conflict...` : "Add context for your trade request..."}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="min-h-[50px] text-sm resize-none"
