@@ -256,7 +256,7 @@ const ShiftSwaps = () => {
           </p>
         </div>
         {!isAdmin && (
-          <Button className="gap-2 shrink-0" size={isMobile ? "sm" : "default"}>
+          <Button className="gap-2 shrink-0" size={isMobile ? "sm" : "default"} onClick={() => setTradeOpen(true)}>
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Propose Trade</span>
             <span className="sm:hidden">Trade</span>
