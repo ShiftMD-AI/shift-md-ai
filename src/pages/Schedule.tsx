@@ -533,17 +533,35 @@ const AdminSchedule = () => {
               </Button>
             </div>
 
-            {/* Location filter — visible to both roles */}
-            <Select value={filterLocation} onValueChange={setFilterLocation}>
+            {/* Location filter — visible to both roles, with PLG gate */}
+            <Select value={filterLocation} onValueChange={(v) => {
+              if (v !== "all") {
+                const locIndex = clinicLocations.findIndex((l) => l.id === v);
+                if (locIndex >= planLimits.planLocations) {
+                  setShowLocationUpgrade(true);
+                  return;
+                }
+              }
+              setFilterLocation(v);
+            }}>
               <SelectTrigger className="w-48 h-9">
                 <MapPin className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All Locations" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Locations</SelectItem>
-                {clinicLocations.map((loc) => (
-                  <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
-                ))}
+                {clinicLocations.map((loc, i) => {
+                  const isLocked = i >= planLimits.planLocations;
+                  return (
+                    <SelectItem key={loc.id} value={loc.id}>
+                      <span className="flex items-center gap-1.5">
+                        {isLocked && <Lock className="w-3 h-3 text-muted-foreground" />}
+                        {loc.name}
+                        {isLocked && <span className="text-[10px] text-muted-foreground">(Upgrade)</span>}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
 
