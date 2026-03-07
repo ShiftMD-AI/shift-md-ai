@@ -13,6 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useCreateSwap } from "@/hooks/useShiftSwaps";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
 import {
   staffMembers, shiftTypes, shiftColorMap, roleColorMap, roleBadgeMap,
   type ShiftType, type ShiftAssignment, type Role,
@@ -166,6 +169,9 @@ const ShiftPicker = ({
 
 const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: TradeProposalDialogProps) => {
   const { toast } = useToast();
+  const { isDemo } = useAuth();
+  const createSwap = useCreateSwap();
+  const { data: staffList = [] } = useStaffMembers();
   // Multi-shift: arrays on both sides
   const [myOffers, setMyOffers] = useState<TradeShift[]>([]);
   const [theirShifts, setTheirShifts] = useState<TradeShift[]>([]);
@@ -182,12 +188,38 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
   const isMulti = myOffers.length > 1 || initTheirShifts.length > 1;
   const hasPartial = [...myOffers, ...initTheirShifts].some(s => s.coverage && s.coverage !== "full");
 
-  const handleSend = () => {
+  const handleSend = async () => {
+    // Find proposer staff member (self) from staff list
+    const selfStaff = staffList.find(s => s.id === SELF_ID) || staffList[0];
+    const firstOffer = myOffers[0];
+    const firstRequest = initTheirShifts[0];
+
+    if (!isDemo && selfStaff) {
+      try {
+        await createSwap.mutateAsync({
+          proposerId: selfStaff.id,
+          recipientId: targetShift?.staffId || undefined,
+          offering: {
+            date: firstOffer ? `Mar ${firstOffer.day}` : `Mar ${firstRequest?.day ?? 1}`,
+            shift: firstOffer?.shift ?? firstRequest?.shift ?? "Morning",
+          },
+          requesting: firstRequest ? {
+            date: `Mar ${firstRequest.day}`,
+            shift: firstRequest.shift,
+          } : undefined,
+          reason: reason || "Shift trade request",
+        });
+      } catch {
+        toast({ title: "Error", description: "Failed to create swap request.", variant: "destructive" });
+        return;
+      }
+    }
+
     setSent(true);
     setTimeout(() => {
       const desc = isOneSided
-        ? `Shift request sent to ${targetShift?.staffName}.`
-        : `${myOffers.length}-for-${initTheirShifts.length} trade proposed to ${targetShift?.staffName}.`;
+        ? `Shift request sent${targetShift?.staffName ? ` to ${targetShift.staffName}` : ""}.`
+        : `${myOffers.length}-for-${initTheirShifts.length} trade proposed${targetShift?.staffName ? ` to ${targetShift.staffName}` : ""}.`;
       toast({ title: "Trade Proposed!", description: desc });
       handleClose();
     }, 1200);
@@ -380,9 +412,9 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                 <p className="text-[10px] text-muted-foreground">
                   {isMulti ? "Package deal — all or nothing" : "Both agree → admin approves"}
                 </p>
-                <Button onClick={handleSend} className="gap-2">
+                <Button onClick={handleSend} className="gap-2" disabled={createSwap.isPending}>
                   <Send className="w-4 h-4" />
-                  Propose Trade
+                  {createSwap.isPending ? "Sending…" : "Propose Trade"}
                 </Button>
               </div>
             </motion.div>
