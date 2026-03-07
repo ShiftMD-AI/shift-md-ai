@@ -54,7 +54,7 @@ const contactMethods = [
 
 const MyProfile = () => {
   const { role: viewRole } = useViewRole();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { status } = useSubscription();
   const { profile, loading, saving, updateProfile, uploadAvatar } = useProfile();
   const planLimits = usePlanLimits();
