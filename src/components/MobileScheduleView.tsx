@@ -70,6 +70,7 @@ interface MobileScheduleViewProps {
   premiumKeys?: Set<string>;
   onShiftClick?: (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => void;
   showMode?: "my-schedule" | "full-schedule";
+  initialViewMode?: "day" | "week";
 }
 
 const LONG_PRESS_DURATION = 500;
