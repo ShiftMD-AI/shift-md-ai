@@ -95,6 +95,7 @@ const AdminSchedule = () => {
   const [filterLocation, setFilterLocation] = useState<string>("all");
   const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
   const [justMe, setJustMe] = useState(!isAdmin);
+  const [showLocationUpgrade, setShowLocationUpgrade] = useState(false);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
