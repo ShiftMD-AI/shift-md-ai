@@ -302,7 +302,7 @@ const UnifiedChatPanel = () => {
 
   /* --- header config --- */
   const headerTitle = view === "home" ? "Chat" : view === "ai" ? "Shift Buddy" : view === "dm-list" ? "Messages" : view === "new-dm" ? "New Message" : getStaffName(activeDmPartner!);
-  const headerSubtitle = view === "ai" ? "Your scheduling sidekick 🩺" : view === "dm-list" || view === "dm-chat" ? "Expires after 24h" : undefined;
+  const headerSubtitle = view === "ai" ? "Your scheduling sidekick 🩺" : view === "dm-chat" ? "🔒 End-to-end encrypted · 24h" : view === "dm-list" ? "Expires after 24h" : undefined;
   const showBack = view !== "home";
 
   return (
