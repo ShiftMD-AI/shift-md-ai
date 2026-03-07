@@ -600,12 +600,6 @@ const AdminSchedule = () => {
                 </Button>
               </>
             )}
-            {isAdmin && (
-              <div className="flex items-center gap-2">
-                <Switch id="pp-toggle" checked={showPayPeriods} onCheckedChange={setShowPayPeriods} />
-                <Label htmlFor="pp-toggle" className="text-xs text-muted-foreground cursor-pointer">Pay Periods</Label>
-              </div>
-            )}
             {/* Legend */}
             <div className="flex items-center gap-3 ml-auto text-xs">
               {shiftTypes.map((s) => {
