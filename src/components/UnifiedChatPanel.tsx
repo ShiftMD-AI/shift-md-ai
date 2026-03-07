@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle, X, Send, Stethoscope, Loader2, ArrowLeft,
-  Clock, Users, Bot, MessageSquare,
+  Clock, Users, Bot, MessageSquare, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConversations, useSendMessage, getConversationList, type DirectMessage } from "@/hooks/useDirectMessages";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useE2ECrypto } from "@/hooks/useE2ECrypto";
 import { formatDistanceToNow } from "date-fns";
 import {
   staffMembers as mockStaff, buildMockSchedule, shiftTypes, dayNames, getDayOfWeek,
@@ -141,6 +142,8 @@ const UnifiedChatPanel = () => {
   const { data: allDms = [] } = useConversations();
   const { data: staff = [] } = useStaffMembers();
   const sendDm = useSendMessage();
+  const { encrypt, decrypt, isEncrypted: isE2E } = useE2ECrypto();
+  const [decryptedMessages, setDecryptedMessages] = useState<Record<string, string>>({});
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -182,8 +185,26 @@ const UnifiedChatPanel = () => {
   };
 
   /* --- scroll & focus --- */
-  useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages]);
+  useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages, decryptedMessages]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open, view, activeDmPartner]);
+
+  /* --- decrypt DM messages --- */
+  useEffect(() => {
+    const decryptAll = async () => {
+      for (const msg of dmChatMessages) {
+        if (!decryptedMessages[msg.id] && isE2E(msg.message)) {
+          const plain = await decrypt(msg.message);
+          setDecryptedMessages((prev) => ({ ...prev, [msg.id]: plain }));
+        }
+      }
+    };
+    if (dmChatMessages.length > 0) decryptAll();
+  }, [dmChatMessages, decrypt, isE2E, decryptedMessages]);
+
+  const getDisplayMessage = (msg: DirectMessage) => {
+    if (isE2E(msg.message)) return decryptedMessages[msg.id] || "Decrypting…";
+    return msg.message;
+  };
 
   /* --- AI streaming --- */
   const streamChat = useCallback(async (allMessages: AiMsg[]) => {
@@ -267,7 +288,8 @@ const UnifiedChatPanel = () => {
   const handleSendDm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dmInput.trim() || !activeDmPartner || sendDm.isPending) return;
-    await sendDm.mutateAsync({ recipientId: activeDmPartner, message: dmInput.trim() });
+    const encrypted = await encrypt(dmInput.trim(), activeDmPartner);
+    await sendDm.mutateAsync({ recipientId: activeDmPartner, message: encrypted });
     setDmInput("");
   };
 
@@ -280,7 +302,7 @@ const UnifiedChatPanel = () => {
 
   /* --- header config --- */
   const headerTitle = view === "home" ? "Chat" : view === "ai" ? "Shift Buddy" : view === "dm-list" ? "Messages" : view === "new-dm" ? "New Message" : getStaffName(activeDmPartner!);
-  const headerSubtitle = view === "ai" ? "Your scheduling sidekick 🩺" : view === "dm-list" || view === "dm-chat" ? "Expires after 24h" : undefined;
+  const headerSubtitle = view === "ai" ? "Your scheduling sidekick 🩺" : view === "dm-chat" ? "🔒 End-to-end encrypted · 24h" : view === "dm-list" ? "Expires after 24h" : undefined;
   const showBack = view !== "home";
 
   return (
@@ -392,9 +414,10 @@ const UnifiedChatPanel = () => {
                                 {formatDistanceToNow(new Date(conv.lastMessage.created_at), { addSuffix: true })}
                               </span>
                             </div>
-                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                            <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
+                              {isE2E(conv.lastMessage.message) && <Lock className="w-2.5 h-2.5 shrink-0" />}
                               {conv.lastMessage.sender_id === user?.id ? "You: " : ""}
-                              {conv.lastMessage.message}
+                              {isE2E(conv.lastMessage.message) ? "Encrypted message" : conv.lastMessage.message}
                             </p>
                           </div>
                           {conv.unread > 0 && (
@@ -487,8 +510,9 @@ const UnifiedChatPanel = () => {
                     {dmChatMessages.map((msg) => (
                       <div key={msg.id} className={cn("flex", msg.sender_id === user?.id ? "justify-end" : "justify-start")}>
                         <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", msg.sender_id === user?.id ? "bg-secondary text-secondary-foreground rounded-br-md" : "bg-muted text-foreground rounded-bl-md")}>
-                          <p className="whitespace-pre-wrap break-words">{msg.message}</p>
-                          <p className={cn("text-[9px] mt-1", msg.sender_id === user?.id ? "text-secondary-foreground/60" : "text-muted-foreground")}>
+                          <p className="whitespace-pre-wrap break-words">{getDisplayMessage(msg)}</p>
+                          <p className={cn("text-[9px] mt-1 flex items-center gap-1", msg.sender_id === user?.id ? "text-secondary-foreground/60" : "text-muted-foreground")}>
+                            {isE2E(msg.message) && <Lock className="w-2 h-2" />}
                             {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
                           </p>
                         </div>
