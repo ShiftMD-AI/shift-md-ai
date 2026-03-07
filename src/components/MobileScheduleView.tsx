@@ -362,8 +362,8 @@ const MobileScheduleView = ({
         </Button>
       </div>
 
-      {/* Just Me Toggle */}
-      <div className="flex justify-center pb-3">
+      {/* Just Me Toggle + View Mode Toggle */}
+      <div className="flex justify-center gap-2 pb-3">
         <Button
           size="sm"
           variant={justMe ? "default" : "outline"}
@@ -373,6 +373,24 @@ const MobileScheduleView = ({
           <User className="w-3.5 h-3.5" />
           {justMe ? "Just Me" : "Full Team"}
         </Button>
+        <div className="flex rounded-lg border border-border p-0.5">
+          <Button
+            variant={mobileViewMode === "day" ? "default" : "ghost"}
+            size="sm"
+            className="text-xs h-7 px-3"
+            onClick={() => setMobileViewMode("day")}
+          >
+            Day
+          </Button>
+          <Button
+            variant={mobileViewMode === "week" ? "default" : "ghost"}
+            size="sm"
+            className="text-xs h-7 px-3"
+            onClick={() => setMobileViewMode("week")}
+          >
+            Week
+          </Button>
+        </div>
       </div>
       {/* Shift Type Filter Chips */}
       <div className="flex justify-center gap-1.5 pb-3 px-1">
