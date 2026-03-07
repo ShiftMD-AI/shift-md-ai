@@ -243,17 +243,41 @@ const ClinicSettings = () => {
   const [globalPremium, setGlobalPremium] = useState(0);
   const [globalPremiumEnabled, setGlobalPremiumEnabled] = useState(false);
 
-  // Team Rules — load from DB
+  // Auth for demo detection
+  const { isDemo } = useAuth();
+
+  // Team Rules — load from DB (real users) or mock data (demo)
   const { data: dbTeamRules = [], isLoading: loadingRules } = useTeamRules();
   const createRuleMutation = useCreateTeamRule();
   const updateRuleMutation = useUpdateTeamRule();
   const deleteRuleMutation = useDeleteTeamRule();
 
-  // Local state for team rules (synced from DB)
+  // Import demo seed rules lazily
+  const getDemoSeedRules = useCallback((): TeamRule[] => {
+    const { defaultTeamRules } = require("@/lib/mockData");
+    return (defaultTeamRules as any[]).map((r: any, i: number) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      active: r.active,
+      badgeLabel: r.badgeLabel ?? null,
+      badgeColor: r.badgeColor ?? null,
+      appliesToSchedule: r.appliesToSchedule ?? false,
+      sortOrder: i,
+    }));
+  }, []);
+
+  // Local state for team rules (synced from DB or seeded for demo)
   const [teamRules, setTeamRules] = useState<TeamRule[]>([]);
+  const [demoSeeded, setDemoSeeded] = useState(false);
   useEffect(() => {
-    if (dbTeamRules.length > 0) setTeamRules(dbTeamRules);
-  }, [dbTeamRules]);
+    if (isDemo && !demoSeeded) {
+      setTeamRules(getDemoSeedRules());
+      setDemoSeeded(true);
+    } else if (!isDemo && dbTeamRules.length > 0) {
+      setTeamRules(dbTeamRules);
+    }
+  }, [dbTeamRules, isDemo, demoSeeded, getDemoSeedRules]);
 
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [newRuleName, setNewRuleName] = useState("");
@@ -269,27 +293,48 @@ const ClinicSettings = () => {
       toast({ title: "Limit Reached", description: "Maximum 20 rules allowed.", variant: "destructive" });
       return;
     }
-    try {
-      await createRuleMutation.mutateAsync({
-        name: newRuleName.trim(),
-        description: newRuleDesc.trim(),
-        active: true,
-        badgeLabel: newRuleBadge.trim() || null,
-        badgeColor: newRuleBadge.trim() ? newRuleBadgeColor : null,
-        appliesToSchedule: newRuleSchedule,
-      });
-      setNewRuleName("");
-      setNewRuleDesc("");
-      setNewRuleBadge("");
-      setNewRuleSchedule(false);
-      setShowAddRule(false);
+    const newRule: TeamRule = {
+      id: `tr-local-${Date.now()}`,
+      name: newRuleName.trim(),
+      description: newRuleDesc.trim(),
+      active: true,
+      badgeLabel: newRuleBadge.trim() || null,
+      badgeColor: newRuleBadge.trim() ? newRuleBadgeColor : null,
+      appliesToSchedule: newRuleSchedule,
+      sortOrder: teamRules.length,
+    };
+    if (isDemo) {
+      setTeamRules((prev) => [...prev, newRule]);
       toast({ title: "Rule Added" });
-    } catch (err: any) {
-      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    } else {
+      try {
+        await createRuleMutation.mutateAsync({
+          name: newRule.name,
+          description: newRule.description,
+          active: newRule.active,
+          badgeLabel: newRule.badgeLabel,
+          badgeColor: newRule.badgeColor,
+          appliesToSchedule: newRule.appliesToSchedule,
+        });
+        toast({ title: "Rule Added" });
+      } catch (err: any) {
+        toast({ title: "Error", description: err?.message, variant: "destructive" });
+        return;
+      }
     }
+    setNewRuleName("");
+    setNewRuleDesc("");
+    setNewRuleBadge("");
+    setNewRuleSchedule(false);
+    setShowAddRule(false);
   };
 
   const deleteRule = async (id: string) => {
+    if (isDemo) {
+      setTeamRules((prev) => prev.filter((r) => r.id !== id));
+      toast({ title: "Rule Deleted" });
+      return;
+    }
     try {
       await deleteRuleMutation.mutateAsync(id);
       toast({ title: "Rule Deleted" });
@@ -301,6 +346,10 @@ const ClinicSettings = () => {
   const toggleRule = async (id: string) => {
     const rule = teamRules.find((r) => r.id === id);
     if (!rule) return;
+    if (isDemo) {
+      setTeamRules((prev) => prev.map((r) => r.id === id ? { ...r, active: !r.active } : r));
+      return;
+    }
     try {
       await updateRuleMutation.mutateAsync({ id, active: !rule.active });
     } catch (err: any) {
