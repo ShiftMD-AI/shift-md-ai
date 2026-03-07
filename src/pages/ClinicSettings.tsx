@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff, UserPlus, X, Check, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useTeamRules, useCreateTeamRule, useUpdateTeamRule, useDeleteTeamRule } from "@/hooks/useTeamRules";
-import { useCoverageConfig, useSaveClinicConfig } from "@/hooks/useClinicConfig";
+import { useCoverageConfig, useSaveClinicConfig, useShiftRulesConfig, useAvailPriorityConfig } from "@/hooks/useClinicConfig";
 import type { TeamRule } from "@/hooks/useTeamRules";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
