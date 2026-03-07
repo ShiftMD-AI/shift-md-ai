@@ -257,17 +257,30 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
     setTheirShifts(updated);
   };
 
-  if (!targetShift) return null;
-
-  // Find target's other shifts for adding more to "their side"
+  // Find other staff shifts for "their side" picker
   const targetOtherShifts: TradeShift[] = [];
-  if (targetShift.staffId) {
+  if (targetShift?.staffId) {
     for (let day = 1; day <= 31; day++) {
       for (const st of shiftTypes) {
         const assignments = schedule[`${day}-${st}`] || [];
         const theirs = assignments.find(a => a.staffId === targetShift.staffId);
         if (theirs && !(day === targetShift.day && st === targetShift.shift) && !initTheirShifts.some(s => s.day === day && s.shift === st)) {
           targetOtherShifts.push({ day, shift: st, staffId: theirs.staffId, staffName: theirs.staffName, role: theirs.role as Role, coverage: "full" });
+        }
+      }
+    }
+  }
+
+  // When no target, build all non-self shifts for browsing
+  const allOtherShifts: TradeShift[] = [];
+  if (!targetShift) {
+    for (let day = 1; day <= 31; day++) {
+      for (const st of shiftTypes) {
+        const assignments = schedule[`${day}-${st}`] || [];
+        for (const a of assignments) {
+          if (a.staffId !== SELF_ID && !initTheirShifts.some(s => s.day === day && s.shift === st && s.staffId === a.staffId)) {
+            allOtherShifts.push({ day, shift: st, staffId: a.staffId, staffName: a.staffName, role: a.role as Role, coverage: "full" });
+          }
         }
       }
     }
@@ -354,30 +367,36 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                 <div className="space-y-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">You Get</p>
                   {initTheirShifts.map((s, i) => (
-                    <ShiftCard key={`${s.day}-${s.shift}`} shift={s} onCoverageChange={(c) => updateTheirCoverage(i, c)} onRemove={i > 0 ? () => setTheirShifts(prev => prev.filter((_, j) => j !== i)) : undefined} />
+                    <ShiftCard key={`${s.day}-${s.shift}-${s.staffId}`} shift={s} onCoverageChange={(c) => updateTheirCoverage(i, c)} onRemove={() => setTheirShifts(prev => prev.filter((_, j) => j !== i))} />
                   ))}
-                  {initTheirShifts.length < 4 && targetOtherShifts.length > 0 && (
+                  {initTheirShifts.length < 4 && (targetOtherShifts.length > 0 || allOtherShifts.length > 0) && (
                     showTheirPicker ? (
-                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-border rounded-xl bg-card p-2.5 space-y-2 max-h-[140px] overflow-y-auto">
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border border-border rounded-xl bg-card p-2.5 space-y-2 max-h-[180px] overflow-y-auto">
                         <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-semibold text-muted-foreground">{targetName}'s shifts</p>
+                          <p className="text-[10px] font-semibold text-muted-foreground">{targetShift ? `${targetName}'s shifts` : "Pick a shift"}</p>
                           <button onClick={() => setShowTheirPicker(false)}><X className="w-3 h-3 text-muted-foreground" /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-1">
-                          {targetOtherShifts.slice(0, 8).map(s => {
+                          {(targetShift ? targetOtherShifts : allOtherShifts).slice(0, 12).map(s => {
                             const SIcon = shiftIcons[s.shift];
                             return (
-                              <button key={`${s.day}-${s.shift}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left">
+                              <button key={`${s.day}-${s.shift}-${s.staffId}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left">
                                 <div className={cn("w-4 h-4 rounded flex items-center justify-center", shiftColorMap[s.shift])}><SIcon className="w-2.5 h-2.5" /></div>
-                                <div><p className="text-[10px] font-medium">Mar {s.day}</p><p className="text-[8px] text-muted-foreground">{s.shift}</p></div>
+                                <div>
+                                  <p className="text-[10px] font-medium">Mar {s.day}</p>
+                                  <p className="text-[8px] text-muted-foreground">{!targetShift ? s.staffName.split(" ").slice(-1)[0] + " · " : ""}{s.shift}</p>
+                                </div>
                               </button>
                             );
                           })}
                         </div>
                       </motion.div>
                     ) : (
-                      <AddShiftButton onClick={() => setShowTheirPicker(true)} label="Request another" />
+                      <AddShiftButton onClick={() => setShowTheirPicker(true)} label={initTheirShifts.length === 0 ? "Pick a shift to request" : "Request another"} />
                     )
+                  )}
+                  {initTheirShifts.length === 0 && allOtherShifts.length === 0 && !targetShift && !showTheirPicker && (
+                    <AddShiftButton onClick={() => setShowTheirPicker(true)} label="Pick a shift to request" />
                   )}
                 </div>
               </div>
@@ -400,7 +419,7 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">Add a note (optional)</label>
                 <Textarea
-                  placeholder={`Hey ${targetName}, any chance we could swap? I have a conflict...`}
+                  placeholder={targetName ? `Hey ${targetName}, any chance we could swap? I have a conflict...` : "Add context for your trade request..."}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="min-h-[50px] text-sm resize-none"
