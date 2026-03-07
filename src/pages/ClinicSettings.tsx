@@ -1352,20 +1352,14 @@ const defaultCoverageShifts = [
   { shift: "Evening", min: 2 },
 ];
 
-const CoverageTab = () => {
+const CoverageTab = ({ selectedLocation }: { selectedLocation: string }) => {
   const { toast } = useToast();
   const { isDemo } = useAuth();
-  const { data: staffMembers = [] } = useStaffMembers();
   const { data: savedCoverage, isLoading } = useCoverageConfig();
   const saveMutation = useSaveClinicConfig();
 
-  // Derive unique locations from staff
-  const allLocations = Array.from(
-    new Set(staffMembers.flatMap((m) => (m as any).locations || []))
-  ).filter(Boolean);
-
-  const locations = ["Global (All Locations)", ...allLocations];
-  const [selectedLoc, setSelectedLoc] = useState("Global (All Locations)");
+  // Map the parent's location id to a display key
+  const locKey = selectedLocation === "global" ? "Global (All Locations)" : (locationOptions.find(l => l.id === selectedLocation)?.name || selectedLocation);
 
   // Local state seeded from DB
   const [coverageMap, setCoverageMap] = useState<CoverageMap>({
@@ -1380,19 +1374,19 @@ const CoverageTab = () => {
     }
   }, [savedCoverage, seeded]);
 
-  const currentCoverage = coverageMap[selectedLoc] || coverageMap["Global (All Locations)"];
-  const isOverride = selectedLoc !== "Global (All Locations)" && !!coverageMap[selectedLoc];
+  const currentCoverage = coverageMap[locKey] || coverageMap["Global (All Locations)"];
+  const isOverride = locKey !== "Global (All Locations)" && !!coverageMap[locKey];
 
   const updateMin = (shiftName: string, value: number) => {
-    const base = coverageMap[selectedLoc] || coverageMap["Global (All Locations)"].map((s) => ({ ...s }));
+    const base = coverageMap[locKey] || coverageMap["Global (All Locations)"].map((s) => ({ ...s }));
     const updated = base.map((s) => (s.shift === shiftName ? { ...s, min: Math.max(0, value) } : s));
-    setCoverageMap((prev) => ({ ...prev, [selectedLoc]: updated }));
+    setCoverageMap((prev) => ({ ...prev, [locKey]: updated }));
   };
 
   const resetToGlobal = () => {
     setCoverageMap((prev) => {
       const next = { ...prev };
-      delete next[selectedLoc];
+      delete next[locKey];
       return next;
     });
     toast({ title: "Reset to Global", description: "Location override removed." });
@@ -1400,12 +1394,12 @@ const CoverageTab = () => {
 
   const handleSave = async () => {
     if (isDemo) {
-      toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+      toast({ title: "Coverage Saved", description: `Coverage rules for ${locKey} updated.` });
       return;
     }
     try {
       await saveMutation.mutateAsync({ configType: "coverage" as any, config: coverageMap });
-      toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+      toast({ title: "Coverage Saved", description: `Coverage rules for ${locKey} updated.` });
     } catch (err: any) {
       toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
     }
@@ -1414,35 +1408,7 @@ const CoverageTab = () => {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <CardTitle className="text-lg">Coverage Rules</CardTitle>
-          <Select value={selectedLoc} onValueChange={setSelectedLoc}>
-            <SelectTrigger className="w-64">
-              <div className="flex items-center gap-2">
-                {selectedLoc === "Global (All Locations)" ? (
-                  <Globe className="w-3.5 h-3.5 text-muted-foreground" />
-                ) : (
-                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-                )}
-                <SelectValue />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              {locations.map((loc) => (
-                <SelectItem key={loc} value={loc}>
-                  <div className="flex items-center gap-2">
-                    {loc === "Global (All Locations)" ? (
-                      <Globe className="w-3.5 h-3.5" />
-                    ) : (
-                      <MapPin className="w-3.5 h-3.5" />
-                    )}
-                    {loc}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <CardTitle className="text-lg">Coverage Rules</CardTitle>
       </CardHeader>
       <CardContent>
         {isOverride && (
