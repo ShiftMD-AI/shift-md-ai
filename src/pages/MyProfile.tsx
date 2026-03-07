@@ -8,7 +8,10 @@ import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
   Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
+  Settings, ExternalLink,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
