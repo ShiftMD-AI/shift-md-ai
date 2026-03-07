@@ -61,6 +61,29 @@ const MyProfile = () => {
   const isAdmin = viewRole === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // AI usage for current month
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const [aiUsage, setAiUsage] = useState({ scheduleUsed: 0, availabilityUsed: 0 });
+
+  useEffect(() => {
+    if (!user || isDemo || !isAdmin) return;
+    (async () => {
+      const { data } = await supabase
+        .from("ai_usage_logs")
+        .select("function_name, count")
+        .eq("month", currentMonth)
+        .eq("year", currentYear);
+      if (data) {
+        const schedule = data.find(r => r.function_name === "generate-schedule")?.count ?? 0;
+        const availability = data.find(r => r.function_name === "suggest-availability")?.count ?? 0;
+        setAiUsage({ scheduleUsed: schedule, availabilityUsed: availability });
+      }
+    })();
+  }, [user, isDemo, isAdmin, currentMonth, currentYear]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Local form state
   const [form, setForm] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
