@@ -57,9 +57,54 @@
 
 ---
 
-## Phase 4 — TODO
+## Phase 4 — COMPLETED
 
-1. **Provider invite edge function** — send email invites, link to provider onboarding
-2. **Wire ClinicSettings** — use `useTeamRules` hook instead of mock data
-3. **Wire ProviderOnboarding** — accept invite, create account, link to staff record
-4. **Clinic config hooks** — load/save shifts, coverage, pay periods from `clinic_config`
+### 1. Provider invite edge function ✅
+- `provider-invite` edge function with 3 actions: `create`, `validate`, `complete`
+- Generates invite tokens, validates them, and links provider accounts to staff records
+- Saves shift preferences and blackout dates during onboarding
+- Creates `provider` role in `user_roles` table
+
+### 2. ClinicSettings wired to DB ✅
+- Team Rules tab now uses `useTeamRules` / `useCreateTeamRule` / `useUpdateTeamRule` / `useDeleteTeamRule` hooks
+- Add/delete/toggle operations persist to database immediately
+- No more mock data imports for team rules
+
+### 3. ProviderOnboarding wired ✅
+- Reads invite token from URL (`?token=...`)
+- Validates token via edge function → displays clinic name, provider info
+- Creates auth account on completion
+- Links user_id to staff_members record via edge function
+
+### 4. Clinic config hooks ✅
+- `useClinicConfig.ts` — hooks for shifts, coverage, pay periods, clinic info
+- `useShiftConfigs()`, `useCoverageRules()`, `usePayPeriodConfig()`, `useClinicInfo()`
+- `useSaveClinicConfig()` mutation for updating any config type
+
+### 5. AI Schedule Generation ✅
+- `generate-schedule` edge function uses Lovable AI (Gemini Flash) with tool calling
+- Fetches staff, availability, leaves, team rules from DB
+- Returns structured schedule assignments via tool calling
+- `useGenerateSchedule` hook wraps the edge function call
+- Schedule page `handleGenerate` now calls AI instead of `buildMockSchedule()`
+
+### 6. Dynamic Getting Started Checklist ✅
+- Checks clinic_config, staff_members, schedule_assignments, schedule_publications
+- Items marked done/pending based on actual DB state
+
+### 7. GenerateScheduleDialog wired to DB ✅
+- Uses `useTeamRules` hook instead of `defaultTeamRules` from mockData
+- Active team rules count shown dynamically
+
+---
+
+## Remaining items before launch
+
+### Stripe payment links
+- Current links are test mode (`buy.stripe.com/test_*`)
+- Need live mode Stripe payment links from the user
+
+### Email delivery for notifications/invites
+- DB triggers create notification rows but no outbound email service
+- Provider invites return URLs but don't send emails yet
+- Needs transactional email integration (e.g., Resend)
