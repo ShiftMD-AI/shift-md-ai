@@ -465,7 +465,7 @@ const UnifiedChatPanel = () => {
                     <p className="text-xs text-muted-foreground text-center py-8">No team members available for messaging.</p>
                   ) : (
                     messagableStaff.map((s) => (
-                      <button key={s.id} onClick={() => openDmChat(s.userId!)} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left">
+                      <button key={s.id} onClick={() => openDmChat(getStaffIdentifier(s))} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left">
                         <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-xs font-bold text-secondary">{s.initials}</div>
                         <div>
                           <p className="text-sm font-medium">{s.name}</p>
