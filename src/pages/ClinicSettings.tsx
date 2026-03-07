@@ -536,54 +536,6 @@ const ClinicSettings = () => {
 
         {/* Shift Rules — the new main content */}
         <TabsContent value="shift-rules" className="space-y-5">
-          {/* Location Scope Selector */}
-          <Card>
-            <CardContent className="pt-5">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {selectedLocation === "global" ? (
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Globe className="w-5 h-5 text-primary" />
-                    </div>
-                  ) : (
-                    <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center">
-                      <MapPin className="w-5 h-5 text-secondary" />
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-sm font-semibold">Rule Scope</p>
-                    <p className="text-xs text-muted-foreground">
-                      {selectedLocation === "global"
-                        ? "These rules apply to all locations unless overridden"
-                        : "Location-specific override — falls back to global if reset"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                    <SelectTrigger className="w-56">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locationOptions.map((loc) => (
-                        <SelectItem key={loc.id} value={loc.id}>
-                          <span className="flex items-center gap-2">
-                            {loc.id === "global" ? <Globe className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
-                            {loc.name}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {isLocationOverride && (
-                    <Button size="sm" variant="outline" onClick={handleResetToGlobal} className="text-xs whitespace-nowrap">
-                      Reset to Global
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Employment Type Rules */}
           <div>
