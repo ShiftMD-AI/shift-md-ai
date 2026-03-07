@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage_logs: {
+        Row: {
+          count: number
+          created_at: string
+          function_name: string
+          id: string
+          month: number
+          organization_id: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          count?: number
+          created_at?: string
+          function_name: string
+          id?: string
+          month: number
+          organization_id: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          function_name?: string
+          id?: string
+          month?: number
+          organization_id?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_sync_tokens: {
         Row: {
           created_at: string

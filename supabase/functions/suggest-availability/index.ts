@@ -1,9 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const TIER_LIMITS: Record<string, number> = {
+  small: 20,
+  growing: 40,
+  mid: 60,
+  large: 80,
+  enterprise: 200,
 };
 
 serve(async (req) => {
@@ -13,7 +22,53 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    // Auth
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header");
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) throw new Error("Unauthorized");
+
     const { month, year, totalDays, providerContext } = await req.json();
+
+    // Get org + plan tier
+    const { data: orgId } = await supabase.rpc("get_user_org_id", { _user_id: user.id });
+    if (!orgId) throw new Error("No organization found");
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("plan_tier")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const tier = profile?.plan_tier || "growing";
+    const maxSuggestions = TIER_LIMITS[tier] ?? TIER_LIMITS.growing;
+
+    // Check usage
+    const { data: usageRow } = await supabase
+      .from("ai_usage_logs")
+      .select("count")
+      .eq("organization_id", orgId)
+      .eq("function_name", "suggest-availability")
+      .eq("month", month)
+      .eq("year", year)
+      .maybeSingle();
+
+    const currentCount = usageRow?.count ?? 0;
+    if (currentCount >= maxSuggestions) {
+      return new Response(
+        JSON.stringify({
+          error: `Monthly limit reached (${maxSuggestions} availability suggestions for your ${tier} plan). Resets next month.`,
+        }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     const systemPrompt = `You are an AI scheduling assistant for ShiftMD, a medical clinic scheduling platform.
 
@@ -113,6 +168,21 @@ Use the suggest_availability tool to return your suggestions.`;
     }
 
     const suggestions = JSON.parse(toolCall.function.arguments);
+
+    // --- Increment usage counter ---
+    await supabase
+      .from("ai_usage_logs")
+      .upsert(
+        {
+          organization_id: orgId,
+          function_name: "suggest-availability",
+          month,
+          year,
+          count: currentCount + 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "organization_id,function_name,month,year" }
+      );
 
     return new Response(JSON.stringify(suggestions), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
