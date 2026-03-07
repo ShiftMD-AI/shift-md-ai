@@ -245,18 +245,19 @@ const ShiftSwaps = () => {
   const deniedSwaps = swaps.filter((s) => s.status === "denied");
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={cn("space-y-4 sm:space-y-6", !isAdmin && "pb-20 sm:pb-0")}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Shift Swaps</h1>
           <p className="text-sm text-muted-foreground mt-0.5 sm:mt-1">
             {isAdmin ? "Review and approve agreed swaps" : "Propose, negotiate, and trade shifts"}
           </p>
         </div>
-        {/* Desktop propose button */}
-        {!isAdmin && !isMobile && (
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" />Propose Trade
+        {!isAdmin && (
+          <Button className="gap-2 shrink-0" size={isMobile ? "sm" : "default"}>
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Propose Trade</span>
+            <span className="sm:hidden">Trade</span>
           </Button>
         )}
       </div>
