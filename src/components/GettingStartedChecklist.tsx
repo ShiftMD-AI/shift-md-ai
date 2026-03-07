@@ -30,8 +30,8 @@ const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStart
     { id: "clinic", label: "Clinic configured", done: true, icon: Rocket, href: "/settings" },
     { id: "providers", label: "Providers invited", done: true, icon: Users, href: "/staff" },
     { id: "availability", label: "Open availability window for next month", done: false, icon: CalendarCheck, href: "/availability" },
-    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "/" },
-    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "/" },
+    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "#" },
+    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "#" },
   ];
 
   const allDone = items.every((i) => i.done);
