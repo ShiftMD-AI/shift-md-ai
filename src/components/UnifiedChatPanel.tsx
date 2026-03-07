@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle, X, Send, Stethoscope, Loader2, ArrowLeft,
-  Clock, Users, Bot, MessageSquare,
+  Clock, Users, Bot, MessageSquare, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
