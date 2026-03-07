@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { stripePaymentLinks } from "@/lib/stripePlans";
 import { motion, AnimatePresence } from "framer-motion";
