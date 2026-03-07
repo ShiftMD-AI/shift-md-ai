@@ -4,6 +4,7 @@ import {
   CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ProviderPreferencesCard from "@/components/ProviderPreferencesCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
