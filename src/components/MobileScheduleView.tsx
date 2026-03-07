@@ -244,6 +244,7 @@ const MobileScheduleView = ({
   const currentMonth = 2;
 
   const [justMe, setJustMe] = useState(showMode === "my-schedule");
+  const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const effectiveMode = justMe ? "my-schedule" : "full-schedule";
 
   const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
