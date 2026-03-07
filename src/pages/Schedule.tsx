@@ -6,7 +6,7 @@ import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight,
 } from "lucide-react";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,8 @@ import {
 import { useStaffMembers } from "@/hooks/useStaffMembers";
 import { useLeaveRequests } from "@/hooks/useLeaveRequests";
 import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -75,6 +77,7 @@ const AdminSchedule = () => {
   const { isDemo } = useAuth();
   const { data: staffMembers = [] } = useStaffMembers();
   const { data: leaveRequests = [] } = useLeaveRequests();
+  const planLimits = usePlanLimits();
   const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
   // Month navigation: 0=Jan..11=Dec, current=March(2)
@@ -92,6 +95,7 @@ const AdminSchedule = () => {
   const [filterLocation, setFilterLocation] = useState<string>("all");
   const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
   const [justMe, setJustMe] = useState(!isAdmin);
+  const [showLocationUpgrade, setShowLocationUpgrade] = useState(false);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -529,17 +533,35 @@ const AdminSchedule = () => {
               </Button>
             </div>
 
-            {/* Location filter — visible to both roles */}
-            <Select value={filterLocation} onValueChange={setFilterLocation}>
+            {/* Location filter — visible to both roles, with PLG gate */}
+            <Select value={filterLocation} onValueChange={(v) => {
+              if (v !== "all") {
+                const locIndex = clinicLocations.findIndex((l) => l.id === v);
+                if (locIndex >= planLimits.planLocations) {
+                  setShowLocationUpgrade(true);
+                  return;
+                }
+              }
+              setFilterLocation(v);
+            }}>
               <SelectTrigger className="w-48 h-9">
                 <MapPin className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All Locations" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Locations</SelectItem>
-                {clinicLocations.map((loc) => (
-                  <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
-                ))}
+                {clinicLocations.map((loc, i) => {
+                  const isLocked = i >= planLimits.planLocations;
+                  return (
+                    <SelectItem key={loc.id} value={loc.id}>
+                      <span className="flex items-center gap-1.5">
+                        {isLocked && <Lock className="w-3 h-3 text-muted-foreground" />}
+                        {loc.name}
+                        {isLocked && <span className="text-[10px] text-muted-foreground">(Upgrade)</span>}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
 
@@ -998,6 +1020,40 @@ const AdminSchedule = () => {
               })()}
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Location Upgrade Dialog */}
+      <Dialog open={showLocationUpgrade} onOpenChange={setShowLocationUpgrade}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5 text-destructive" />Location Limit Reached
+            </DialogTitle>
+            <DialogDescription>
+              Your {planLimits.tier} plan includes {planLimits.planLocations} location{planLimits.planLocations !== 1 ? "s" : ""}. 
+              To schedule providers at additional locations, purchase a location add-on.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Separate schedule & coverage tracking",
+              "Location-specific shift rules",
+              "Independent staff assignments",
+              "Cross-location reporting",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <MapPin className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowLocationUpgrade(false)}>Cancel</Button>
+            <Button onClick={() => { setShowLocationUpgrade(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+              Add Location — $99/mo <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </motion.div>
