@@ -422,6 +422,52 @@ const MyProfile = () => {
                       {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} remaining · $99/mo per additional
                     </p>
                   </div>
+                  {/* AI Schedule Generations */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-secondary" />AI Schedule Generations
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {aiUsage.scheduleUsed} / {planLimits.maxScheduleGenerations >= 999 ? "∞" : planLimits.maxScheduleGenerations}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          aiUsage.scheduleUsed >= planLimits.maxScheduleGenerations ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (aiUsage.scheduleUsed / Math.max(1, planLimits.maxScheduleGenerations)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {Math.max(0, planLimits.maxScheduleGenerations - aiUsage.scheduleUsed)} remaining this month
+                    </p>
+                  </div>
+                  {/* AI Availability Suggestions */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <CalendarDays className="w-3.5 h-3.5 text-secondary" />AI Availability Suggestions
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {aiUsage.availabilityUsed} / {planLimits.maxAvailabilitySuggestions >= 999 ? "∞" : planLimits.maxAvailabilitySuggestions}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          aiUsage.availabilityUsed >= planLimits.maxAvailabilitySuggestions ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (aiUsage.availabilityUsed / Math.max(1, planLimits.maxAvailabilitySuggestions)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {Math.max(0, planLimits.maxAvailabilitySuggestions - aiUsage.availabilityUsed)} remaining this month
+                    </p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
