@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
-import ShiftBuddyChat from "@/components/ShiftBuddyChat";
-import DirectMessagesPanel from "@/components/DirectMessagesPanel";
+import UnifiedChatPanel from "@/components/UnifiedChatPanel";
 
 type ViewRole = "admin" | "provider";
 
