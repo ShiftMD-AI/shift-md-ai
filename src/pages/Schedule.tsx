@@ -1022,6 +1022,40 @@ const AdminSchedule = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Location Upgrade Dialog */}
+      <Dialog open={showLocationUpgrade} onOpenChange={setShowLocationUpgrade}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5 text-destructive" />Location Limit Reached
+            </DialogTitle>
+            <DialogDescription>
+              Your {planLimits.tier} plan includes {planLimits.planLocations} location{planLimits.planLocations !== 1 ? "s" : ""}. 
+              To schedule providers at additional locations, purchase a location add-on.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-2 py-2">
+            {[
+              "Separate schedule & coverage tracking",
+              "Location-specific shift rules",
+              "Independent staff assignments",
+              "Cross-location reporting",
+              "Billed monthly — cancel anytime",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <MapPin className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowLocationUpgrade(false)}>Cancel</Button>
+            <Button onClick={() => { setShowLocationUpgrade(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+              Add Location — $99/mo <ArrowUpRight className="w-3.5 h-3.5" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };
