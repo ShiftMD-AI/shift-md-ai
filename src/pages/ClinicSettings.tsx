@@ -399,7 +399,7 @@ const ClinicSettings = () => {
           <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
           <TabsTrigger value="availability-priority">Availability</TabsTrigger>
           <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
-          <TabsTrigger value="pay-periods">Pay Periods</TabsTrigger>
+          
           <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
           <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
           <TabsTrigger value="shift-defs">Shift Definitions</TabsTrigger>
