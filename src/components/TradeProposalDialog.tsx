@@ -13,6 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useCreateSwap } from "@/hooks/useShiftSwaps";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
 import {
   staffMembers, shiftTypes, shiftColorMap, roleColorMap, roleBadgeMap,
   type ShiftType, type ShiftAssignment, type Role,
