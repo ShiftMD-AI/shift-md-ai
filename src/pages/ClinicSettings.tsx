@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { stripePaymentLinks } from "@/lib/stripePlans";
+import { defaultTeamRules as mockTeamRules } from "@/lib/mockData";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -252,32 +253,26 @@ const ClinicSettings = () => {
   const updateRuleMutation = useUpdateTeamRule();
   const deleteRuleMutation = useDeleteTeamRule();
 
-  // Import demo seed rules lazily
-  const getDemoSeedRules = useCallback((): TeamRule[] => {
-    const { defaultTeamRules } = require("@/lib/mockData");
-    return (defaultTeamRules as any[]).map((r: any, i: number) => ({
-      id: r.id,
-      name: r.name,
-      description: r.description,
-      active: r.active,
-      badgeLabel: r.badgeLabel ?? null,
-      badgeColor: r.badgeColor ?? null,
-      appliesToSchedule: r.appliesToSchedule ?? false,
-      sortOrder: i,
-    }));
-  }, []);
-
   // Local state for team rules (synced from DB or seeded for demo)
   const [teamRules, setTeamRules] = useState<TeamRule[]>([]);
   const [demoSeeded, setDemoSeeded] = useState(false);
   useEffect(() => {
     if (isDemo && !demoSeeded) {
-      setTeamRules(getDemoSeedRules());
+      setTeamRules(mockTeamRules.map((r: any, i: number) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        active: r.active,
+        badgeLabel: r.badgeLabel ?? null,
+        badgeColor: r.badgeColor ?? null,
+        appliesToSchedule: r.appliesToSchedule ?? false,
+        sortOrder: i,
+      })));
       setDemoSeeded(true);
     } else if (!isDemo && dbTeamRules.length > 0) {
       setTeamRules(dbTeamRules);
     }
-  }, [dbTeamRules, isDemo, demoSeeded, getDemoSeedRules]);
+  }, [dbTeamRules, isDemo, demoSeeded]);
 
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [newRuleName, setNewRuleName] = useState("");
