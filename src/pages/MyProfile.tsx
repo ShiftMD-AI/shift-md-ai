@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
   Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
-  Settings, ExternalLink,
+  Settings, ExternalLink, Bell, BellRing,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
