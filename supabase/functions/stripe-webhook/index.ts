@@ -22,8 +22,8 @@ const PRICE_TO_TIER: Record<string, string> = {
   "price_1T7f7YDVSOvzkSzurT2mkqrW": "enterprise",    // Enterprise - $219/mo
 };
 
-// Add-on price IDs (not plan tiers, tracked separately)
-const ADDON_PRICE_IDS: Record<string, string> = {
+// Add-on price IDs
+const ADDON_PRICES: Record<string, string> = {
   "price_1T85SYDVSOvzkSzu1wQfXwTn": "add_user",      // Additional Staff - $12/mo
   "price_1T7f8RDVSOvzkSzuJeeelUWq": "add_location",  // Additional Location - $99/mo
 };
@@ -36,16 +36,14 @@ serve(async (req) => {
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
   if (!stripeKey) {
     return new Response(JSON.stringify({ error: "STRIPE_SECRET_KEY not set" }), {
-      status: 500,
-      headers: corsHeaders,
+      status: 500, headers: corsHeaders,
     });
   }
 
   const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SIGNING_SECRET");
   if (!webhookSecret) {
     return new Response(JSON.stringify({ error: "STRIPE_WEBHOOK_SIGNING_SECRET not set" }), {
-      status: 500,
-      headers: corsHeaders,
+      status: 500, headers: corsHeaders,
     });
   }
 
@@ -55,8 +53,7 @@ serve(async (req) => {
   const sig = req.headers.get("stripe-signature");
   if (!sig) {
     return new Response(JSON.stringify({ error: "Missing stripe-signature header" }), {
-      status: 400,
-      headers: corsHeaders,
+      status: 400, headers: corsHeaders,
     });
   }
 
@@ -66,8 +63,7 @@ serve(async (req) => {
   } catch (err) {
     logStep("Signature verification failed", { error: (err as Error).message });
     return new Response(JSON.stringify({ error: "Invalid signature" }), {
-      status: 400,
-      headers: corsHeaders,
+      status: 400, headers: corsHeaders,
     });
   }
 
@@ -86,6 +82,23 @@ serve(async (req) => {
     return (customer as Stripe.Customer).email ?? null;
   };
 
+  // Helper: find Supabase user by email
+  const findUserByEmail = async (email: string) => {
+    const { data: users } = await supabaseAdmin.auth.admin.listUsers();
+    return users?.users?.find((u) => u.email === email) ?? null;
+  };
+
+  // Helper: get user's organization ID
+  const getUserOrgId = async (userId: string): Promise<string | null> => {
+    const { data } = await supabaseAdmin
+      .from("user_roles")
+      .select("organization_id")
+      .eq("user_id", userId)
+      .limit(1)
+      .maybeSingle();
+    return data?.organization_id ?? null;
+  };
+
   // Helper: map a product name to our plan_tier enum
   const tierFromProductName = (name: string): string | null => {
     const lower = name.toLowerCase();
@@ -97,78 +110,144 @@ serve(async (req) => {
     return null;
   };
 
+  // Helper: check if a subscription item is an add-on
+  const isAddonPrice = (priceId: string): boolean => priceId in ADDON_PRICES;
+
+  // Helper: upsert add-on record
+  const upsertAddon = async (
+    userId: string,
+    orgId: string,
+    addonType: string,
+    stripeSubId: string,
+    stripePriceId: string,
+    quantity: number,
+    status: string,
+  ) => {
+    // Check if exists
+    const { data: existing } = await supabaseAdmin
+      .from("subscription_addons")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("stripe_subscription_id", stripeSubId)
+      .eq("addon_type", addonType)
+      .maybeSingle();
+
+    if (existing) {
+      await supabaseAdmin
+        .from("subscription_addons")
+        .update({ quantity, status, updated_at: new Date().toISOString() })
+        .eq("id", existing.id);
+      logStep("Add-on updated", { addonType, quantity, status });
+    } else {
+      await supabaseAdmin
+        .from("subscription_addons")
+        .insert({
+          organization_id: orgId,
+          user_id: userId,
+          addon_type: addonType,
+          stripe_subscription_id: stripeSubId,
+          stripe_price_id: stripePriceId,
+          quantity,
+          status,
+        });
+      logStep("Add-on inserted", { addonType, quantity, status });
+    }
+  };
+
+  // Helper: process all subscription items (plan + add-ons)
+  const processSubscriptionItems = async (
+    sub: Stripe.Subscription,
+    userId: string,
+    status: string,
+  ) => {
+    const orgId = await getUserOrgId(userId);
+    let tier: string | null = null;
+
+    for (const item of sub.items.data) {
+      const priceId = item.price.id;
+      const quantity = item.quantity ?? 1;
+
+      if (isAddonPrice(priceId)) {
+        // It's an add-on
+        if (orgId) {
+          await upsertAddon(
+            userId, orgId, ADDON_PRICES[priceId],
+            sub.id, priceId, quantity, status,
+          );
+        }
+      } else {
+        // It's a plan tier
+        tier = PRICE_TO_TIER[priceId] ?? null;
+        if (!tier) {
+          // Fallback to product name
+          try {
+            const product = await stripe.products.retrieve(item.price.product as string);
+            tier = tierFromProductName(product.name);
+          } catch { /* ignore */ }
+        }
+      }
+    }
+
+    return tier;
+  };
+
   try {
     switch (event.type) {
-      // ── Checkout completed (first payment or subscription start) ──
+      // ── Checkout completed ──
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        const email = session.customer_email ?? (session.customer ? await getCustomerEmail(session.customer as string) : null);
-        if (!email) {
-          logStep("No email found on checkout session");
-          break;
-        }
+        const email = session.customer_email ??
+          (session.customer ? await getCustomerEmail(session.customer as string) : null);
+        if (!email) { logStep("No email found on checkout session"); break; }
 
         logStep("Checkout completed", { email, mode: session.mode });
 
-        // Determine tier from the subscription's product
+        const matchedUser = await findUserByEmail(email);
+        if (!matchedUser) { logStep("No matching user found", { email }); break; }
+
         let tier: string | null = null;
         if (session.subscription) {
           const sub = await stripe.subscriptions.retrieve(session.subscription as string, {
             expand: ["items.data.price.product"],
           });
-          const product = sub.items.data[0]?.price?.product as Stripe.Product | undefined;
-          if (product) {
-            tier = PRICE_TO_TIER[sub.items.data[0].price.id] ?? tierFromProductName(product.name);
-          }
+          tier = await processSubscriptionItems(sub, matchedUser.id, "active");
         }
 
-        const { error } = await supabaseAdmin
+        await supabaseAdmin
           .from("profiles")
           .update({
             subscription_status: "active",
             ...(tier ? { plan_tier: tier } : {}),
+            last_stripe_sync: new Date().toISOString(),
           })
-          .eq("display_name", email)  // fallback: match by email stored in display_name
-          ;
-
-        // Try matching by user email via auth
-        if (error) {
-          logStep("Profile update via display_name failed, trying auth lookup");
-        }
-
-        // More reliable: look up user by email in auth, then update profile
-        const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-        const matchedUser = users?.users?.find((u) => u.email === email);
-        if (matchedUser) {
-          await supabaseAdmin
-            .from("profiles")
-            .update({
-              subscription_status: "active",
-              ...(tier ? { plan_tier: tier } : {}),
-            })
-            .eq("user_id", matchedUser.id);
-          logStep("Profile updated to active", { userId: matchedUser.id, tier });
-        } else {
-          logStep("No matching user found for email", { email });
-        }
+          .eq("user_id", matchedUser.id);
+        logStep("Profile updated to active", { userId: matchedUser.id, tier });
         break;
       }
 
-      // ── Invoice paid (recurring payment success) ──
+      // ── Invoice paid ──
       case "invoice.paid": {
         const invoice = event.data.object as Stripe.Invoice;
         const email = invoice.customer_email;
         if (!email) break;
 
-        const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-        const matchedUser = users?.users?.find((u) => u.email === email);
-        if (matchedUser) {
-          await supabaseAdmin
-            .from("profiles")
-            .update({ subscription_status: "active" })
-            .eq("user_id", matchedUser.id);
-          logStep("Invoice paid – status set to active", { userId: matchedUser.id });
+        const matchedUser = await findUserByEmail(email);
+        if (!matchedUser) break;
+
+        // Also sync add-ons from the subscription
+        if (invoice.subscription) {
+          const sub = await stripe.subscriptions.retrieve(invoice.subscription as string);
+          await processSubscriptionItems(sub, matchedUser.id, "active");
         }
+
+        await supabaseAdmin
+          .from("profiles")
+          .update({
+            subscription_status: "active",
+            last_stripe_sync: new Date().toISOString(),
+          })
+          .eq("user_id", matchedUser.id);
+        logStep("Invoice paid – status set to active", { userId: matchedUser.id });
         break;
       }
 
@@ -178,81 +257,74 @@ serve(async (req) => {
         const email = invoice.customer_email;
         if (!email) break;
 
-        const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-        const matchedUser = users?.users?.find((u) => u.email === email);
+        const matchedUser = await findUserByEmail(email);
         if (matchedUser) {
           await supabaseAdmin
             .from("profiles")
             .update({ subscription_status: "past_due" })
             .eq("user_id", matchedUser.id);
-          logStep("Invoice payment failed – status set to past_due", { userId: matchedUser.id });
+          logStep("Invoice payment failed – past_due", { userId: matchedUser.id });
         }
         break;
       }
 
-      // ── Subscription deleted (canceled) ──
+      // ── Subscription deleted ──
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
         const email = await getCustomerEmail(sub.customer as string);
         if (!email) break;
 
-        const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-        const matchedUser = users?.users?.find((u) => u.email === email);
-        if (matchedUser) {
+        const matchedUser = await findUserByEmail(email);
+        if (!matchedUser) break;
+
+        // Cancel any add-ons tied to this subscription
+        const orgId = await getUserOrgId(matchedUser.id);
+        if (orgId) {
           await supabaseAdmin
-            .from("profiles")
-            .update({ subscription_status: "canceled" })
-            .eq("user_id", matchedUser.id);
-          logStep("Subscription deleted – status set to canceled", { userId: matchedUser.id });
+            .from("subscription_addons")
+            .update({ status: "canceled", updated_at: new Date().toISOString() })
+            .eq("organization_id", orgId)
+            .eq("stripe_subscription_id", sub.id);
+          logStep("Add-ons canceled for deleted subscription", { subId: sub.id });
         }
+
+        await supabaseAdmin
+          .from("profiles")
+          .update({
+            subscription_status: "canceled",
+            last_stripe_sync: new Date().toISOString(),
+          })
+          .eq("user_id", matchedUser.id);
+        logStep("Subscription deleted – canceled", { userId: matchedUser.id });
         break;
       }
 
-      // ── Subscription updated (e.g. plan change, trial end) ──
+      // ── Subscription updated ──
       case "customer.subscription.updated": {
         const sub = event.data.object as Stripe.Subscription;
         const email = await getCustomerEmail(sub.customer as string);
         if (!email) break;
 
-        const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-        const matchedUser = users?.users?.find((u) => u.email === email);
+        const matchedUser = await findUserByEmail(email);
         if (!matchedUser) break;
 
         let newStatus: string;
         switch (sub.status) {
-          case "active":
-            newStatus = "active";
-            break;
-          case "past_due":
-            newStatus = "past_due";
-            break;
-          case "canceled":
-          case "unpaid":
-            newStatus = "canceled";
-            break;
-          case "trialing":
-            newStatus = "trialing";
-            break;
-          default:
-            newStatus = "none";
+          case "active": newStatus = "active"; break;
+          case "past_due": newStatus = "past_due"; break;
+          case "canceled": case "unpaid": newStatus = "canceled"; break;
+          case "trialing": newStatus = "trialing"; break;
+          default: newStatus = "none";
         }
 
-        // Determine tier
-        let tier: string | null = null;
-        if (sub.items.data.length > 0) {
-          const priceId = sub.items.data[0].price.id;
-          tier = PRICE_TO_TIER[priceId] ?? null;
-          if (!tier) {
-            const product = await stripe.products.retrieve(sub.items.data[0].price.product as string);
-            tier = tierFromProductName(product.name);
-          }
-        }
+        const tier = await processSubscriptionItems(sub, matchedUser.id, newStatus);
 
         await supabaseAdmin
           .from("profiles")
           .update({
             subscription_status: newStatus,
             ...(tier ? { plan_tier: tier } : {}),
+            last_stripe_sync: new Date().toISOString(),
           })
           .eq("user_id", matchedUser.id);
         logStep("Subscription updated", { userId: matchedUser.id, newStatus, tier });
@@ -265,8 +337,7 @@ serve(async (req) => {
   } catch (err) {
     logStep("Error processing event", { error: (err as Error).message });
     return new Response(JSON.stringify({ error: (err as Error).message }), {
-      status: 500,
-      headers: corsHeaders,
+      status: 500, headers: corsHeaders,
     });
   }
 
