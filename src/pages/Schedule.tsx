@@ -306,7 +306,7 @@ const AdminSchedule = () => {
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
       {/* Getting Started Checklist */}
-      {isAdmin && isCurrent && <GettingStartedChecklist />}
+      {isAdmin && isCurrent && <GettingStartedChecklist onOpenGenerate={() => setGenerateOpen(true)} onOpenPublish={() => setPublishOpen(true)} />}
 
       {/* Header — always stable */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

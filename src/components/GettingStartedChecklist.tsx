@@ -16,7 +16,12 @@ interface ChecklistItem {
 
 const DISMISS_KEY = "shiftmd_checklist_dismissed";
 
-const GettingStartedChecklist = () => {
+interface GettingStartedChecklistProps {
+  onOpenGenerate?: () => void;
+  onOpenPublish?: () => void;
+}
+
+const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStartedChecklistProps) => {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "true");
@@ -25,8 +30,8 @@ const GettingStartedChecklist = () => {
     { id: "clinic", label: "Clinic configured", done: true, icon: Rocket, href: "/settings" },
     { id: "providers", label: "Providers invited", done: true, icon: Users, href: "/staff" },
     { id: "availability", label: "Open availability window for next month", done: false, icon: CalendarCheck, href: "/availability" },
-    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "/" },
-    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "/" },
+    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "#" },
+    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "#" },
   ];
 
   const allDone = items.every((i) => i.done);
@@ -70,7 +75,12 @@ const GettingStartedChecklist = () => {
                   {items.map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => !item.done && navigate(item.href)}
+                      onClick={() => {
+                        if (item.done) return;
+                        if (item.id === "generate" && onOpenGenerate) { onOpenGenerate(); return; }
+                        if (item.id === "publish" && onOpenPublish) { onOpenPublish(); return; }
+                        navigate(item.href);
+                      }}
                       className={cn(
                         "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius)] text-left text-sm transition-colors",
                         item.done ? "text-muted-foreground" : "hover:bg-secondary/10 text-foreground cursor-pointer"
