@@ -217,35 +217,39 @@ const AdminSchedule = () => {
 
   const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
 
-  const handleGenerate = (_prompt: string, _isPublic: boolean) => {
-    const newSchedule = buildMockSchedule();
-    setSchedule(newSchedule);
-    setScheduleKey((k) => k + 1);
-    setIsDraft(true);
-    setHasUnsavedChanges(true);
+  const handleGenerate = async (_prompt: string, _isPublic: boolean) => {
+    try {
+      const newSchedule = await aiGenerate(selectedMonth + 1, 2026, _prompt || undefined);
+      setSchedule(newSchedule);
+      setScheduleKey((k) => k + 1);
+      setIsDraft(true);
+      setHasUnsavedChanges(true);
 
-    // Compute coverage gaps
-    const gaps: CoverageGap[] = [];
-    for (let day = 1; day <= daysInMonth; day++) {
-      for (const shift of shiftTypes) {
-        const key = `${day}-${shift}`;
-        const assigned = (newSchedule[key] || []).length;
-        const required = getRequired(shift);
-        if (assigned < required) {
-          gaps.push({ day, shift, assigned, required });
+      // Compute coverage gaps
+      const gaps: CoverageGap[] = [];
+      for (let day = 1; day <= daysInMonth; day++) {
+        for (const shift of shiftTypes) {
+          const key = `${day}-${shift}`;
+          const assigned = (newSchedule[key] || []).length;
+          const required = getRequired(shift);
+          if (assigned < required) {
+            gaps.push({ day, shift, assigned, required });
+          }
         }
       }
-    }
-    setCoverageGaps(gaps);
+      setCoverageGaps(gaps);
 
-    if (gaps.length > 0) {
-      toast({
-        title: `Draft Generated — ${gaps.length} gap${gaps.length !== 1 ? "s" : ""} found`,
-        description: "Review coverage gaps below the schedule grid.",
-        variant: "destructive",
-      });
-    } else {
-      toast({ title: "Draft Generated", description: "Full coverage achieved — ready to publish." });
+      if (gaps.length > 0) {
+        toast({
+          title: `Draft Generated — ${gaps.length} gap${gaps.length !== 1 ? "s" : ""} found`,
+          description: "Review coverage gaps below the schedule grid.",
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: "Draft Generated", description: "Full coverage achieved — ready to publish." });
+      }
+    } catch (err: any) {
+      toast({ title: "Generation Failed", description: err?.message || "Something went wrong.", variant: "destructive" });
     }
   };
 
