@@ -57,6 +57,9 @@ export function useProfile() {
           avatar_url: (data as any).avatar_url || "",
           hobbies: (data as any).hobbies || "",
           plan_tier: (data as any).plan_tier || null,
+          notification_in_app: data.notification_in_app ?? true,
+          notification_email: data.notification_email ?? false,
+          notification_sms: data.notification_sms ?? false,
         });
       }
       setLoading(false);
