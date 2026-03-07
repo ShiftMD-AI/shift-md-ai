@@ -389,9 +389,40 @@ const ClinicSettings = () => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground mt-1">Clinic configuration & scheduling rules</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground mt-1">Clinic configuration & scheduling rules</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+            <SelectTrigger className="w-60">
+              <div className="flex items-center gap-2">
+                {selectedLocation === "global" ? (
+                  <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+                ) : (
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                )}
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {locationOptions.map((loc) => (
+                <SelectItem key={loc.id} value={loc.id}>
+                  <span className="flex items-center gap-2">
+                    {loc.id === "global" ? <Globe className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                    {loc.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {isLocationOverride && (
+            <Button size="sm" variant="outline" onClick={handleResetToGlobal} className="text-xs whitespace-nowrap">
+              Reset to Global
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs defaultValue="shift-rules" className="space-y-4">
