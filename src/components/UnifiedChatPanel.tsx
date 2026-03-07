@@ -185,8 +185,26 @@ const UnifiedChatPanel = () => {
   };
 
   /* --- scroll & focus --- */
-  useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages]);
+  useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages, decryptedMessages]);
   useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open, view, activeDmPartner]);
+
+  /* --- decrypt DM messages --- */
+  useEffect(() => {
+    const decryptAll = async () => {
+      for (const msg of dmChatMessages) {
+        if (!decryptedMessages[msg.id] && isE2E(msg.message)) {
+          const plain = await decrypt(msg.message);
+          setDecryptedMessages((prev) => ({ ...prev, [msg.id]: plain }));
+        }
+      }
+    };
+    if (dmChatMessages.length > 0) decryptAll();
+  }, [dmChatMessages, decrypt, isE2E, decryptedMessages]);
+
+  const getDisplayMessage = (msg: DirectMessage) => {
+    if (isE2E(msg.message)) return decryptedMessages[msg.id] || "Decrypting…";
+    return msg.message;
+  };
 
   /* --- AI streaming --- */
   const streamChat = useCallback(async (allMessages: AiMsg[]) => {
