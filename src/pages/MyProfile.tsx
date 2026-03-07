@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useViewRole } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
   Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
-  Settings, ExternalLink, Bell, BellRing,
+  Settings, ExternalLink, Bell, BellRing, Sparkles, CalendarDays,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -60,6 +60,28 @@ const MyProfile = () => {
   const planLimits = usePlanLimits();
   const isAdmin = viewRole === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // AI usage for current month
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const [aiUsage, setAiUsage] = useState({ scheduleUsed: 0, availabilityUsed: 0 });
+
+  useEffect(() => {
+    if (!user || isDemo || !isAdmin) return;
+    (async () => {
+      const { data } = await supabase
+        .from("ai_usage_logs")
+        .select("function_name, count")
+        .eq("month", currentMonth)
+        .eq("year", currentYear);
+      if (data) {
+        const schedule = data.find(r => r.function_name === "generate-schedule")?.count ?? 0;
+        const availability = data.find(r => r.function_name === "suggest-availability")?.count ?? 0;
+        setAiUsage({ scheduleUsed: schedule, availabilityUsed: availability });
+      }
+    })();
+  }, [user, isDemo, isAdmin, currentMonth, currentYear]);
 
   // Local form state
   const [form, setForm] = useState<Record<string, string>>({});
@@ -420,6 +442,52 @@ const MyProfile = () => {
                     </div>
                     <p className="text-[10px] text-muted-foreground">
                       {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} remaining · $99/mo per additional
+                    </p>
+                  </div>
+                  {/* AI Schedule Generations */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-secondary" />AI Schedule Generations
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {aiUsage.scheduleUsed} / {planLimits.maxScheduleGenerations >= 999 ? "∞" : planLimits.maxScheduleGenerations}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          aiUsage.scheduleUsed >= planLimits.maxScheduleGenerations ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (aiUsage.scheduleUsed / Math.max(1, planLimits.maxScheduleGenerations)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {Math.max(0, planLimits.maxScheduleGenerations - aiUsage.scheduleUsed)} remaining this month
+                    </p>
+                  </div>
+                  {/* AI Availability Suggestions */}
+                  <div className="rounded-lg border p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium flex items-center gap-1.5">
+                        <CalendarDays className="w-3.5 h-3.5 text-secondary" />AI Availability Suggestions
+                      </span>
+                      <span className="text-xs font-semibold">
+                        {aiUsage.availabilityUsed} / {planLimits.maxAvailabilitySuggestions >= 999 ? "∞" : planLimits.maxAvailabilitySuggestions}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          aiUsage.availabilityUsed >= planLimits.maxAvailabilitySuggestions ? "bg-destructive" : "bg-secondary"
+                        )}
+                        style={{ width: `${Math.min(100, (aiUsage.availabilityUsed / Math.max(1, planLimits.maxAvailabilitySuggestions)) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {Math.max(0, planLimits.maxAvailabilitySuggestions - aiUsage.availabilityUsed)} remaining this month
                     </p>
                   </div>
                 </div>
