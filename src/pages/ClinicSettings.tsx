@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { stripePaymentLinks } from "@/lib/stripePlans";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -1256,10 +1257,8 @@ const ClinicInfoTab = () => {
             </ul>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowUpgrade(false)}>Cancel</Button>
-              <Button size="sm" className="gap-1" asChild>
-                <a href="https://buy.stripe.com/test_location_addon" target="_blank" rel="noopener noreferrer">
-                  Continue to Checkout
-                </a>
+              <Button size="sm" className="gap-1" onClick={() => { setShowUpgrade(false); window.open(stripePaymentLinks.add_location, "_blank"); }}>
+                Continue to Checkout
               </Button>
             </div>
           </CardContent>

@@ -1050,7 +1050,7 @@ const AdminSchedule = () => {
           </ul>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setShowLocationUpgrade(false)}>Cancel</Button>
-            <Button onClick={() => { setShowLocationUpgrade(false); window.open(stripePaymentLinks.add_user, "_blank"); }} className="gap-1.5">
+            <Button onClick={() => { setShowLocationUpgrade(false); window.open(stripePaymentLinks.add_location, "_blank"); }} className="gap-1.5">
               Add Location — $99/mo <ArrowUpRight className="w-3.5 h-3.5" />
             </Button>
           </DialogFooter>
