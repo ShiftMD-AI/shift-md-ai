@@ -961,32 +961,7 @@ const ClinicSettings = () => {
 
         {/* Coverage */}
         <TabsContent value="coverage">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Coverage Rules</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                Minimum number of staff required per shift per day
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[
-                  { shift: "Morning", min: 3 },
-                  { shift: "Mid", min: 2 },
-                  { shift: "Evening", min: 2 },
-                ].map((rule) => (
-                  <div key={rule.shift} className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
-                    <span className="text-sm font-medium">{rule.shift}</span>
-                    <div className="flex items-center gap-2">
-                      <Input type="number" defaultValue={rule.min} className="w-16 text-center h-9" min={1} />
-                      <span className="text-xs text-muted-foreground">staff</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Button className="mt-4">Save Rules</Button>
-            </CardContent>
-          </Card>
+          <CoverageTab />
         </TabsContent>
 
         {/* Staff Roster Tab */}
@@ -1381,6 +1356,129 @@ const ClinicInfoTab = () => {
         </Card>
       )}
     </div>
+  );
+};
+
+/** Coverage Rules tab — per-location minimum staffing */
+const CoverageTab = () => {
+  const { toast } = useToast();
+  const { data: staffMembers = [] } = useStaffMembers();
+
+  // Derive unique locations from staff
+  const allLocations = Array.from(
+    new Set(staffMembers.flatMap((m) => (m as any).locations || []))
+  ).filter(Boolean);
+
+  const locations = ["Global (All Locations)", ...allLocations];
+  const [selectedLoc, setSelectedLoc] = useState("Global (All Locations)");
+
+  const defaultShifts = [
+    { shift: "Morning", min: 3 },
+    { shift: "Mid", min: 2 },
+    { shift: "Evening", min: 2 },
+  ];
+
+  // Store coverage per location key
+  const [coverageMap, setCoverageMap] = useState<Record<string, { shift: string; min: number }[]>>({
+    "Global (All Locations)": defaultShifts.map((s) => ({ ...s })),
+  });
+
+  const currentCoverage = coverageMap[selectedLoc] || coverageMap["Global (All Locations)"];
+  const isOverride = selectedLoc !== "Global (All Locations)" && !!coverageMap[selectedLoc];
+
+  const updateMin = (shiftName: string, value: number) => {
+    const base = coverageMap[selectedLoc] || coverageMap["Global (All Locations)"].map((s) => ({ ...s }));
+    const updated = base.map((s) => (s.shift === shiftName ? { ...s, min: Math.max(0, value) } : s));
+    setCoverageMap((prev) => ({ ...prev, [selectedLoc]: updated }));
+  };
+
+  const resetToGlobal = () => {
+    setCoverageMap((prev) => {
+      const next = { ...prev };
+      delete next[selectedLoc];
+      return next;
+    });
+    toast({ title: "Reset to Global", description: "Location override removed." });
+  };
+
+  const handleSave = () => {
+    toast({ title: "Coverage Saved", description: `Coverage rules for ${selectedLoc} updated.` });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <CardTitle className="text-lg">Coverage Rules</CardTitle>
+          <Select value={selectedLoc} onValueChange={setSelectedLoc}>
+            <SelectTrigger className="w-64">
+              <div className="flex items-center gap-2">
+                {selectedLoc === "Global (All Locations)" ? (
+                  <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+                ) : (
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                )}
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {locations.map((loc) => (
+                <SelectItem key={loc} value={loc}>
+                  <div className="flex items-center gap-2">
+                    {loc === "Global (All Locations)" ? (
+                      <Globe className="w-3.5 h-3.5" />
+                    ) : (
+                      <MapPin className="w-3.5 h-3.5" />
+                    )}
+                    {loc}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isOverride && (
+          <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-lg bg-accent/30 text-xs text-accent-foreground">
+            <MapPin className="w-3.5 h-3.5" />
+            <span>Location override active — differs from global defaults.</span>
+            <Button variant="ghost" size="sm" className="ml-auto h-7 text-xs" onClick={resetToGlobal}>
+              Reset to Global
+            </Button>
+          </div>
+        )}
+
+        <p className="text-sm text-muted-foreground mb-4">
+          Minimum number of staff required per shift per day
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {currentCoverage.map((rule) => (
+            <div key={rule.shift} className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
+              <span className="text-sm font-medium">{rule.shift}</span>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  value={rule.min}
+                  onChange={(e) => updateMin(rule.shift, Number(e.target.value))}
+                  className="w-16 text-center h-9"
+                  min={0}
+                />
+                <span className="text-xs text-muted-foreground">staff</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex justify-end mt-4">
+          <Button onClick={handleSave} className="gap-2">
+            <Save className="w-4 h-4" />
+            Save Rules
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
