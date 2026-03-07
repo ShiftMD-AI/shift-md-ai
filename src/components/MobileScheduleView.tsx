@@ -236,6 +236,7 @@ const MobileScheduleView = ({
   premiumKeys = new Set(),
   onShiftClick,
   showMode = "full-schedule",
+  initialViewMode = "day",
 }: MobileScheduleViewProps) => {
   const monthInfo = MONTHS[selectedMonth];
   const daysInMonth = monthInfo.days;
