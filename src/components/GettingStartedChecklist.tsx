@@ -5,6 +5,10 @@ import { Check, ChevronDown, ChevronUp, Rocket, Calendar, Users, CalendarCheck, 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useScheduleAssignments } from "@/hooks/useScheduleAssignments";
+import { useSchedulePublications } from "@/hooks/useSchedulePublication";
+import { useClinicInfo } from "@/hooks/useClinicConfig";
 
 interface ChecklistItem {
   id: string;
@@ -26,12 +30,24 @@ const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStart
   const [collapsed, setCollapsed] = useState(false);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "true");
 
+  // Dynamic completion checks
+  const { data: clinicInfo } = useClinicInfo();
+  const { data: staffMembers = [] } = useStaffMembers();
+  const { data: assignments } = useScheduleAssignments(new Date().getMonth() + 2, 2026); // next month
+  const { publications } = useSchedulePublications(new Date().getMonth() + 1, 2026); // current month
+
+  const clinicConfigured = !!clinicInfo?.name;
+  const providersInvited = staffMembers.length >= 2;
+  const availabilityOpen = false; // Would check provider_availability for next month window
+  const scheduleGenerated = assignments ? Object.keys(assignments).length > 0 : false;
+  const schedulePublished = publications.length > 0;
+
   const items: ChecklistItem[] = [
-    { id: "clinic", label: "Clinic configured", done: true, icon: Rocket, href: "/settings" },
-    { id: "providers", label: "Providers invited", done: true, icon: Users, href: "/staff" },
-    { id: "availability", label: "Open availability window for next month", done: false, icon: CalendarCheck, href: "/availability" },
-    { id: "generate", label: "Generate your first schedule", done: false, icon: Calendar, href: "#" },
-    { id: "publish", label: "Publish and notify staff", done: false, icon: Send, href: "#" },
+    { id: "clinic", label: "Clinic configured", done: clinicConfigured, icon: Rocket, href: "/settings" },
+    { id: "providers", label: "Providers invited", done: providersInvited, icon: Users, href: "/staff" },
+    { id: "availability", label: "Open availability window for next month", done: availabilityOpen, icon: CalendarCheck, href: "/availability" },
+    { id: "generate", label: "Generate your first schedule", done: scheduleGenerated, icon: Calendar, href: "#" },
+    { id: "publish", label: "Publish and notify staff", done: schedulePublished, icon: Send, href: "#" },
   ];
 
   const allDone = items.every((i) => i.done);
