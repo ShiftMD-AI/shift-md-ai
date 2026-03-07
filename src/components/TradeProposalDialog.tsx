@@ -412,9 +412,9 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                 <p className="text-[10px] text-muted-foreground">
                   {isMulti ? "Package deal — all or nothing" : "Both agree → admin approves"}
                 </p>
-                <Button onClick={handleSend} className="gap-2">
+                <Button onClick={handleSend} className="gap-2" disabled={createSwap.isPending}>
                   <Send className="w-4 h-4" />
-                  Propose Trade
+                  {createSwap.isPending ? "Sending…" : "Propose Trade"}
                 </Button>
               </div>
             </motion.div>
