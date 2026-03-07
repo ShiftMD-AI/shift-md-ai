@@ -6,8 +6,9 @@ import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight, Printer,
 } from "lucide-react";
+import ScheduleExportButton from "@/components/ScheduleExportButton";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -359,6 +360,7 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
+              <ScheduleExportButton monthLabel={monthInfo.label} year={2026} printTargetId="schedule-grid" />
               {hasUnsavedChanges && (
                 <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
                   {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

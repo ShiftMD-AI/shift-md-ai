@@ -4,6 +4,7 @@ import {
   CalendarCheck, Send, Plus, X, MapPin, Clock, StickyNote, Lock, Loader2, ChevronLeft, ChevronRight, Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ProviderPreferencesCard from "@/components/ProviderPreferencesCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -301,9 +302,9 @@ General notes: ${generalNotes || "None"}
       {/* Scheduling Preferences */}
       <ProviderPreferencesCard isPublished={isPublished} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="space-y-5">
         {/* Calendar */}
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
@@ -383,175 +384,156 @@ General notes: ${generalNotes || "None"}
           </CardContent>
         </Card>
 
-        {/* Day Detail Panel */}
-        <div className="space-y-4">
-          <AnimatePresence mode="wait">
-            {selectedDay !== null ? (
-              <motion.div key="detail" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-base">
-                        {dayNames[getDayOfWeekForDay(selectedDay)]}, {monthNames[viewMonth - 1]} {selectedDay}
-                      </CardTitle>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setSelectedDay(null)}>
-                        <X className="w-4 h-4" />
+        {/* Day Detail Dialog (popup over calendar) */}
+        <Dialog open={selectedDay !== null} onOpenChange={(open) => { if (!open) setSelectedDay(null); }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {selectedDay !== null && `${dayNames[getDayOfWeekForDay(selectedDay)]}, ${monthNames[viewMonth - 1]} ${selectedDay}`}
+              </DialogTitle>
+            </DialogHeader>
+            {selectedDay !== null && (
+              <div className="space-y-3">
+                {/* Type selector */}
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 block">Status</label>
+                  <div className="flex gap-1">
+                    {(["available", "unavailable", "preferred"] as AvailabilityType[]).map((type) => (
+                      <Button
+                        key={type}
+                        size="sm"
+                        variant={markMode === type ? "default" : "outline"}
+                        className="h-7 text-[11px] capitalize flex-1"
+                        onClick={() => setMarkMode(type)}
+                      >
+                        {type}
                       </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {/* Type selector */}
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Status</label>
-                      <div className="flex gap-1">
-                        {(["available", "unavailable", "preferred"] as AvailabilityType[]).map((type) => (
-                          <Button
-                            key={type}
-                            size="sm"
-                            variant={markMode === type ? "default" : "outline"}
-                            className="h-7 text-[11px] capitalize flex-1"
-                            onClick={() => setMarkMode(type)}
-                          >
-                            {type}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                    ))}
+                  </div>
+                </div>
 
-                    {/* Location (optional) */}
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />Location <span className="text-muted-foreground/60">(optional)</span>
-                      </label>
-                      <Select value={detailLocation} onValueChange={setDetailLocation}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Any location" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="any">Any location</SelectItem>
-                          {locations.map((loc) => (
-                            <SelectItem key={loc} value={loc}>{loc}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                {/* Location (optional) */}
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />Location <span className="text-muted-foreground/60">(optional)</span>
+                  </label>
+                  <Select value={detailLocation} onValueChange={setDetailLocation}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Any location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any location</SelectItem>
+                      {locations.map((loc) => (
+                        <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                    {/* Shift (optional) */}
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />Shift <span className="text-muted-foreground/60">(optional)</span>
-                      </label>
-                      <Select value={detailShift} onValueChange={setDetailShift}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Any shift" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="any">Any shift</SelectItem>
-                          {shiftTypes.map((s) => (
-                            <SelectItem key={s} value={s}>{s}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                {/* Shift (optional) */}
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                    <Clock className="w-3 h-3" />Shift <span className="text-muted-foreground/60">(optional)</span>
+                  </label>
+                  <Select value={detailShift} onValueChange={setDetailShift}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Any shift" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any shift</SelectItem>
+                      {shiftTypes.map((s) => (
+                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                    {/* Notes (optional) */}
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                        <StickyNote className="w-3 h-3" />Notes <span className="text-muted-foreground/60">(optional)</span>
-                      </label>
-                      <Textarea
-                        value={detailNotes}
-                        onChange={(e) => setDetailNotes(e.target.value)}
-                        placeholder="e.g. Prefer morning, need to leave by 3pm..."
-                        className="text-xs min-h-[60px] resize-none"
-                      />
-                    </div>
+                {/* Notes (optional) */}
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                    <StickyNote className="w-3 h-3" />Notes <span className="text-muted-foreground/60">(optional)</span>
+                  </label>
+                  <Textarea
+                    value={detailNotes}
+                    onChange={(e) => setDetailNotes(e.target.value)}
+                    placeholder="e.g. Prefer morning, need to leave by 3pm..."
+                    className="text-xs min-h-[60px] resize-none"
+                  />
+                </div>
 
-                    <div className="flex gap-2 pt-1">
-                      <Button onClick={handleSaveDay} className="flex-1 h-8 text-xs gap-1" disabled={saving}>
-                        {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
-                        Save Day
-                      </Button>
-                      {entryMap.has(selectedDay) && (
-                        <Button variant="outline" className="h-8 text-xs" onClick={() => handleRemoveDay(selectedDay)}>
-                          Clear
+                <div className="flex gap-2 pt-1">
+                  <Button onClick={handleSaveDay} className="flex-1 h-8 text-xs gap-1" disabled={saving}>
+                    {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                    Save Day
+                  </Button>
+                  {selectedDay !== null && entryMap.has(selectedDay) && (
+                    <Button variant="outline" className="h-8 text-xs" onClick={() => handleRemoveDay(selectedDay)}>
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* General notes */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">General Notes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              defaultValue={generalNotes}
+              onChange={(e) => handleGeneralNotesChange(e.target.value)}
+              placeholder="Any overall preferences or notes for the scheduler..."
+              className="text-xs min-h-[70px] resize-none"
+              disabled={isPublished}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Entries summary */}
+        {entries.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Marked Days ({entries.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5 max-h-[250px] overflow-y-auto">
+              {entries
+                .sort((a, b) => a.day - b.day)
+                .map((entry) => (
+                  <div
+                    key={entry.day}
+                    className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/30 text-xs cursor-pointer hover:bg-muted/50"
+                    onClick={() => handleDayClick(entry.day)}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={cn("w-2 h-2 rounded-full", typeColors[entry.type])} />
+                      <span className="font-medium">
+                        {dayNames[getDayOfWeekForDay(entry.day)]} {entry.day}
+                      </span>
+                      <Badge variant="outline" className="text-[9px] capitalize">{entry.type}</Badge>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      {entry.location && <span className="text-[10px]">{entry.location}</span>}
+                      {entry.shift && <Badge variant="outline" className="text-[9px]">{entry.shift}</Badge>}
+                      {!isPublished && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-5 w-5"
+                          onClick={(e) => { e.stopPropagation(); handleRemoveDay(entry.day); }}
+                        >
+                          <X className="w-3 h-3" />
                         </Button>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ) : (
-              <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <Card className="border-dashed">
-                  <CardContent className="p-6 text-center text-muted-foreground">
-                    <CalendarCheck className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                    <p className="text-sm">Click a day on the calendar to mark your availability</p>
-                    <p className="text-xs mt-1">Optionally add location, shift, and notes</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* General notes */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">General Notes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                defaultValue={generalNotes}
-                onChange={(e) => handleGeneralNotesChange(e.target.value)}
-                placeholder="Any overall preferences or notes for the scheduler..."
-                className="text-xs min-h-[70px] resize-none"
-                disabled={isPublished}
-              />
+                  </div>
+                ))}
             </CardContent>
           </Card>
-
-          {/* Entries summary */}
-          {entries.length > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Marked Days ({entries.length})</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5 max-h-[250px] overflow-y-auto">
-                {entries
-                  .sort((a, b) => a.day - b.day)
-                  .map((entry) => (
-                    <div
-                      key={entry.day}
-                      className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/30 text-xs cursor-pointer hover:bg-muted/50"
-                      onClick={() => handleDayClick(entry.day)}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className={cn("w-2 h-2 rounded-full", typeColors[entry.type])} />
-                        <span className="font-medium">
-                          {dayNames[getDayOfWeekForDay(entry.day)]} {entry.day}
-                        </span>
-                        <Badge variant="outline" className="text-[9px] capitalize">{entry.type}</Badge>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-muted-foreground">
-                        {entry.location && <span className="text-[10px]">{entry.location}</span>}
-                        {entry.shift && <Badge variant="outline" className="text-[9px]">{entry.shift}</Badge>}
-                        {!isPublished && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-5 w-5"
-                            onClick={(e) => { e.stopPropagation(); handleRemoveDay(entry.day); }}
-                          >
-                            <X className="w-3 h-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        )}
       </div>
     </motion.div>
   );
