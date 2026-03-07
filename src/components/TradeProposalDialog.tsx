@@ -257,17 +257,30 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
     setTheirShifts(updated);
   };
 
-  if (!targetShift) return null;
-
-  // Find target's other shifts for adding more to "their side"
+  // Find other staff shifts for "their side" picker
   const targetOtherShifts: TradeShift[] = [];
-  if (targetShift.staffId) {
+  if (targetShift?.staffId) {
     for (let day = 1; day <= 31; day++) {
       for (const st of shiftTypes) {
         const assignments = schedule[`${day}-${st}`] || [];
         const theirs = assignments.find(a => a.staffId === targetShift.staffId);
         if (theirs && !(day === targetShift.day && st === targetShift.shift) && !initTheirShifts.some(s => s.day === day && s.shift === st)) {
           targetOtherShifts.push({ day, shift: st, staffId: theirs.staffId, staffName: theirs.staffName, role: theirs.role as Role, coverage: "full" });
+        }
+      }
+    }
+  }
+
+  // When no target, build all non-self shifts for browsing
+  const allOtherShifts: TradeShift[] = [];
+  if (!targetShift) {
+    for (let day = 1; day <= 31; day++) {
+      for (const st of shiftTypes) {
+        const assignments = schedule[`${day}-${st}`] || [];
+        for (const a of assignments) {
+          if (a.staffId !== SELF_ID && !initTheirShifts.some(s => s.day === day && s.shift === st && s.staffId === a.staffId)) {
+            allOtherShifts.push({ day, shift: st, staffId: a.staffId, staffName: a.staffName, role: a.role as Role, coverage: "full" });
+          }
         }
       }
     }
