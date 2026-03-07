@@ -132,3 +132,30 @@
     display: none;
   }
 }
+
+/* Print styles for schedule export */
+@media print {
+  body:not(.printing-schedule) * {
+    /* Only print when explicitly triggered */
+  }
+  body.printing-schedule nav,
+  body.printing-schedule header,
+  body.printing-schedule [data-no-print],
+  body.printing-schedule .no-print,
+  body.printing-schedule aside {
+    display: none !important;
+  }
+  body.printing-schedule {
+    background: white !important;
+  }
+  body.printing-schedule [data-print-target] {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 1rem !important;
+  }
+  @page {
+    size: landscape;
+    margin: 0.5in;
+  }
+}
