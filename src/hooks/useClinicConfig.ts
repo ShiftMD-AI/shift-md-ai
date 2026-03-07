@@ -33,7 +33,7 @@ export interface ClinicInfo {
   logo: string | null;
 }
 
-type ConfigType = "shifts" | "coverage" | "pay_period" | "clinic_info";
+type ConfigType = "shifts" | "coverage" | "pay_period" | "clinic_info" | "shift_rules" | "avail_priority";
 
 function useClinicConfigQuery<T>(configType: ConfigType, fallback: T) {
   const { data: org } = useOrganization();
