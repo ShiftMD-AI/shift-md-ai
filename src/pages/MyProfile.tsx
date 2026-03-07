@@ -298,9 +298,9 @@ const MyProfile = () => {
                     </div>
                   </div>
                   <Switch
-                    checked={getValue(n.key) === true || getValue(n.key) === "true"}
+                    checked={profile[n.key] as boolean}
                     onCheckedChange={(v) => {
-                      setField(n.key, v ? "true" : "false");
+                      updateProfile({ [n.key]: v } as any);
                     }}
                   />
                 </div>
