@@ -3,12 +3,12 @@ import { useStaffMembers } from "./useStaffMembers";
 import { useProfile } from "./useProfile";
 
 /** Plan tier limits for licenses (staff) and locations */
-const PLAN_LIMITS: Record<string, { maxLicenses: number; maxLocations: number }> = {
-  small:      { maxLicenses: 5,   maxLocations: 1 },
-  growing:    { maxLicenses: 10,  maxLocations: 1 },
-  mid:        { maxLicenses: 20,  maxLocations: 1 },
-  large:      { maxLicenses: 40,  maxLocations: 2 },
-  enterprise: { maxLicenses: 999, maxLocations: 999 },
+const PLAN_LIMITS: Record<string, { maxLicenses: number; maxLocations: number; maxScheduleGenerations: number; maxAvailabilitySuggestions: number }> = {
+  small:      { maxLicenses: 5,   maxLocations: 1,   maxScheduleGenerations: 10,  maxAvailabilitySuggestions: 20 },
+  growing:    { maxLicenses: 10,  maxLocations: 1,   maxScheduleGenerations: 20,  maxAvailabilitySuggestions: 40 },
+  mid:        { maxLicenses: 20,  maxLocations: 1,   maxScheduleGenerations: 30,  maxAvailabilitySuggestions: 60 },
+  large:      { maxLicenses: 40,  maxLocations: 2,   maxScheduleGenerations: 40,  maxAvailabilitySuggestions: 80 },
+  enterprise: { maxLicenses: 999, maxLocations: 999, maxScheduleGenerations: 100, maxAvailabilitySuggestions: 200 },
 };
 
 export interface PlanLimits {
