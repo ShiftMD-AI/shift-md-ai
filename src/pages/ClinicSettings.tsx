@@ -244,6 +244,11 @@ const ClinicSettings = () => {
   const [globalPremium, setGlobalPremium] = useState(0);
   const [globalPremiumEnabled, setGlobalPremiumEnabled] = useState(false);
 
+  // Availability priority settings
+  const [availPriorityMode, setAvailPriorityMode] = useState<"open" | "seniority" | "ft-then-pt" | "custom" | "turns">("open");
+  const [turnOrderBasis, setTurnOrderBasis] = useState<"seniority" | "ft-then-pt" | "custom">("seniority");
+  const [rotateTurns, setRotateTurns] = useState(true);
+
   // Auth for demo detection
   const { isDemo } = useAuth();
 
