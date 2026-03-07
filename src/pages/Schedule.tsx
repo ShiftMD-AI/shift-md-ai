@@ -77,6 +77,7 @@ const AdminSchedule = () => {
   const { isDemo } = useAuth();
   const { data: staffMembers = [] } = useStaffMembers();
   const { data: leaveRequests = [] } = useLeaveRequests();
+  const planLimits = usePlanLimits();
   const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
   // Month navigation: 0=Jan..11=Dec, current=March(2)
