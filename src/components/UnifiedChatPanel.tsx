@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConversations, useSendMessage, getConversationList, type DirectMessage } from "@/hooks/useDirectMessages";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useE2ECrypto } from "@/hooks/useE2ECrypto";
 import { formatDistanceToNow } from "date-fns";
 import {
   staffMembers as mockStaff, buildMockSchedule, shiftTypes, dayNames, getDayOfWeek,
