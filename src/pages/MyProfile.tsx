@@ -8,7 +8,10 @@ import { motion } from "framer-motion";
 import {
   User, Save, CreditCard, ArrowUpRight, Check, Crown, MapPin, Plus,
   Camera, Mail, Phone, MessageSquare, Loader2, Briefcase, UserPlus, Users,
+  Settings, ExternalLink,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +65,29 @@ const MyProfile = () => {
   const [dirty, setDirty] = useState(false);
   const [showAddUserDialog, setShowAddUserDialog] = useState(false);
   const [showAddLocationDialog, setShowAddLocationDialog] = useState(false);
+  const [portalLoading, setPortalLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleManageSubscription = async () => {
+    setPortalLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal");
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      } else {
+        throw new Error("No portal URL returned");
+      }
+    } catch (err: any) {
+      toast({
+        title: "Unable to open billing portal",
+        description: err?.message || "Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   const getValue = (key: string) => form[key] ?? (profile as any)[key] ?? "";
 
@@ -354,8 +380,8 @@ const MyProfile = () => {
                   <p className="text-sm text-muted-foreground">
                     {status === "trialing" ? "No payment method on file — add one before your trial ends." : "•••• •••• •••• 4242"}
                   </p>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <CreditCard className="w-3.5 h-3.5" />
+                  <Button variant="outline" size="sm" className="gap-2" onClick={handleManageSubscription} disabled={portalLoading}>
+                    {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
                     {status === "trialing" ? "Add Payment Method" : "Update Card"}
                   </Button>
                 </CardContent>
@@ -386,6 +412,29 @@ const MyProfile = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Manage Subscription */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-secondary" />Manage Subscription
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  View invoices, update payment methods, change plans, or cancel your subscription.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" className="gap-2" onClick={handleManageSubscription} disabled={portalLoading}>
+                    {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
+                    Manage Billing
+                  </Button>
+                  <Button variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleManageSubscription} disabled={portalLoading}>
+                    Cancel Subscription
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         )}
 
