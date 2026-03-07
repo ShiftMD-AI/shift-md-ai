@@ -54,7 +54,7 @@ const contactMethods = [
 
 const MyProfile = () => {
   const { role: viewRole } = useViewRole();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { status } = useSubscription();
   const { profile, loading, saving, updateProfile, uploadAvatar } = useProfile();
   const planLimits = usePlanLimits();
@@ -70,12 +70,35 @@ const MyProfile = () => {
   const { toast } = useToast();
 
   const handleManageSubscription = async () => {
+    if (isDemo) {
+      toast({
+        title: "Demo Mode",
+        description: "Billing management is not available in demo mode. Sign up for a real account to manage your subscription.",
+      });
+      return;
+    }
     setPortalLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("customer-portal");
-      if (error) throw error;
+      if (error) {
+        // Check if it's a "no customer" error
+        const errorBody = typeof error === 'object' && 'message' in error ? error.message : String(error);
+        if (errorBody.includes("non-2xx") || errorBody.includes("No Stripe customer")) {
+          toast({
+            title: "No active subscription",
+            description: "You don't have an active subscription yet. Choose a plan to get started.",
+          });
+          return;
+        }
+        throw error;
+      }
       if (data?.url) {
         window.open(data.url, "_blank");
+      } else if (data?.error?.includes("No Stripe customer")) {
+        toast({
+          title: "No active subscription",
+          description: "You don't have an active subscription yet. Choose a plan to get started.",
+        });
       } else {
         throw new Error("No portal URL returned");
       }
