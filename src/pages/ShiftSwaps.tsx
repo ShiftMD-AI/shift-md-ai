@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { tradingBlock, buildMockSchedule, type SwapRequest, type SwapStatus } from "@/lib/mockData";
 import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
 import TradingBlockCard from "@/components/TradingBlockCard";
+import TradeProposalDialog from "@/components/TradeProposalDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const mockSchedule = buildMockSchedule();
@@ -201,6 +202,7 @@ const ShiftSwaps = () => {
   const { toast } = useToast();
   const { data: fetchedSwaps = [] } = useShiftSwaps();
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
+  const [tradeOpen, setTradeOpen] = useState(false);
   
   // Sync fetched swaps into local state for optimistic UI
   useState(() => { setSwaps(fetchedSwaps); });
@@ -254,7 +256,7 @@ const ShiftSwaps = () => {
           </p>
         </div>
         {!isAdmin && (
-          <Button className="gap-2 shrink-0" size={isMobile ? "sm" : "default"}>
+          <Button className="gap-2 shrink-0" size={isMobile ? "sm" : "default"} onClick={() => setTradeOpen(true)}>
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Propose Trade</span>
             <span className="sm:hidden">Trade</span>
@@ -377,6 +379,12 @@ const ShiftSwaps = () => {
         </TabsContent>
       </Tabs>
 
+      {/* Trade Proposal Dialog */}
+      <TradeProposalDialog
+        open={tradeOpen}
+        onOpenChange={setTradeOpen}
+        schedule={mockSchedule}
+      />
     </motion.div>
   );
 };
