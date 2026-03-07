@@ -202,6 +202,7 @@ const ShiftSwaps = () => {
   const { toast } = useToast();
   const { data: fetchedSwaps = [] } = useShiftSwaps();
   const [swaps, setSwaps] = useState<SwapRequest[]>([]);
+  const [tradeOpen, setTradeOpen] = useState(false);
   
   // Sync fetched swaps into local state for optimistic UI
   useState(() => { setSwaps(fetchedSwaps); });
