@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Save, Globe, MapPin, Clock, Users, Stethoscope, ShieldCheck, DollarSign, TrendingUp, Percent, ScrollText, Plus, Trash2, GripVertical, Sparkles, Eye, EyeOff, UserPlus, X, Check, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useTeamRules, useCreateTeamRule, useUpdateTeamRule, useDeleteTeamRule } from "@/hooks/useTeamRules";
-import { useCoverageConfig, useSaveClinicConfig } from "@/hooks/useClinicConfig";
+import { useCoverageConfig, useSaveClinicConfig, useShiftRulesConfig, useAvailPriorityConfig } from "@/hooks/useClinicConfig";
 import type { TeamRule } from "@/hooks/useTeamRules";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
@@ -215,10 +215,26 @@ const ClinicSettings = () => {
   const { toast } = useToast();
   const [selectedLocation, setSelectedLocation] = useState("global");
 
+  // Auth for demo detection
+  const { isDemo } = useAuth();
+
+  // DB persistence hooks
+  const { data: savedShiftRules } = useShiftRulesConfig();
+  const { data: savedAvailPriority } = useAvailPriorityConfig();
+  const saveMutation = useSaveClinicConfig();
+
   // Store rules per location; "global" is the default
   const [rulesMap, setRulesMap] = useState<Record<string, AllRules>>({
     global: { fullTime: { ...defaultFullTime }, partTime: { ...defaultPartTime }, md: { ...defaultMD }, paNp: { ...defaultPANP } },
   });
+  const [rulesSeeded, setRulesSeeded] = useState(false);
+
+  useEffect(() => {
+    if (savedShiftRules && Object.keys(savedShiftRules).length > 0 && !rulesSeeded) {
+      setRulesMap(savedShiftRules as Record<string, AllRules>);
+      setRulesSeeded(true);
+    }
+  }, [savedShiftRules, rulesSeeded]);
 
   const currentRules = rulesMap[selectedLocation] || rulesMap["global"];
 
@@ -249,9 +265,16 @@ const ClinicSettings = () => {
   const [availPriorityMode, setAvailPriorityMode] = useState<"open" | "seniority" | "ft-then-pt" | "custom" | "turns">("open");
   const [turnOrderBasis, setTurnOrderBasis] = useState<"seniority" | "ft-then-pt" | "custom">("seniority");
   const [rotateTurns, setRotateTurns] = useState(true);
+  const [availSeeded, setAvailSeeded] = useState(false);
 
-  // Auth for demo detection
-  const { isDemo } = useAuth();
+  useEffect(() => {
+    if (savedAvailPriority && Object.keys(savedAvailPriority).length > 0 && !availSeeded) {
+      if (savedAvailPriority.mode) setAvailPriorityMode(savedAvailPriority.mode);
+      if (savedAvailPriority.turnOrderBasis) setTurnOrderBasis(savedAvailPriority.turnOrderBasis);
+      if (savedAvailPriority.rotateTurns !== undefined) setRotateTurns(savedAvailPriority.rotateTurns);
+      setAvailSeeded(true);
+    }
+  }, [savedAvailPriority, availSeeded]);
 
   // Team Rules — load from DB (real users) or mock data (demo)
   const { data: dbTeamRules = [], isLoading: loadingRules } = useTeamRules();
@@ -372,9 +395,18 @@ const ClinicSettings = () => {
 
   const isLocationOverride = selectedLocation !== "global" && rulesMap[selectedLocation] !== undefined;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const locName = locationOptions.find((l) => l.id === selectedLocation)?.name || selectedLocation;
-    toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+    if (isDemo) {
+      toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+      return;
+    }
+    try {
+      await saveMutation.mutateAsync({ configType: "shift_rules", config: rulesMap });
+      toast({ title: "Rules Saved", description: `Shift rules for ${locName} have been saved.` });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
+    }
   };
 
   const handleResetToGlobal = () => {
@@ -525,7 +557,21 @@ const ClinicSettings = () => {
               )}
 
               <div className="pt-2">
-                <Button onClick={() => toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` })} className="gap-2">
+                <Button onClick={async () => {
+                  if (isDemo) {
+                    toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` });
+                    return;
+                  }
+                  try {
+                    await saveMutation.mutateAsync({
+                      configType: "avail_priority",
+                      config: { mode: availPriorityMode, turnOrderBasis, rotateTurns },
+                    });
+                    toast({ title: "Availability Settings Saved", description: `Priority mode: ${availPriorityMode}` });
+                  } catch (err: any) {
+                    toast({ title: "Error", description: err?.message || "Failed to save.", variant: "destructive" });
+                  }
+                }} className="gap-2">
                   <Save className="w-4 h-4" />Save Settings
                 </Button>
               </div>
