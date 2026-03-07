@@ -510,8 +510,9 @@ const UnifiedChatPanel = () => {
                     {dmChatMessages.map((msg) => (
                       <div key={msg.id} className={cn("flex", msg.sender_id === user?.id ? "justify-end" : "justify-start")}>
                         <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", msg.sender_id === user?.id ? "bg-secondary text-secondary-foreground rounded-br-md" : "bg-muted text-foreground rounded-bl-md")}>
-                          <p className="whitespace-pre-wrap break-words">{msg.message}</p>
-                          <p className={cn("text-[9px] mt-1", msg.sender_id === user?.id ? "text-secondary-foreground/60" : "text-muted-foreground")}>
+                          <p className="whitespace-pre-wrap break-words">{getDisplayMessage(msg)}</p>
+                          <p className={cn("text-[9px] mt-1 flex items-center gap-1", msg.sender_id === user?.id ? "text-secondary-foreground/60" : "text-muted-foreground")}>
+                            {isE2E(msg.message) && <Lock className="w-2 h-2" />}
                             {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
                           </p>
                         </div>
