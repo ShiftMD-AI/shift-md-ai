@@ -377,14 +377,6 @@ const ShiftSwaps = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Sticky mobile Propose Trade button */}
-      {!isAdmin && isMobile && (
-        <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-3 pt-2 bg-gradient-to-t from-background via-background to-transparent">
-          <Button className="w-full gap-2 min-h-[48px] text-base font-semibold shadow-lg">
-            <Plus className="w-5 h-5" />Propose Trade
-          </Button>
-        </div>
-      )}
     </motion.div>
   );
 };
