@@ -270,7 +270,8 @@ const UnifiedChatPanel = () => {
   const handleSendDm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dmInput.trim() || !activeDmPartner || sendDm.isPending) return;
-    await sendDm.mutateAsync({ recipientId: activeDmPartner, message: dmInput.trim() });
+    const encrypted = await encrypt(dmInput.trim(), activeDmPartner);
+    await sendDm.mutateAsync({ recipientId: activeDmPartner, message: encrypted });
     setDmInput("");
   };
 
