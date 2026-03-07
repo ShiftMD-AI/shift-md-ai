@@ -165,10 +165,21 @@ const UnifiedChatPanel = () => {
   );
 
   const totalUnread = conversations.reduce((sum, c) => sum + c.unread, 0);
-  const messagableStaff = staff.filter((s) => s.userId && s.userId !== user?.id);
+  const messagableStaff = isDemo
+    ? staff.filter((s) => s.id !== SELF_ID)
+    : staff.filter((s) => s.userId && s.userId !== user?.id);
 
-  const getStaffName = (userId: string) => staff.find((s) => s.userId === userId)?.name || "Unknown";
-  const getStaffInitials = (userId: string) => staff.find((s) => s.userId === userId)?.initials || "?";
+  const getStaffIdentifier = (s: { id: string; userId?: string | null }) =>
+    isDemo ? s.id : s.userId!;
+
+  const getStaffName = (userId: string) => {
+    const found = staff.find((s) => (isDemo ? s.id === userId : s.userId === userId));
+    return found?.name || "Unknown";
+  };
+  const getStaffInitials = (userId: string) => {
+    const found = staff.find((s) => (isDemo ? s.id === userId : s.userId === userId));
+    return found?.initials || "?";
+  };
 
   /* --- scroll & focus --- */
   useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages]);
