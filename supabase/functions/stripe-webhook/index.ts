@@ -14,13 +14,18 @@ const logStep = (step: string, details?: unknown) => {
 };
 
 // Map Stripe price IDs → plan_tier values stored in DB.
-// These come from the Payment Links CSV the user provided.
-// We'll match by customer email instead of price since Payment Links
-// don't expose price IDs easily. The tier is extracted from the
-// checkout session metadata or product lookup.
 const PRICE_TO_TIER: Record<string, string> = {
-  // Will be populated when real Stripe product/price IDs are known.
-  // For now we fall back to the product name matching below.
+  "price_1T7f1ZDVSOvzkSzuvprGqfnS": "small",       // Small Clinic - $49/mo
+  "price_1T7f3gDVSOvzkSzu90wWy0Py": "growing",      // Growing Clinic - $79/mo
+  "price_1T7f4lDVSOvzkSzuw09c2nyf": "mid",           // Mid Size - $119/mo
+  "price_1T7f6UDVSOvzkSzudaJVck5O": "large",         // Large Group - $169/mo
+  "price_1T7f7YDVSOvzkSzurT2mkqrW": "enterprise",    // Enterprise - $219/mo
+};
+
+// Add-on price IDs (not plan tiers, tracked separately)
+const ADDON_PRICE_IDS: Record<string, string> = {
+  "price_1T85SYDVSOvzkSzu1wQfXwTn": "add_user",      // Additional Staff - $12/mo
+  "price_1T7f8RDVSOvzkSzuJeeelUWq": "add_location",  // Additional Location - $99/mo
 };
 
 serve(async (req) => {
