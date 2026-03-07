@@ -945,7 +945,7 @@ const ClinicSettings = () => {
 
         {/* Coverage */}
         <TabsContent value="coverage">
-          <CoverageTab />
+          <CoverageTab selectedLocation={selectedLocation} />
         </TabsContent>
 
         {/* Staff Roster Tab */}
