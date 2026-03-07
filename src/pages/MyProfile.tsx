@@ -357,8 +357,8 @@ const MyProfile = () => {
                   <p className="text-sm text-muted-foreground">
                     {status === "trialing" ? "No payment method on file — add one before your trial ends." : "•••• •••• •••• 4242"}
                   </p>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <CreditCard className="w-3.5 h-3.5" />
+                  <Button variant="outline" size="sm" className="gap-2" onClick={handleManageSubscription} disabled={portalLoading}>
+                    {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
                     {status === "trialing" ? "Add Payment Method" : "Update Card"}
                   </Button>
                 </CardContent>
@@ -389,6 +389,29 @@ const MyProfile = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Manage Subscription */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-secondary" />Manage Subscription
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  View invoices, update payment methods, change plans, or cancel your subscription.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" className="gap-2" onClick={handleManageSubscription} disabled={portalLoading}>
+                    {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
+                    Manage Billing
+                  </Button>
+                  <Button variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleManageSubscription} disabled={portalLoading}>
+                    Cancel Subscription
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         )}
 
