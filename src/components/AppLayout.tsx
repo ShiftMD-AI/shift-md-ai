@@ -193,6 +193,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           <div className="p-4 md:p-8 max-w-7xl mx-auto">{children}</div>
         </main>
 
+        {/* Direct Messages */}
+        <DirectMessagesPanel />
+
         {/* Shift Buddy Chat */}
         <ShiftBuddyChat />
       </div>
