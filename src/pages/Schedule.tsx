@@ -718,7 +718,7 @@ const AdminSchedule = () => {
                                     className={cn(
                                       "p-1.5 align-top transition-colors",
                                       viewMode === "week" && "p-2",
-                                      showPayPeriods && ppIdx % 2 === 1 && "bg-payperiod-b",
+                                      ppIdx % 2 === 1 && "bg-payperiod-b",
                                       isShort && shift !== "On-Call" && !justMe && "border-l-2 border-destructive/30"
                                     )}
                                   >
