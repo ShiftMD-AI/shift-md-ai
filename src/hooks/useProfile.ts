@@ -12,6 +12,9 @@ export interface ProfileData {
   avatar_url: string;
   hobbies: string;
   plan_tier: string | null;
+  notification_in_app: boolean;
+  notification_email: boolean;
+  notification_sms: boolean;
 }
 
 const defaults: ProfileData = {
@@ -23,6 +26,9 @@ const defaults: ProfileData = {
   avatar_url: "",
   hobbies: "",
   plan_tier: null,
+  notification_in_app: true,
+  notification_email: false,
+  notification_sms: false,
 };
 
 export function useProfile() {
