@@ -961,32 +961,7 @@ const ClinicSettings = () => {
 
         {/* Coverage */}
         <TabsContent value="coverage">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Coverage Rules</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                Minimum number of staff required per shift per day
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[
-                  { shift: "Morning", min: 3 },
-                  { shift: "Mid", min: 2 },
-                  { shift: "Evening", min: 2 },
-                ].map((rule) => (
-                  <div key={rule.shift} className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
-                    <span className="text-sm font-medium">{rule.shift}</span>
-                    <div className="flex items-center gap-2">
-                      <Input type="number" defaultValue={rule.min} className="w-16 text-center h-9" min={1} />
-                      <span className="text-xs text-muted-foreground">staff</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Button className="mt-4">Save Rules</Button>
-            </CardContent>
-          </Card>
+          <CoverageTab />
         </TabsContent>
 
         {/* Staff Roster Tab */}
