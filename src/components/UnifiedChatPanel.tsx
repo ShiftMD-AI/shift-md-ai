@@ -124,7 +124,7 @@ function buildScheduleContext(schedule: Record<string, ShiftAssignment[]>): stri
 /* ------------------------------------------------------------------ */
 const UnifiedChatPanel = () => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
 
   /* --- state --- */
   const [open, setOpen] = useState(false);
@@ -165,10 +165,21 @@ const UnifiedChatPanel = () => {
   );
 
   const totalUnread = conversations.reduce((sum, c) => sum + c.unread, 0);
-  const messagableStaff = staff.filter((s) => s.userId && s.userId !== user?.id);
+  const messagableStaff = isDemo
+    ? staff.filter((s) => s.id !== SELF_ID)
+    : staff.filter((s) => s.userId && s.userId !== user?.id);
 
-  const getStaffName = (userId: string) => staff.find((s) => s.userId === userId)?.name || "Unknown";
-  const getStaffInitials = (userId: string) => staff.find((s) => s.userId === userId)?.initials || "?";
+  const getStaffIdentifier = (s: { id: string; userId?: string | null }) =>
+    isDemo ? s.id : s.userId!;
+
+  const getStaffName = (userId: string) => {
+    const found = staff.find((s) => (isDemo ? s.id === userId : s.userId === userId));
+    return found?.name || "Unknown";
+  };
+  const getStaffInitials = (userId: string) => {
+    const found = staff.find((s) => (isDemo ? s.id === userId : s.userId === userId));
+    return found?.initials || "?";
+  };
 
   /* --- scroll & focus --- */
   useEffect(() => { scrollRef.current && (scrollRef.current.scrollTop = scrollRef.current.scrollHeight); }, [aiMessages, dmChatMessages]);
@@ -454,7 +465,7 @@ const UnifiedChatPanel = () => {
                     <p className="text-xs text-muted-foreground text-center py-8">No team members available for messaging.</p>
                   ) : (
                     messagableStaff.map((s) => (
-                      <button key={s.id} onClick={() => openDmChat(s.userId!)} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left">
+                      <button key={s.id} onClick={() => openDmChat(getStaffIdentifier(s))} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left">
                         <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-xs font-bold text-secondary">{s.initials}</div>
                         <div>
                           <p className="text-sm font-medium">{s.name}</p>
