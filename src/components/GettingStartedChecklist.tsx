@@ -16,7 +16,12 @@ interface ChecklistItem {
 
 const DISMISS_KEY = "shiftmd_checklist_dismissed";
 
-const GettingStartedChecklist = () => {
+interface GettingStartedChecklistProps {
+  onOpenGenerate?: () => void;
+  onOpenPublish?: () => void;
+}
+
+const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStartedChecklistProps) => {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "true");
