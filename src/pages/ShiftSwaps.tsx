@@ -379,6 +379,12 @@ const ShiftSwaps = () => {
         </TabsContent>
       </Tabs>
 
+      {/* Trade Proposal Dialog */}
+      <TradeProposalDialog
+        open={tradeOpen}
+        onOpenChange={setTradeOpen}
+        schedule={mockSchedule}
+      />
     </motion.div>
   );
 };
