@@ -215,10 +215,26 @@ const ClinicSettings = () => {
   const { toast } = useToast();
   const [selectedLocation, setSelectedLocation] = useState("global");
 
+  // Auth for demo detection
+  const { isDemo } = useAuth();
+
+  // DB persistence hooks
+  const { data: savedShiftRules } = useShiftRulesConfig();
+  const { data: savedAvailPriority } = useAvailPriorityConfig();
+  const saveMutation = useSaveClinicConfig();
+
   // Store rules per location; "global" is the default
   const [rulesMap, setRulesMap] = useState<Record<string, AllRules>>({
     global: { fullTime: { ...defaultFullTime }, partTime: { ...defaultPartTime }, md: { ...defaultMD }, paNp: { ...defaultPANP } },
   });
+  const [rulesSeeded, setRulesSeeded] = useState(false);
+
+  useEffect(() => {
+    if (savedShiftRules && Object.keys(savedShiftRules).length > 0 && !rulesSeeded) {
+      setRulesMap(savedShiftRules as Record<string, AllRules>);
+      setRulesSeeded(true);
+    }
+  }, [savedShiftRules, rulesSeeded]);
 
   const currentRules = rulesMap[selectedLocation] || rulesMap["global"];
 
@@ -249,9 +265,16 @@ const ClinicSettings = () => {
   const [availPriorityMode, setAvailPriorityMode] = useState<"open" | "seniority" | "ft-then-pt" | "custom" | "turns">("open");
   const [turnOrderBasis, setTurnOrderBasis] = useState<"seniority" | "ft-then-pt" | "custom">("seniority");
   const [rotateTurns, setRotateTurns] = useState(true);
+  const [availSeeded, setAvailSeeded] = useState(false);
 
-  // Auth for demo detection
-  const { isDemo } = useAuth();
+  useEffect(() => {
+    if (savedAvailPriority && Object.keys(savedAvailPriority).length > 0 && !availSeeded) {
+      if (savedAvailPriority.mode) setAvailPriorityMode(savedAvailPriority.mode);
+      if (savedAvailPriority.turnOrderBasis) setTurnOrderBasis(savedAvailPriority.turnOrderBasis);
+      if (savedAvailPriority.rotateTurns !== undefined) setRotateTurns(savedAvailPriority.rotateTurns);
+      setAvailSeeded(true);
+    }
+  }, [savedAvailPriority, availSeeded]);
 
   // Team Rules — load from DB (real users) or mock data (demo)
   const { data: dbTeamRules = [], isLoading: loadingRules } = useTeamRules();
