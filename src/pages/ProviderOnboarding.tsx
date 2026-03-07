@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Stethoscope, ChevronRight, ChevronLeft, Check, Eye, EyeOff,
-  Bell, BellRing, Mail, Clock, CalendarX, Repeat, Sun, Sunset, Moon, Phone,
+  Bell, BellRing, Mail, Clock, CalendarX, Repeat, Sun, Sunset, Moon, Phone, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +13,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 type ShiftPref = "prefer" | "neutral" | "avoid";
-
-const CLINIC_NAME = "Valley Urgent Care"; // Would come from invite link
-const PROVIDER_NAME = "Mike Torres";
-const PROVIDER_EMAIL = "mike.torres@clinic.com";
-const PROVIDER_ROLE = "PA";
 
 const CLINIC_SHIFTS = [
   { name: "Morning", time: "6AM–2PM", icon: Sun, color: "bg-shift-morning" },
@@ -38,9 +35,28 @@ const roleColorDot: Record<string, string> = {
 
 const STEPS = ["Account", "Shift Preferences", "Blackout Dates", "Rotation", "Notifications", "Done"];
 
+interface InviteData {
+  staff_id: string;
+  name: string;
+  email: string;
+  role: string;
+  clinic_name: string;
+  organization_id: string;
+}
+
 const ProviderOnboarding = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(-1); // -1 = welcome screen
+  const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get("token");
+
+  const [step, setStep] = useState(-1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [inviteData, setInviteData] = useState<InviteData | null>(null);
+  const [completing, setCompleting] = useState(false);
+
+  // Form state
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [prefs, setPrefs] = useState<Record<string, ShiftPref>>(
@@ -51,6 +67,33 @@ const ProviderOnboarding = () => {
   const [rotationText, setRotationText] = useState("");
   const [notifications, setNotifications] = useState({ publish: true, changes: true, reminder: true });
 
+  // Validate invite token on mount
+  useEffect(() => {
+    if (!inviteToken) {
+      setError("No invite token found. Please use the invite link from your admin.");
+      setLoading(false);
+      return;
+    }
+
+    const validate = async () => {
+      try {
+        const { data, error: fnError } = await supabase.functions.invoke("provider-invite", {
+          body: { action: "validate", token: inviteToken },
+        });
+        if (fnError || data?.error) {
+          setError(data?.error || fnError?.message || "Invalid invite link");
+          return;
+        }
+        setInviteData(data);
+      } catch (err: any) {
+        setError(err?.message || "Failed to validate invite");
+      } finally {
+        setLoading(false);
+      }
+    };
+    validate();
+  }, [inviteToken]);
+
   const next = () => setStep((s) => Math.min(s + 1, 5));
   const prev = () => setStep((s) => Math.max(s - 1, -1));
 
@@ -58,6 +101,81 @@ const ProviderOnboarding = () => {
     if (step === 0) return password.length >= 8;
     return true;
   })();
+
+  const handleComplete = async () => {
+    if (!inviteData) return;
+    setCompleting(true);
+    try {
+      // 1. Create auth account
+      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+        email: inviteData.email,
+        password,
+        options: {
+          data: { display_name: inviteData.name },
+        },
+      });
+      if (signUpErr) throw signUpErr;
+
+      // 2. Complete onboarding via edge function
+      const { error: completeErr } = await supabase.functions.invoke("provider-invite", {
+        body: {
+          action: "complete",
+          staff_id: inviteData.staff_id,
+          preferences: {
+            shifts: prefs,
+            blackoutDays: Array.from(blackoutDays),
+            rotation: hasRotation ? rotationText : null,
+          },
+        },
+      });
+
+      if (completeErr) {
+        console.error("Complete error:", completeErr);
+        // Don't throw — account was created, link may have worked
+      }
+
+      toast({ title: "Account created!", description: "Please check your email to verify your account." });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Something went wrong", variant: "destructive" });
+      setCompleting(false);
+      return;
+    }
+    setCompleting(false);
+    next(); // Go to "Done" screen
+  };
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="text-center space-y-4">
+          <Loader2 className="w-8 h-8 animate-spin text-secondary mx-auto" />
+          <p className="text-muted-foreground">Validating your invite…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !inviteData) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="max-w-md w-full text-center space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-destructive/10 mx-auto flex items-center justify-center">
+            <CalendarX className="w-8 h-8 text-destructive" />
+          </div>
+          <h1 className="text-xl font-bold">Invalid Invite</h1>
+          <p className="text-muted-foreground">{error || "This invite link is invalid or has expired."}</p>
+          <Button variant="outline" onClick={() => navigate("/login")}>Go to Login</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const PROVIDER_NAME = inviteData.name;
+  const PROVIDER_EMAIL = inviteData.email;
+  const PROVIDER_ROLE = inviteData.role;
+  const CLINIC_NAME = inviteData.clinic_name;
 
   // ── Welcome Screen ──
   if (step === -1) {
@@ -93,14 +211,14 @@ const ProviderOnboarding = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold">You're all set, {PROVIDER_NAME.split(" ")[0]}!</h1>
-            <p className="text-muted-foreground mt-2">Your profile is complete. Here's a summary:</p>
+            <p className="text-muted-foreground mt-2">Check your email to verify your account, then sign in.</p>
           </div>
           <Card>
             <CardContent className="p-4 text-left space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Role</span>
                 <div className="flex items-center gap-2">
-                  <span className={cn("w-2.5 h-2.5 rounded-full", roleColorDot[PROVIDER_ROLE])} />
+                  <span className={cn("w-2.5 h-2.5 rounded-full", roleColorDot[PROVIDER_ROLE] || "bg-muted")} />
                   <span className="text-sm font-semibold">{PROVIDER_ROLE}</span>
                 </div>
               </div>
@@ -114,8 +232,8 @@ const ProviderOnboarding = () => {
               </div>
             </CardContent>
           </Card>
-          <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 text-base" onClick={() => navigate("/")}>
-            View my schedule <ChevronRight className="w-5 h-5" />
+          <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 text-base" onClick={() => navigate("/login")}>
+            Sign in <ChevronRight className="w-5 h-5" />
           </Button>
         </motion.div>
       </div>
@@ -160,7 +278,7 @@ const ProviderOnboarding = () => {
                     <div>
                       <Label>Role</Label>
                       <div className="flex items-center gap-2 mt-1.5 p-2.5 rounded-[var(--radius)] bg-muted border border-border">
-                        <span className={cn("w-3 h-3 rounded-full", roleColorDot[PROVIDER_ROLE])} />
+                        <span className={cn("w-3 h-3 rounded-full", roleColorDot[PROVIDER_ROLE] || "bg-muted")} />
                         <span className="text-sm font-medium">{PROVIDER_ROLE}</span>
                         <Badge variant="outline" className="text-[10px] ml-auto">Assigned by admin</Badge>
                       </div>
@@ -346,9 +464,20 @@ const ProviderOnboarding = () => {
           <Button variant="ghost" onClick={prev} className="gap-1.5">
             <ChevronLeft className="w-4 h-4" /> Back
           </Button>
-          <Button onClick={next} disabled={!canProceed} className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5">
-            {step === 4 ? "Complete" : "Continue"} <ChevronRight className="w-4 h-4" />
-          </Button>
+          {step === 4 ? (
+            <Button
+              onClick={handleComplete}
+              disabled={completing}
+              className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5"
+            >
+              {completing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              Complete <ChevronRight className="w-4 h-4" />
+            </Button>
+          ) : (
+            <Button onClick={next} disabled={!canProceed} className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5">
+              Continue <ChevronRight className="w-4 h-4" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

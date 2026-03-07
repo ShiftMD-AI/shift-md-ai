@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { defaultTeamRules } from "@/lib/mockData";
+import { useTeamRules } from "@/hooks/useTeamRules";
 
 const ADMIN_PROMPTS = [
   "Ensure Dr. Chen has no evening shifts this month",
@@ -32,27 +32,6 @@ const PROVIDER_PROMPTS = [
 
 type Phase = "prompt" | "generating" | "done";
 
-const activeTeamRules = defaultTeamRules.filter((r) => r.active);
-
-const ADMIN_STEPS = [
-  "Analyzing provider availability…",
-  "Applying rotation patterns…",
-  ...(activeTeamRules.length > 0 ? ["Enforcing custom team rules…"] : []),
-  "Checking provider preferences…",
-  "Distributing on-call shifts fairly…",
-  "Checking leave bank constraints…",
-  "Optimizing coverage gaps…",
-  "Finalizing schedule…",
-];
-
-const PROVIDER_STEPS = [
-  "Reviewing your preferences…",
-  "Checking schedule constraints…",
-  ...(activeTeamRules.length > 0 ? ["Applying team rules…"] : []),
-  "Finding optimal suggestions…",
-  "Generating recommendations…",
-];
-
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -66,9 +45,32 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate,
   const [phase, setPhase] = useState<Phase>("prompt");
   const [stepIndex, setStepIndex] = useState(0);
 
+  const { data: dbTeamRules = [] } = useTeamRules();
+  const activeTeamRules = dbTeamRules.filter((r) => r.active);
+
   const EXAMPLE_PROMPTS = mode === "admin" ? ADMIN_PROMPTS : PROVIDER_PROMPTS;
-  const GENERATION_STEPS = mode === "admin" ? ADMIN_STEPS : PROVIDER_STEPS;
   const isProvider = mode === "provider";
+
+  const ADMIN_STEPS = [
+    "Analyzing provider availability…",
+    "Applying rotation patterns…",
+    ...(activeTeamRules.length > 0 ? ["Enforcing custom team rules…"] : []),
+    "Checking provider preferences…",
+    "Distributing on-call shifts fairly…",
+    "Checking leave bank constraints…",
+    "Optimizing coverage gaps…",
+    "Finalizing schedule…",
+  ];
+
+  const PROVIDER_STEPS = [
+    "Reviewing your preferences…",
+    "Checking schedule constraints…",
+    ...(activeTeamRules.length > 0 ? ["Applying team rules…"] : []),
+    "Finding optimal suggestions…",
+    "Generating recommendations…",
+  ];
+
+  const GENERATION_STEPS = mode === "admin" ? ADMIN_STEPS : PROVIDER_STEPS;
 
   const handleGenerate = () => {
     setPhase("generating");

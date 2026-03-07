@@ -564,6 +564,8 @@ export type Database = {
           employment_type: string
           id: string
           initials: string
+          invite_status: string
+          invite_token: string | null
           is_active: boolean
           locations: string[] | null
           monthly_hours: number
@@ -592,6 +594,8 @@ export type Database = {
           employment_type?: string
           id?: string
           initials?: string
+          invite_status?: string
+          invite_token?: string | null
           is_active?: boolean
           locations?: string[] | null
           monthly_hours?: number
@@ -620,6 +624,8 @@ export type Database = {
           employment_type?: string
           id?: string
           initials?: string
+          invite_status?: string
+          invite_token?: string | null
           is_active?: boolean
           locations?: string[] | null
           monthly_hours?: number

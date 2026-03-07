@@ -1,0 +1,217 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    // Auth
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header");
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) throw new Error("Unauthorized");
+
+    const { month, year, customPrompt } = await req.json();
+
+    // Get org
+    const { data: orgId } = await supabase.rpc("get_user_org_id", { _user_id: user.id });
+    if (!orgId) throw new Error("No organization found");
+
+    // Fetch all data in parallel
+    const [staffRes, availRes, leaveRes, rulesRes] = await Promise.all([
+      supabase.from("staff_members").select("*").eq("organization_id", orgId).eq("is_active", true),
+      supabase.from("provider_availability").select("*").eq("month", month).eq("year", year),
+      supabase.from("leave_requests").select("*").eq("organization_id", orgId).eq("month", month).eq("year", year).eq("status", "approved"),
+      supabase.from("team_rules").select("*").eq("organization_id", orgId).eq("active", true).order("sort_order"),
+    ]);
+
+    const staff = staffRes.data || [];
+    const availability = availRes.data || [];
+    const leaves = leaveRes.data || [];
+    const rules = rulesRes.data || [];
+
+    if (staff.length === 0) throw new Error("No active staff members found");
+
+    const daysInMonth = new Date(year, month, 0).getDate();
+
+    // Build prompt
+    const staffInfo = staff.map(s =>
+      `- ${s.name} (ID: ${s.id}, Role: ${s.role}, Type: ${s.employment_type}, Hours: ${s.monthly_hours}/mo, Seniority: ${s.seniority}, On-call eligible: ${s.on_call_eligible})`
+    ).join("\n");
+
+    const availInfo = availability.length > 0
+      ? availability.map(a => {
+          const staffName = staff.find(s => s.user_id === a.user_id)?.name || a.user_id;
+          return `- ${staffName}: Day ${a.day} = ${a.type}${a.shift ? ` (${a.shift})` : ""}`;
+        }).join("\n")
+      : "No availability data submitted — assume all staff available unless on leave.";
+
+    const leaveInfo = leaves.length > 0
+      ? leaves.map(l => {
+          const staffName = staff.find(s => s.id === l.staff_member_id)?.name || l.staff_member_id;
+          return `- ${staffName}: Days ${l.start_day}-${l.end_day} OFF (${l.leave_type})`;
+        }).join("\n")
+      : "No approved leave requests.";
+
+    const rulesInfo = rules.length > 0
+      ? rules.map(r => `- ${r.name}: ${r.description}`).join("\n")
+      : "No custom team rules — use standard scheduling best practices.";
+
+    const systemPrompt = `You are an expert clinic scheduling AI. Generate a COMPLETE monthly staff schedule.
+
+MONTH: ${month}/${year} (${daysInMonth} days)
+
+STAFF MEMBERS:
+${staffInfo}
+
+SHIFT TYPES:
+- Morning (6AM-2PM): Need 3 staff minimum (at least 1 MD)
+- Mid (10AM-6PM): Need 2 staff minimum
+- Evening (2PM-10PM): Need 3 staff minimum (at least 1 MD)
+- On-Call (10PM-6AM): Need 1 staff (MUST be on_call_eligible)
+
+PROVIDER AVAILABILITY:
+${availInfo}
+
+APPROVED LEAVE (NEVER schedule these staff on these days):
+${leaveInfo}
+
+CUSTOM TEAM RULES (MUST follow):
+${rulesInfo}
+
+HARD CONSTRAINTS:
+1. Never schedule staff on approved leave days
+2. On-Call shifts only for on_call_eligible staff
+3. No more than 5 consecutive working days without a day off
+4. Part-time (PT) staff get proportionally fewer shifts based on their monthly hours vs full-time
+5. At least 10 hours rest between shifts (no Evening then Morning next day)
+6. Every day must have coverage for all 4 shift types
+
+SOFT CONSTRAINTS:
+1. Balance total shifts fairly across same-role staff based on seniority
+2. Distribute weekend shifts equitably
+3. Honor provider availability preferences when possible
+4. Senior staff get slight preference for preferred shifts
+
+${customPrompt ? `ADDITIONAL ADMIN INSTRUCTIONS:\n${customPrompt}` : ""}
+
+Generate assignments for ALL ${daysInMonth} days × 4 shifts. Use actual staff IDs from the list above.`;
+
+    console.log(`[generate-schedule] Generating for ${month}/${year}, ${staff.length} staff, ${rules.length} rules`);
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Create the complete schedule for ${daysInMonth} days. Assign real staff IDs to every shift slot.` },
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "create_schedule",
+            description: "Create the monthly schedule with all staff assignments across all days and shifts",
+            parameters: {
+              type: "object",
+              properties: {
+                assignments: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      day: { type: "number", description: "Day of month 1-31" },
+                      shift: { type: "string", enum: ["Morning", "Mid", "Evening", "On-Call"] },
+                      staff_id: { type: "string", description: "Staff member UUID" },
+                    },
+                    required: ["day", "shift", "staff_id"],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ["assignments"],
+              additionalProperties: false,
+            },
+          },
+        }],
+        tool_choice: { type: "function", function: { name: "create_schedule" } },
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error("[generate-schedule] AI error:", response.status, errText);
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limited — please try again in a moment." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (response.status === 402) {
+        return new Response(JSON.stringify({ error: "AI credits exhausted — please add funds." }), {
+          status: 402,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`AI generation failed: ${response.status}`);
+    }
+
+    const aiResult = await response.json();
+    const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall?.function?.arguments) throw new Error("AI did not return a schedule");
+
+    const { assignments } = JSON.parse(toolCall.function.arguments);
+    if (!Array.isArray(assignments) || assignments.length === 0) {
+      throw new Error("AI returned empty schedule");
+    }
+
+    // Build schedule map keyed by "day-shift"
+    const staffMap = Object.fromEntries(staff.map(s => [s.id, s]));
+    const scheduleMap: Record<string, { staffId: string; staffName: string; role: string }[]> = {};
+
+    let validCount = 0;
+    for (const a of assignments) {
+      const s = staffMap[a.staff_id];
+      if (!s) continue; // skip invalid IDs
+      const key = `${a.day}-${a.shift}`;
+      if (!scheduleMap[key]) scheduleMap[key] = [];
+      // Avoid duplicates
+      if (!scheduleMap[key].some(x => x.staffId === s.id)) {
+        scheduleMap[key].push({ staffId: s.id, staffName: s.name, role: s.role });
+        validCount++;
+      }
+    }
+
+    console.log(`[generate-schedule] Generated ${validCount} valid assignments across ${Object.keys(scheduleMap).length} slots`);
+
+    return new Response(JSON.stringify({ schedule: scheduleMap }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    console.error("[generate-schedule] Error:", e);
+    return new Response(
+      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
