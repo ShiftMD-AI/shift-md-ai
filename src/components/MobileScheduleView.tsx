@@ -405,6 +405,39 @@ const MobileScheduleView = ({
           </Button>
         </div>
       </div>
+
+      {/* Search Bar */}
+      <div className="flex justify-center gap-2 pb-3 px-3">
+        {searchOpen ? (
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search provider, shift, role..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-9 pl-9 pr-9 text-sm rounded-full"
+              autoFocus
+            />
+            <button
+              onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 rounded-full text-xs w-full"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search className="w-3.5 h-3.5" />
+            Search providers, shifts...
+          </Button>
+        )}
+      </div>
+
       {/* Shift Type Filter Chips */}
       <div className="flex justify-center gap-1.5 pb-3 px-1">
         {shiftTypes.map((shift) => {
