@@ -37,10 +37,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setIsDemo(session?.user?.email === DEMO_EMAIL);
-      setLoading(false);
+      if (session) {
+        setSession(session);
+        setUser(session?.user ?? null);
+        setIsDemo(session?.user?.email === DEMO_EMAIL);
+        setLoading(false);
+      } else {
+        // Auto-login as demo user when no session exists (for preview)
+        supabase.auth.signInWithPassword({
+          email: DEMO_EMAIL,
+          password: "demo1234",
+        }).then(({ data, error }) => {
+          if (error) {
+            console.warn("Demo auto-login failed:", error.message);
+            setLoading(false);
+          }
+          // onAuthStateChange will handle setting state on success
+        });
+      }
     });
 
     return () => subscription.unsubscribe();
