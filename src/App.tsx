@@ -22,6 +22,7 @@ import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
 import PlanSelection from "@/pages/PlanSelection";
 import NotFound from "./pages/NotFound";
+import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 
 const queryClient = new QueryClient();
 
