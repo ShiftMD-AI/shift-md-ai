@@ -37,12 +37,6 @@ export const hasActiveFilters = (f: ScheduleFilterState) =>
   f.roles.length > 0 ||
   f.searchQuery.length > 0;
 
-export const hasActiveFilters = (f: ScheduleFilterState) =>
-  f.shiftTypes.length > 0 ||
-  f.locations.length > 0 ||
-  f.tradeBlockOnly ||
-  f.premiumOnly ||
-  f.roles.length > 0;
 
 const allRoles: Role[] = ["MD", "PA", "NP", "MA", "Front Desk"];
 
