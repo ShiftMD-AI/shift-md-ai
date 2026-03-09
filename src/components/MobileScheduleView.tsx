@@ -246,6 +246,8 @@ const MobileScheduleView = ({
 
   const [justMe, setJustMe] = useState(showMode === "my-schedule");
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const effectiveMode = justMe ? "my-schedule" : "full-schedule";
 
   const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
