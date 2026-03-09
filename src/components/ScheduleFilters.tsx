@@ -86,6 +86,24 @@ const ScheduleFilters = ({ filters, onChange }: Props) => {
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
+      {/* Search input */}
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+        <Input
+          placeholder="Search provider, shift, location..."
+          value={filters.searchQuery}
+          onChange={(e) => onChange({ ...filters, searchQuery: e.target.value })}
+          className="h-8 w-56 pl-8 text-xs"
+        />
+        {filters.searchQuery && (
+          <button
+            onClick={() => onChange({ ...filters, searchQuery: "" })}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
