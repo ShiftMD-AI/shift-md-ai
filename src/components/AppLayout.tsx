@@ -16,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
 import UnifiedChatPanel from "@/components/UnifiedChatPanel";
+import SuperAdminBanner from "@/components/SuperAdminBanner";
+import SuperAdminCommandPalette from "@/components/SuperAdminCommandPalette";
 
 type ViewRole = "admin" | "provider";
 
