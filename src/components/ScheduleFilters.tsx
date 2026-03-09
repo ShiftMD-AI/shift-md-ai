@@ -17,7 +17,17 @@ export interface ScheduleFilterState {
   tradeBlockOnly: boolean;
   premiumOnly: boolean;
   roles: Role[];
+  searchQuery: string;
 }
+
+export const defaultFilters: ScheduleFilterState = {
+  shiftTypes: [],
+  locations: [],
+  tradeBlockOnly: false,
+  premiumOnly: false,
+  roles: [],
+  searchQuery: "",
+};
 
 export const defaultFilters: ScheduleFilterState = {
   shiftTypes: [],
