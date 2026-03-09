@@ -1,9 +1,10 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Search, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
@@ -245,6 +246,8 @@ const MobileScheduleView = ({
 
   const [justMe, setJustMe] = useState(showMode === "my-schedule");
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const effectiveMode = justMe ? "my-schedule" : "full-schedule";
 
   const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
@@ -322,19 +325,29 @@ const MobileScheduleView = ({
 
   const selectedDayAssignments = useMemo(() => {
     const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
+    const query = searchQuery.toLowerCase().trim();
     for (const shift of shiftTypes) {
       if (!activeShiftFilters.has(shift)) continue;
       const key = `${selectedDay}-${shift}`;
       const assignments = schedule[key] || [];
       const required = getRequired(shift);
-      const filtered = effectiveMode === "my-schedule"
+      let filtered = effectiveMode === "my-schedule"
         ? assignments.filter(a => a.staffId === selfId)
         : assignments;
-      if (effectiveMode === "my-schedule" && filtered.length === 0) continue;
+      // Apply search filter
+      if (query) {
+        filtered = filtered.filter(a =>
+          a.staffName.toLowerCase().includes(query) ||
+          a.role.toLowerCase().includes(query) ||
+          shift.toLowerCase().includes(query)
+        );
+      }
+      if (effectiveMode === "my-schedule" && filtered.length === 0 && !query) continue;
+      if (query && filtered.length === 0) continue;
       result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
     }
     return result;
-  }, [selectedDay, schedule, effectiveMode, selfId, activeShiftFilters]);
+  }, [selectedDay, schedule, effectiveMode, selfId, activeShiftFilters, searchQuery]);
 
   const dow = getDayOfWeek(selectedDay);
 
@@ -392,6 +405,39 @@ const MobileScheduleView = ({
           </Button>
         </div>
       </div>
+
+      {/* Search Bar */}
+      <div className="flex justify-center gap-2 pb-3 px-3">
+        {searchOpen ? (
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search provider, shift, role..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-9 pl-9 pr-9 text-sm rounded-full"
+              autoFocus
+            />
+            <button
+              onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 rounded-full text-xs w-full"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search className="w-3.5 h-3.5" />
+            Search providers, shifts...
+          </Button>
+        )}
+      </div>
+
       {/* Shift Type Filter Chips */}
       <div className="flex justify-center gap-1.5 pb-3 px-1">
         {shiftTypes.map((shift) => {
