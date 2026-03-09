@@ -78,6 +78,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <ViewRoleContext.Provider value={{ role: effectiveRole, setRole: setDemoRoleOverride }}>
       <div className="min-h-screen flex flex-col">
+        {/* Super Admin banner */}
+        <SuperAdminBanner />
+        <SuperAdminCommandPalette />
         {/* Trial warning banner */}
         {showTrialWarning && daysRemaining !== null && (
           <TrialWarningBanner daysRemaining={daysRemaining} />

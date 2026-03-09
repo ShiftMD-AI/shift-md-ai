@@ -106,6 +106,7 @@ const App = () => (
             <Route path="/swaps" element={wrap(ShiftSwaps)} />
             <Route path="/admin" element={wrap(AdminPanel)} />
             <Route path="/settings" element={wrap(ClinicSettings)} />
+            <Route path="/super-admin" element={<SuperAdminDashboard />} />
             <Route path="/onboarding/admin" element={<AdminOnboarding />} />
             <Route path="/onboarding/provider" element={<ProviderOnboarding />} />
             <Route path="*" element={<NotFound />} />
