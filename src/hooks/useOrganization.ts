@@ -11,11 +11,34 @@ export interface UserOrgInfo {
 export function useOrganization() {
   const { user, isDemo } = useAuth();
 
+  // Check for super admin impersonation
+  const impersonateOrgId = typeof window !== "undefined"
+    ? sessionStorage.getItem("sa_impersonate_org")
+    : null;
+
   return useQuery({
-    queryKey: ["user-organization", user?.id],
+    queryKey: ["user-organization", user?.id, impersonateOrgId],
     queryFn: async (): Promise<UserOrgInfo> => {
       if (!user || isDemo) {
         return { organizationId: null, organizationName: null, role: null };
+      }
+
+      // If super admin is impersonating, use that org
+      if (impersonateOrgId) {
+        const { data: isSA } = await supabase.rpc("is_super_admin", { _user_id: user.id });
+        if (isSA) {
+          const { data: orgData } = await supabase
+            .from("organizations")
+            .select("name")
+            .eq("id", impersonateOrgId)
+            .maybeSingle();
+
+          return {
+            organizationId: impersonateOrgId,
+            organizationName: orgData?.name ?? null,
+            role: "admin", // Super admin gets admin role in impersonated org
+          };
+        }
       }
 
       // Get user's role + org

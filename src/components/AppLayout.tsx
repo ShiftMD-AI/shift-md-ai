@@ -16,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
 import UnifiedChatPanel from "@/components/UnifiedChatPanel";
+import SuperAdminBanner from "@/components/SuperAdminBanner";
+import SuperAdminCommandPalette from "@/components/SuperAdminCommandPalette";
 
 type ViewRole = "admin" | "provider";
 
@@ -76,6 +78,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <ViewRoleContext.Provider value={{ role: effectiveRole, setRole: setDemoRoleOverride }}>
       <div className="min-h-screen flex flex-col">
+        {/* Super Admin banner */}
+        <SuperAdminBanner />
+        <SuperAdminCommandPalette />
         {/* Trial warning banner */}
         {showTrialWarning && daysRemaining !== null && (
           <TrialWarningBanner daysRemaining={daysRemaining} />

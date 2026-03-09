@@ -22,6 +22,7 @@ import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
 import PlanSelection from "@/pages/PlanSelection";
 import NotFound from "./pages/NotFound";
+import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 
 const queryClient = new QueryClient();
 
@@ -105,6 +106,7 @@ const App = () => (
             <Route path="/swaps" element={wrap(ShiftSwaps)} />
             <Route path="/admin" element={wrap(AdminPanel)} />
             <Route path="/settings" element={wrap(ClinicSettings)} />
+            <Route path="/super-admin" element={<SuperAdminDashboard />} />
             <Route path="/onboarding/admin" element={<AdminOnboarding />} />
             <Route path="/onboarding/provider" element={<ProviderOnboarding />} />
             <Route path="*" element={<NotFound />} />
