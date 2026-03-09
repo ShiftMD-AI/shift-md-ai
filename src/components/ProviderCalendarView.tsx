@@ -217,6 +217,8 @@ const ProviderCalendarView = () => {
   const getDayAssignments = (day: number) => {
     const all: { shift: ShiftType; assignment: ShiftAssignment }[] = [];
     const shiftsToShow = filters.shiftTypes.length > 0 ? filters.shiftTypes : shiftTypes;
+    const query = filters.searchQuery?.toLowerCase().trim() || "";
+
     for (const shift of shiftsToShow) {
       const key = `${day}-${shift}`;
 
@@ -224,6 +226,11 @@ const ProviderCalendarView = () => {
       if (filters.tradeBlockOnly && !tradeBlockKeys.has(key)) continue;
       // Premium filter
       if (filters.premiumOnly && !premiumKeys.has(key)) continue;
+
+      // Search: match shift name
+      if (query && !shift.toLowerCase().includes(query)) {
+        // Still check if any provider name matches below
+      }
 
       const assignments = schedule[key] || [];
 
@@ -236,6 +243,13 @@ const ProviderCalendarView = () => {
       for (const a of assignments) {
         // Role filter
         if (filters.roles.length > 0 && !filters.roles.includes(a.role)) continue;
+        // Search filter: match provider name, role, or shift
+        if (query) {
+          const nameMatch = a.staffName.toLowerCase().includes(query);
+          const roleMatch = a.role.toLowerCase().includes(query);
+          const shiftMatch = shift.toLowerCase().includes(query);
+          if (!nameMatch && !roleMatch && !shiftMatch) continue;
+        }
         all.push({ shift, assignment: a });
       }
 
