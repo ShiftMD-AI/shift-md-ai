@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useSubscription } from "@/hooks/useSubscription";
 import TrialWarningBanner from "@/components/TrialWarningBanner";
+import DemoTimerBanner from "@/components/DemoTimerBanner";
 import {
   Calendar,
   CalendarCheck,
