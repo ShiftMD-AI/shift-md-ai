@@ -1,12 +1,13 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Search, X,
+  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Users, Search, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Toggle } from "@/components/ui/toggle";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
@@ -244,7 +245,7 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
-  const [justMe, setJustMe] = useState(showMode === "my-schedule");
+  const [justMe, setJustMe] = useState<boolean>(true);
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -406,16 +407,18 @@ const MobileScheduleView = ({
       </div>
 
       {/* Compact controls row */}
-      <div className="flex items-center justify-between px-1 pb-2">
-        <Button
-          size="sm"
-          variant={justMe ? "default" : "outline"}
-          className="text-[11px] h-7 gap-1 rounded-full px-3"
-          onClick={() => setJustMe(!justMe)}
-        >
-          <User className="w-3 h-3" />
-          {justMe ? "Just Me" : "Full Team"}
-        </Button>
+      <div className="flex items-center justify-between px-2 pb-2">
+        <label className="flex items-center gap-2 cursor-pointer select-none">
+          <Switch
+            checked={!justMe}
+            onCheckedChange={(checked) => setJustMe(!checked)}
+            className="data-[state=checked]:bg-secondary"
+          />
+          <span className="flex items-center gap-1 text-xs font-medium text-foreground">
+            {justMe ? <User className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+            {justMe ? "Just Me" : "Full Team"}
+          </span>
+        </label>
         <div className="flex rounded-lg border border-border p-0.5">
           <Button
             variant={mobileViewMode === "day" ? "default" : "ghost"}
