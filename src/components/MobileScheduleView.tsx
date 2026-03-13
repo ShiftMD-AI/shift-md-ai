@@ -406,34 +406,42 @@ const MobileScheduleView = ({
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex justify-center gap-2 pb-3 px-3">
+      {/* Provider Search */}
+      <div className="flex items-center gap-2 pb-3 px-3">
         {searchOpen ? (
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder="Search provider, shift, role..."
+              placeholder="Search provider..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-9 pl-9 pr-9 text-sm rounded-full"
               autoFocus
             />
-            <button
-              onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setSearchQuery("");
+                setSearchOpen(false);
+              }}
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
+              aria-label="Close provider search"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         ) : (
           <Button
+            type="button"
             variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 rounded-full text-xs w-full"
+            size="icon"
+            className="h-8 w-8 rounded-full ml-auto"
             onClick={() => setSearchOpen(true)}
+            aria-label="Search providers"
           >
-            <Search className="w-3.5 h-3.5" />
-            Search providers, shifts...
+            <Search className="w-4 h-4" />
           </Button>
         )}
       </div>
