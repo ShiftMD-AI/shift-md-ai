@@ -245,7 +245,7 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
-  const [justMe, setJustMe] = useState(showMode === "my-schedule");
+  const [justMe, setJustMe] = useState(showMode === "my-schedule" || true);
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
