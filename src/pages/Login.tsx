@@ -174,9 +174,6 @@ const Login = () => {
           </CardContent>
         </Card>
 
-        <p className="text-center text-[10px] text-muted-foreground mt-4">
-          Demo: demo@shifmd.com / demo1234
-        </p>
       </motion.div>
     </div>
   );
