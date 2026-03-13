@@ -407,16 +407,18 @@ const MobileScheduleView = ({
       </div>
 
       {/* Compact controls row */}
-      <div className="flex items-center justify-between px-1 pb-2">
-        <Button
-          size="sm"
-          variant={justMe ? "default" : "outline"}
-          className="text-[11px] h-7 gap-1 rounded-full px-3"
-          onClick={() => setJustMe(!justMe)}
-        >
-          <User className="w-3 h-3" />
-          {justMe ? "Just Me" : "Full Team"}
-        </Button>
+      <div className="flex items-center justify-between px-2 pb-2">
+        <label className="flex items-center gap-2 cursor-pointer select-none">
+          <Switch
+            checked={!justMe}
+            onCheckedChange={(checked) => setJustMe(!checked)}
+            className="data-[state=checked]:bg-secondary"
+          />
+          <span className="flex items-center gap-1 text-xs font-medium text-foreground">
+            {justMe ? <User className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+            {justMe ? "Just Me" : "Full Team"}
+          </span>
+        </label>
         <div className="flex rounded-lg border border-border p-0.5">
           <Button
             variant={mobileViewMode === "day" ? "default" : "ghost"}
