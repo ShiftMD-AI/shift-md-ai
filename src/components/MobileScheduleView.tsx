@@ -463,8 +463,16 @@ const MobileScheduleView = ({
         })}
       </div>
 
-      {/* Week Strip Calendar */}
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
+      {/* Collapsible Calendar */}
+      <motion.div
+        className="bg-card rounded-xl border border-border overflow-hidden"
+        onPanEnd={(_, info) => {
+          if (Math.abs(info.offset.y) > 30 && Math.abs(info.offset.y) > Math.abs(info.offset.x)) {
+            if (info.offset.y < 0) setCalendarExpanded(false);
+            else setCalendarExpanded(true);
+          }
+        }}
+      >
         {/* Day name headers */}
         <div className="grid grid-cols-7 px-2 pt-2">
           {DAY_NAMES_SHORT.map((d, i) => (
@@ -474,10 +482,15 @@ const MobileScheduleView = ({
           ))}
         </div>
 
-        {/* Compact month grid */}
-        <div className="px-2 pb-2">
-          {weeks.map((week, wi) => (
-            <div key={wi} className="grid grid-cols-7 gap-0.5">
+        {/* Calendar grid — full month or selected week only */}
+        <motion.div
+          className="px-2 overflow-hidden"
+          initial={false}
+          animate={{ height: calendarExpanded ? "auto" : undefined }}
+          transition={{ duration: 0.25, ease: "easeInOut" }}
+        >
+          {(calendarExpanded ? weeks : [weeks[selectedWeekIndex] || weeks[0]]).map((week, wi) => (
+            <div key={calendarExpanded ? wi : `collapsed-${wi}`} className="grid grid-cols-7 gap-0.5">
               {week.map((day, di) => {
                 if (day === null) {
                   return <div key={di} className="h-10" />;
@@ -510,7 +523,6 @@ const MobileScheduleView = ({
                     )}>
                       {day}
                     </span>
-                    {/* Event dot indicator */}
                     {hasShifts && !isSelected && (
                       <div className={cn(
                         "absolute bottom-1 w-1 h-1 rounded-full",
@@ -525,8 +537,22 @@ const MobileScheduleView = ({
               })}
             </div>
           ))}
-        </div>
-      </div>
+        </motion.div>
+
+        {/* Swipe handle / tap to toggle */}
+        <button
+          onClick={() => setCalendarExpanded(prev => !prev)}
+          className="w-full flex items-center justify-center py-1.5 text-muted-foreground hover:text-foreground transition-colors"
+          aria-label={calendarExpanded ? "Collapse calendar" : "Expand calendar"}
+        >
+          <motion.div
+            animate={{ rotate: calendarExpanded ? 0 : 180 }}
+            transition={{ duration: 0.2 }}
+          >
+            <ChevronUp className="w-4 h-4" />
+          </motion.div>
+        </button>
+      </motion.div>
 
       {/* Week View — shows all days of the selected week */}
       {mobileViewMode === "week" && (
