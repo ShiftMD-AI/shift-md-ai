@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Users, Search, X,
+  ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Users, Search, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
