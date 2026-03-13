@@ -82,6 +82,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         {/* Super Admin banner */}
         <SuperAdminBanner />
         <SuperAdminCommandPalette />
+        {/* Demo timer banner */}
+        {isDemo && <DemoTimerBanner />}
         {/* Trial warning banner */}
         {showTrialWarning && daysRemaining !== null && (
           <TrialWarningBanner daysRemaining={daysRemaining} />
