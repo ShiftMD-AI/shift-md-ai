@@ -364,33 +364,63 @@ const MobileScheduleView = ({
 
   return (
     <div className="space-y-0">
-      {/* Month Header */}
-      <div className="flex items-center justify-between px-1 pb-2">
+      {/* Month Header + Controls */}
+      <div className="flex items-center justify-between px-1 pb-1.5">
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.max(0, selectedMonth - 1))} disabled={selectedMonth === 0}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
-        <h2 className="text-lg font-bold tracking-tight">{monthInfo.label} 2026</h2>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.min(11, selectedMonth + 1))} disabled={selectedMonth === 11}>
-          <ChevronRight className="w-5 h-5" />
-        </Button>
+        {searchOpen ? (
+          <div className="relative flex-1 mx-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search provider..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-8 pl-9 pr-8 text-sm rounded-full"
+              autoFocus
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
+              aria-label="Close search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <h2 className="text-lg font-bold tracking-tight">{monthInfo.label} 2026</h2>
+        )}
+        <div className="flex items-center gap-0.5">
+          {!searchOpen && (
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSearchOpen(true)} aria-label="Search providers">
+              <Search className="w-4 h-4" />
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.min(11, selectedMonth + 1))} disabled={selectedMonth === 11}>
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+        </div>
       </div>
 
-      {/* Just Me Toggle + View Mode Toggle */}
-      <div className="flex justify-center gap-2 pb-3">
+      {/* Compact controls row */}
+      <div className="flex items-center justify-between px-1 pb-2">
         <Button
           size="sm"
           variant={justMe ? "default" : "outline"}
-          className="text-xs h-8 gap-1.5 rounded-full px-4"
+          className="text-[11px] h-7 gap-1 rounded-full px-3"
           onClick={() => setJustMe(!justMe)}
         >
-          <User className="w-3.5 h-3.5" />
+          <User className="w-3 h-3" />
           {justMe ? "Just Me" : "Full Team"}
         </Button>
         <div className="flex rounded-lg border border-border p-0.5">
           <Button
             variant={mobileViewMode === "day" ? "default" : "ghost"}
             size="sm"
-            className="text-xs h-7 px-3"
+            className="text-[11px] h-6 px-2.5"
             onClick={() => setMobileViewMode("day")}
           >
             Day
@@ -398,7 +428,7 @@ const MobileScheduleView = ({
           <Button
             variant={mobileViewMode === "week" ? "default" : "ghost"}
             size="sm"
-            className="text-xs h-7 px-3"
+            className="text-[11px] h-6 px-2.5"
             onClick={() => setMobileViewMode("week")}
           >
             Week
@@ -406,48 +436,8 @@ const MobileScheduleView = ({
         </div>
       </div>
 
-      {/* Provider Search */}
-      <div className="flex items-center gap-2 pb-3 px-3">
-        {searchOpen ? (
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <Input
-              placeholder="Search provider..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 pl-9 pr-9 text-sm rounded-full"
-              autoFocus
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                setSearchQuery("");
-                setSearchOpen(false);
-              }}
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
-              aria-label="Close provider search"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="h-8 w-8 rounded-full ml-auto"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search providers"
-          >
-            <Search className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-
       {/* Shift Type Filter Chips */}
-      <div className="flex justify-center gap-1.5 pb-3 px-1">
+      <div className="flex justify-center gap-1 pb-2 px-1">
         {shiftTypes.map((shift) => {
           const Icon = shiftIcons[shift];
           const active = activeShiftFilters.has(shift);
