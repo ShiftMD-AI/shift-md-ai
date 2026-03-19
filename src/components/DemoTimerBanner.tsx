@@ -52,7 +52,7 @@ const DemoTimerBanner = () => {
 
   const handleSignUp = useCallback(() => {
     // Sign out demo user and go to plan selection
-    signOut().then(() => navigate("/plan-selection"));
+    signOut().then(() => navigate("/plans"));
   }, [signOut, navigate]);
 
   const handleContact = useCallback(() => {
