@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CalendarCheck, Clock, Send, ChevronDown, ChevronRight, Bell, Mail, MessageSquare,
+  CalendarCheck, Clock, Send, ChevronDown, ChevronRight, Bell,
   AlertCircle, Filter, Users, CalendarDays, Sun, Moon, Sunset, Phone, Eye, Loader2, Database,
 } from "lucide-react";
 import { useViewRole } from "@/components/AppLayout";
+import { useAuth } from "@/contexts/AuthContext";
 import ProviderAvailabilityView from "@/components/ProviderAvailabilityView";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ const missingStaff = submissionStatus.filter((s) => !s.submitted);
 const Availability = () => {
   const { role } = useViewRole();
   const { toast } = useToast();
+  const { isDemo } = useAuth();
   const [filterRole, setFilterRole] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
@@ -53,19 +55,19 @@ const Availability = () => {
   const [expandedSection, setExpandedSection] = useState<string | null>("missing");
 
   // Load real DB submissions
-  const { submissions: dbSubmissions, loading: dbLoading } = useAllAvailability(3, 2026);
+  const currentMonth = new Date().getMonth() + 1;
+  const currentYear = new Date().getFullYear();
+  const { submissions: dbSubmissions, loading: dbLoading } = useAllAvailability(currentMonth, currentYear);
 
   const toggleSection = (section: string) =>
     setExpandedSection((prev) => (prev === section ? null : section));
 
-  const sendReminder = (name: string, channel: "app" | "email" | "text") => {
-    const label = channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text";
-    toast({ title: "Reminder Sent", description: `${label} reminder sent to ${name}.` });
+  const sendReminder = (name: string) => {
+    toast({ title: "Reminder Sent", description: `Reminder sent to ${name}.` });
   };
 
-  const sendAllReminders = (channel: "app" | "email" | "text") => {
-    const label = channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text";
-    toast({ title: "Reminders Sent", description: `${label} reminders sent to ${missingStaff.length} staff members.` });
+  const sendAllReminders = () => {
+    toast({ title: "Reminders Sent", description: `Reminders sent to ${missingStaff.length} staff members.` });
   };
 
   // Filter availability grid
@@ -86,7 +88,7 @@ const Availability = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Availability</h1>
-          <p className="text-muted-foreground mt-1">March 2026 — Team availability overview</p>
+          <p className="text-muted-foreground mt-1">Team availability overview</p>
         </div>
       </div>
 
@@ -114,7 +116,8 @@ const Availability = () => {
         </CardContent>
       </Card>
 
-      {/* ── Missing Submissions with Reminders ── */}
+      {/* ── Mock data sections (demo only) ── */}
+      {isDemo && (<>
       <Card>
         <CardHeader className="pb-0 cursor-pointer" onClick={() => toggleSection("missing")}>
           <div className="flex items-center justify-between">
@@ -130,16 +133,9 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {missingStaff.length > 0 && (
-                  <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                    <span className="text-[10px] text-muted-foreground mr-1">Remind all:</span>
-                    <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("app")}>
-                      <Bell className="w-3 h-3" /><span className="hidden sm:inline">App</span>
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("email")}>
-                      <Mail className="w-3 h-3" /><span className="hidden sm:inline">Email</span>
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("text")}>
-                      <MessageSquare className="w-3 h-3" /><span className="hidden sm:inline">Text</span>
+                  <div className="flex items-center justify-end">
+                    <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-3" onClick={() => sendAllReminders()}>
+                      <Bell className="w-3 h-3" />Remind All
                     </Button>
                   </div>
                 )}
@@ -156,17 +152,9 @@ const Availability = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "app")}>
-                        <Bell className="w-3.5 h-3.5 text-muted-foreground" />
-                      </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "email")}>
-                        <Mail className="w-3.5 h-3.5 text-muted-foreground" />
-                      </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 hidden sm:flex" onClick={() => sendReminder(staff.name, "text")}>
-                        <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
-                      </Button>
-                    </div>
+                    <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 shrink-0" onClick={() => sendReminder(staff.name)}>
+                      <Bell className="w-3.5 h-3.5" />Remind
+                    </Button>
                   </div>
                 ))}
               </CardContent>
@@ -370,6 +358,7 @@ const Availability = () => {
           )}
         </AnimatePresence>
       </Card>
+      </>)}
 
       {/* ── Real DB Submissions ── */}
       <Card>

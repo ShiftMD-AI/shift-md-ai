@@ -457,18 +457,20 @@ const ClinicSettings = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="shift-rules" className="space-y-4">
+      <Tabs defaultValue="general" className="space-y-4">
         <TabsList className="flex-wrap">
+          <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
           <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
           <TabsTrigger value="availability-priority">Availability</TabsTrigger>
           <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
-          
-          <TabsTrigger value="incentives">Shift Premiums</TabsTrigger>
-          <TabsTrigger value="clinic-info">Clinic Info</TabsTrigger>
-          <TabsTrigger value="shift-defs">Shift Definitions</TabsTrigger>
           <TabsTrigger value="coverage">Coverage</TabsTrigger>
         </TabsList>
+
+        {/* General Settings */}
+        <TabsContent value="general" className="space-y-4">
+          <GeneralSettingsTab />
+        </TabsContent>
 
         {/* Availability Priority Configuration */}
         <TabsContent value="availability-priority" className="space-y-4">
@@ -1497,6 +1499,146 @@ const CoverageTab = ({ selectedLocation }: { selectedLocation: string }) => {
         </div>
       </CardContent>
     </Card>
+  );
+};
+
+/** General settings tab — clinic identity, deadlines, reminders, locations */
+const GeneralSettingsTab = () => {
+  const { toast } = useToast();
+  const [clinicName] = useState("ShiftMD Clinic");
+  const [deadlineDay, setDeadlineDay] = useState("25");
+  const [autoReminders, setAutoReminders] = useState(true);
+  const [locations, setLocations] = useState([
+    { id: "loc-1", name: "Chandler Urgent Care", address: "4825 W Chandler Blvd" },
+    { id: "loc-2", name: "Gilbert Urgent Care", address: "1501 N Gilbert Rd" },
+    { id: "loc-3", name: "Scottsdale Urgent Care", address: "7301 E Indian School Rd" },
+  ]);
+  const [newLocName, setNewLocName] = useState("");
+  const [newLocAddress, setNewLocAddress] = useState("");
+
+  const handleAddLocation = () => {
+    if (!newLocName.trim() || !newLocAddress.trim()) return;
+    setLocations((prev) => [
+      ...prev,
+      { id: `loc-${Date.now()}`, name: newLocName.trim(), address: newLocAddress.trim() },
+    ]);
+    setNewLocName("");
+    setNewLocAddress("");
+    toast({ title: "Location Added" });
+  };
+
+  const handleRemoveLocation = (id: string) => {
+    setLocations((prev) => prev.filter((l) => l.id !== id));
+    toast({ title: "Location Removed" });
+  };
+
+  const handleSave = () => {
+    toast({ title: "Settings Saved", description: "Deadline and reminder preferences updated." });
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Globe className="w-4 h-4 text-secondary" />
+            Clinic
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Clinic Name</Label>
+            <Input value={clinicName} disabled className="bg-muted" />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Clock className="w-4 h-4 text-secondary" />
+            Availability Deadline
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label className="text-sm">Submission Deadline (Day of Month)</Label>
+            <Select value={deadlineDay} onValueChange={setDeadlineDay}>
+              <SelectTrigger className="max-w-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 28 }, (_, i) => (
+                  <SelectItem key={i + 1} value={String(i + 1)}>
+                    {i + 1}{["st", "nd", "rd"][i] || "th"} of each month
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-muted/30 transition-colors">
+            <div>
+              <Label className="text-sm font-medium">Auto-Reminders</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Automatically remind staff who haven't submitted
+              </p>
+            </div>
+            <Switch checked={autoReminders} onCheckedChange={setAutoReminders} />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button onClick={handleSave} className="gap-2">
+              <Save className="w-4 h-4" />Save
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-secondary" />
+              Locations
+            </CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-2">
+            {locations.map((loc) => (
+              <div key={loc.id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors group">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <MapPin className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{loc.name}</p>
+                    <p className="text-xs text-muted-foreground">{loc.address}</p>
+                  </div>
+                </div>
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleRemoveLocation(loc.id)}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="flex-1 space-y-1.5">
+              <Label className="text-xs">Name</Label>
+              <Input placeholder="Location name" value={newLocName} onChange={(e) => setNewLocName(e.target.value)} />
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <Label className="text-xs">Address</Label>
+              <Input placeholder="Address" value={newLocAddress} onChange={(e) => setNewLocAddress(e.target.value)} />
+            </div>
+            <Button size="sm" onClick={handleAddLocation} disabled={!newLocName.trim() || !newLocAddress.trim()} className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" />Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

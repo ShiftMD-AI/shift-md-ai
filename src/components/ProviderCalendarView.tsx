@@ -18,6 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFilters } from "@/components/ScheduleFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileScheduleView from "@/components/MobileScheduleView";
+import ProviderActionItems from "@/components/ProviderActionItems";
 
 const SELF_ID = "1";
 
@@ -36,7 +37,9 @@ const MONTHS = [
   { label: "December", short: "Dec", days: 31 },
 ];
 
-const CURRENT_MONTH = 2; // March
+const NOW = new Date();
+const CURRENT_MONTH = NOW.getMonth(); // 0-indexed
+const CURRENT_YEAR = NOW.getFullYear();
 
 type ShowMode = "my-schedule" | "full-schedule";
 
@@ -154,7 +157,7 @@ const DayCellAssignments = ({
 const ProviderCalendarView = () => {
   const isMobile = useIsMobile();
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
-  const [showMode, setShowMode] = useState<ShowMode>("full-schedule");
+  const [showMode, setShowMode] = useState<ShowMode>("my-schedule");
   const [schedule] = useState(() => buildMockSchedule());
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
@@ -283,6 +286,7 @@ const ProviderCalendarView = () => {
   if (isMobile) {
     return (
       <>
+        <ProviderActionItems />
         <MobileScheduleView
           selectedMonth={selectedMonth}
           onMonthChange={setSelectedMonth}
@@ -305,16 +309,19 @@ const ProviderCalendarView = () => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+      {/* Action Items — what needs your attention */}
+      <ProviderActionItems />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-4">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Schedule</h1>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">My Schedule</h1>
           <div className="flex items-center gap-1 border border-border rounded-lg">
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={prevMonth} disabled={selectedMonth === 0}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <span className="text-sm font-semibold px-3 min-w-[10rem] text-center">
-              {monthInfo.label} 2026 ({monthInfo.short} 1 – {monthInfo.short} {daysInMonth})
+              {monthInfo.label} {CURRENT_YEAR} ({monthInfo.short} 1 – {monthInfo.short} {daysInMonth})
             </span>
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={nextMonth} disabled={selectedMonth === 11}>
               <ChevronRight className="w-4 h-4" />
@@ -324,7 +331,7 @@ const ProviderCalendarView = () => {
 
         {/* Show mode toggle + shift fill filter */}
         <div className="flex items-center gap-2">
-          <ScheduleExportButton monthLabel={monthInfo.label} year={2026} printTargetId="provider-schedule-grid" />
+          <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="provider-schedule-grid" />
           <div className="flex rounded-lg border border-border p-0.5">
             <Button variant={filterShiftFill === "all" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setFilterShiftFill("all")}>All Shifts</Button>
             <Button variant={filterShiftFill === "open" ? "default" : "ghost"} size="sm" className="text-xs h-8 gap-1.5" onClick={() => setFilterShiftFill("open")}>

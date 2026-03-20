@@ -15,7 +15,6 @@ import ShiftSwaps from "@/pages/ShiftSwaps";
 import ClinicSettings from "@/pages/ClinicSettings";
 import StaffProfile from "@/pages/StaffProfile";
 import MyProfile from "@/pages/MyProfile";
-import AdminPanel from "@/pages/AdminPanel";
 import AdminOnboarding from "@/pages/AdminOnboarding";
 import ProviderOnboarding from "@/pages/ProviderOnboarding";
 import Login from "@/pages/Login";
@@ -104,7 +103,7 @@ const App = () => (
             <Route path="/staff/:id" element={wrap(StaffProfile)} />
             <Route path="/my-profile" element={wrap(MyProfile)} />
             <Route path="/swaps" element={wrap(ShiftSwaps)} />
-            <Route path="/admin" element={wrap(AdminPanel)} />
+            <Route path="/admin" element={<Navigate to="/settings" replace />} />
             <Route path="/settings" element={wrap(ClinicSettings)} />
             <Route path="/super-admin" element={<SuperAdminDashboard />} />
             <Route path="/onboarding/admin" element={<AdminOnboarding />} />

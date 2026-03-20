@@ -6,7 +6,7 @@ import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
   ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
-  CalendarCheck, Trash2, Save, Bot, Send, Bell, Mail, MessageSquare, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight, Printer,
+  CalendarCheck, Trash2, Save, Bot, Send, Bell, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight,
 } from "lucide-react";
 import ScheduleExportButton from "@/components/ScheduleExportButton";
 import { useSchedulePublications } from "@/hooks/useSchedulePublication";
@@ -63,8 +63,9 @@ const MONTHS = [
   { label: "December", short: "Dec", days: 31 },
 ];
 
-// Current month is March 2026 (index 2)
-const CURRENT_MONTH = 2;
+const NOW = new Date();
+const CURRENT_MONTH = NOW.getMonth(); // 0-indexed
+const CURRENT_YEAR = NOW.getFullYear();
 
 const Schedule = () => {
   const { role } = useViewRole();
@@ -109,7 +110,7 @@ const AdminSchedule = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Load saved assignments from DB
-  const { data: savedAssignments, isLoading: loadingAssignments } = useScheduleAssignments(selectedMonth + 1, 2026);
+  const { data: savedAssignments, isLoading: loadingAssignments } = useScheduleAssignments(selectedMonth + 1, CURRENT_YEAR);
   const saveScheduleMutation = useSaveSchedule();
 
   // Load DB assignments into local state when they arrive
@@ -190,18 +191,18 @@ const AdminSchedule = () => {
       await saveScheduleMutation.mutateAsync({
         schedule,
         month: selectedMonth + 1,
-        year: 2026,
+        year: CURRENT_YEAR,
         isDraft: true,
       });
       setHasUnsavedChanges(false);
-      toast({ title: "Draft Saved", description: `Schedule draft for ${monthInfo.label} 2026 saved.` });
+      toast({ title: "Draft Saved", description: `Schedule draft for ${monthInfo.label} ${CURRENT_YEAR} saved.` });
     } catch (err: any) {
       toast({ title: "Error saving draft", description: err.message, variant: "destructive" });
     }
   };
 
   // Publication status
-  const { publications, isGloballyPublished } = useSchedulePublications(selectedMonth + 1, 2026);
+  const { publications, isGloballyPublished } = useSchedulePublications(selectedMonth + 1, CURRENT_YEAR);
 
   // Coverage gaps after generation
   type CoverageGap = { day: number; shift: ShiftType; assigned: number; required: number };
@@ -220,7 +221,7 @@ const AdminSchedule = () => {
 
   const handleGenerate = async (_prompt: string, _isPublic: boolean) => {
     try {
-      const newSchedule = await aiGenerate(selectedMonth + 1, 2026, _prompt || undefined);
+      const newSchedule = await aiGenerate(selectedMonth + 1, CURRENT_YEAR, _prompt || undefined);
       setSchedule(newSchedule);
       setScheduleKey((k) => k + 1);
       setIsDraft(true);
@@ -242,12 +243,12 @@ const AdminSchedule = () => {
 
       if (gaps.length > 0) {
         toast({
-          title: `Draft Generated — ${gaps.length} gap${gaps.length !== 1 ? "s" : ""} found`,
-          description: "Review coverage gaps below the schedule grid.",
+          title: `Schedule Created — ${gaps.length} open shift${gaps.length !== 1 ? "s" : ""} to fill`,
+          description: "Review open shifts below the schedule.",
           variant: "destructive",
         });
       } else {
-        toast({ title: "Draft Generated", description: "Full coverage achieved — ready to publish." });
+        toast({ title: "Schedule Created", description: "All shifts are filled — ready to share with the team." });
       }
     } catch (err: any) {
       toast({ title: "Generation Failed", description: err?.message || "Something went wrong.", variant: "destructive" });
@@ -294,7 +295,7 @@ const AdminSchedule = () => {
 
   const handleSubmitAvailability = () => {
     setAvailSubmitted(true);
-    toast({ title: "Availability Submitted", description: `Your availability for ${monthInfo.label} 2026 has been saved.` });
+    toast({ title: "Availability Submitted", description: `Your availability for ${monthInfo.label} ${CURRENT_YEAR} has been saved.` });
   };
 
   const handleAiGenerate = () => {
@@ -329,7 +330,7 @@ const AdminSchedule = () => {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <span className="text-sm font-semibold px-3 min-w-[7rem] text-center">
-              {monthInfo.label} 2026
+              {monthInfo.label} {CURRENT_YEAR}
             </span>
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={nextMonth} disabled={selectedMonth === 11}>
               <ChevronRight className="w-4 h-4" />
@@ -360,7 +361,7 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
-              <ScheduleExportButton monthLabel={monthInfo.label} year={2026} printTargetId="schedule-grid" />
+              <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" />
               {hasUnsavedChanges && (
                 <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
                   {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -372,14 +373,14 @@ const AdminSchedule = () => {
               </Button>
               <Button className="gap-2" onClick={() => setPublishOpen(true)}>
                 <Globe className="w-4 h-4" />
-                {publications.length > 0 ? `Published (${publications.length})` : "Publish"}
+                {publications.length > 0 ? `Shared (${publications.length})` : "Share"}
               </Button>
               <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
               <PublishScheduleDialog
                 open={publishOpen}
                 onOpenChange={setPublishOpen}
                 month={selectedMonth + 1}
-                year={2026}
+                year={CURRENT_YEAR}
                 monthLabel={monthInfo.label}
               />
             </>
@@ -399,8 +400,8 @@ const AdminSchedule = () => {
       <div className="flex items-center gap-2 -mt-3">
         <p className="text-sm text-muted-foreground">
           {showAvailability
-            ? "Submit your availability for this month"
-            : isPast ? "Published schedule" : isCurrent ? (isAdmin ? (isDraft ? "Draft — review before publishing" : "Current schedule") : "Your current assignments") : isAdmin ? "Not yet generated" : ""
+            ? "Let us know when you can work this month"
+            : isPast ? "Past schedule" : isCurrent ? (isAdmin ? (isDraft ? "Review before sharing with the team" : "Current schedule") : "Your shifts this month") : isAdmin ? "No schedule yet" : ""
           }
         </p>
         {isAdmin && isCurrent && isDraft && (
@@ -409,7 +410,7 @@ const AdminSchedule = () => {
         {isAdmin && publications.length > 0 && (
           <Badge className="bg-status-covered/15 text-status-covered border-0 text-[10px] gap-1">
             <Globe className="w-3 h-3" />
-            {isGloballyPublished ? "Published" : `${publications.length} scope${publications.length !== 1 ? "s" : ""} published`}
+            {isGloballyPublished ? "Shared" : `Shared with ${publications.length} group${publications.length !== 1 ? "s" : ""}`}
           </Badge>
         )}
       </div>
@@ -439,7 +440,7 @@ const AdminSchedule = () => {
             {availSubmitted && (
               <div className="flex items-center gap-3 p-3 rounded-[var(--radius)] border border-status-covered/30 bg-status-covered/5">
                 <CalendarCheck className="w-5 h-5 text-status-covered" />
-                <p className="text-sm font-medium text-status-covered">Availability submitted for {monthInfo.label} 2026</p>
+                <p className="text-sm font-medium text-status-covered">Availability submitted for {monthInfo.label} {CURRENT_YEAR}</p>
               </div>
             )}
 
@@ -447,9 +448,9 @@ const AdminSchedule = () => {
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
-                    <CardTitle className="text-lg">{monthInfo.label} 2026 Availability</CardTitle>
+                    <CardTitle className="text-lg">{monthInfo.label} {CURRENT_YEAR} Availability</CardTitle>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Deadline: <span className="font-semibold text-foreground">{MONTHS[(selectedMonth - 1 + 12) % 12].short} 25, 2026</span>
+                      Deadline: <span className="font-semibold text-foreground">{MONTHS[(selectedMonth - 1 + 12) % 12].short} 25, {CURRENT_YEAR}</span>
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -618,14 +619,14 @@ const AdminSchedule = () => {
           {isPast && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 border border-border rounded-[var(--radius)] px-3 py-2">
               <CalendarCheck className="w-3.5 h-3.5 text-status-covered shrink-0" />
-              <span>This schedule has been published and is read-only.</span>
+              <span>This schedule has been shared and cannot be changed.</span>
             </div>
           )}
 
           {/* Future month (admin) — not yet generated */}
           {isFuture && isAdmin && !isDraft && (
             <div className="flex items-center justify-between gap-2 text-sm bg-muted/50 border border-border rounded-[var(--radius)] px-4 py-3">
-              <span className="text-muted-foreground">Schedule for {monthInfo.label} has not been created yet.</span>
+              <span className="text-muted-foreground">No schedule for {monthInfo.label} yet.</span>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={handleCreateManually}>
                   <PenLine className="w-3.5 h-3.5" />Create Manually
@@ -800,9 +801,9 @@ const AdminSchedule = () => {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2 text-destructive">
                     <AlertCircle className="w-4 h-4" />
-                    {coverageGaps.length} Coverage Gap{coverageGaps.length !== 1 ? "s" : ""} Remaining
+                    {coverageGaps.length} Open Shift{coverageGaps.length !== 1 ? "s" : ""} to Fill
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground">These shifts still need staff assigned before publishing.</p>
+                  <p className="text-xs text-muted-foreground">These shifts still need people assigned before you can share the schedule.</p>
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-1.5 max-h-[200px] overflow-y-auto">
@@ -815,7 +816,7 @@ const AdminSchedule = () => {
                             <Badge variant="outline" className="text-[10px]">{gap.shift}</Badge>
                           </div>
                           <span className="text-xs text-destructive font-medium">
-                            {gap.assigned}/{gap.required} staffed — need {gap.required - gap.assigned} more
+                            {gap.assigned}/{gap.required} filled — need {gap.required - gap.assigned} more
                           </span>
                         </div>
                       );
@@ -831,8 +832,8 @@ const AdminSchedule = () => {
 
           {isCurrent && !isAdmin && <ProviderRequestsCard />}
 
-          {/* Missing Availability — admin only */}
-          {isAdmin && (isCurrent || isFuture) && <MissingAvailabilityCard month={monthInfo.label} toast={toast} />}
+          {/* Missing Availability — admin only, demo data only */}
+          {isAdmin && isDemo && (isCurrent || isFuture) && <MissingAvailabilityCard month={monthInfo.label} toast={toast} />}
 
         </>
       )}
@@ -1038,17 +1039,17 @@ const submittedStaff = [
 const totalStaff = missingStaff.length + submittedStaff.length;
 
 const MissingAvailabilityCard = ({ month, toast }: { month: string; toast: ReturnType<typeof useToast>["toast"] }) => {
-  const sendReminder = (name: string, channel: "app" | "email" | "text") => {
+  const sendReminder = (name: string) => {
     toast({
       title: "Reminder Sent",
-      description: `${channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text"} reminder sent to ${name}.`,
+      description: `Reminder sent to ${name}.`,
     });
   };
 
-  const sendAllReminders = (channel: "app" | "email" | "text") => {
+  const sendAllReminders = () => {
     toast({
       title: "Reminders Sent",
-      description: `${channel === "app" ? "In-app" : channel === "email" ? "Email" : "Text"} reminders sent to ${missingStaff.length} staff members.`,
+      description: `Reminders sent to ${missingStaff.length} staff members.`,
     });
   };
 
@@ -1058,11 +1059,11 @@ const MissingAvailabilityCard = ({ month, toast }: { month: string; toast: Retur
         <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-status-partial" />
-            Availability Submissions — {month} 2026
+            Availability — {month} {CURRENT_YEAR}
           </CardTitle>
           <div className="flex items-center gap-2">
             <Progress value={(submittedStaff.length / totalStaff) * 100} className="h-2 w-24" />
-            <span className="text-xs font-semibold">{submittedStaff.length}/{totalStaff}</span>
+            <span className="text-xs font-semibold">{submittedStaff.length}/{totalStaff} submitted</span>
           </div>
         </div>
       </CardHeader>
@@ -1070,19 +1071,10 @@ const MissingAvailabilityCard = ({ month, toast }: { month: string; toast: Retur
         {missingStaff.length > 0 && (
           <>
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-destructive">{missingStaff.length} not submitted</p>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground mr-1">Remind all via:</span>
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("app")}>
-                  <Bell className="w-3 h-3" />App
-                </Button>
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("email")}>
-                  <Mail className="w-3 h-3" />Email
-                </Button>
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2" onClick={() => sendAllReminders("text")}>
-                  <MessageSquare className="w-3 h-3" />Text
-                </Button>
-              </div>
+              <p className="text-xs font-semibold text-destructive">{missingStaff.length} haven't submitted yet</p>
+              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-3" onClick={() => sendAllReminders()}>
+                <Bell className="w-3 h-3" />Remind All
+              </Button>
             </div>
             <div className="space-y-1">
               {missingStaff.map((staff) => (
@@ -1093,20 +1085,12 @@ const MissingAvailabilityCard = ({ month, toast }: { month: string; toast: Retur
                     </div>
                     <div>
                       <p className="text-sm font-medium">{staff.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{staff.role}{staff.lastReminder ? ` · Last reminded ${staff.lastReminder}` : ""}</p>
+                      <p className="text-[10px] text-muted-foreground">{staff.role}{staff.lastReminder ? ` · Reminded ${staff.lastReminder}` : ""}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "app")}>
-                      <Bell className="w-3.5 h-3.5 text-muted-foreground" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "email")}>
-                      <Mail className="w-3.5 h-3.5 text-muted-foreground" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => sendReminder(staff.name, "text")}>
-                      <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
-                    </Button>
-                  </div>
+                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1" onClick={() => sendReminder(staff.name)}>
+                    <Bell className="w-3.5 h-3.5" />Remind
+                  </Button>
                 </div>
               ))}
             </div>

@@ -33,7 +33,7 @@ const roleColorDot: Record<string, string> = {
   "Front Desk": "bg-role-frontdesk",
 };
 
-const STEPS = ["Account", "Shift Preferences", "Blackout Dates", "Rotation", "Notifications", "Done"];
+const STEPS = ["Account", "Done"];
 
 interface InviteData {
   staff_id: string;
@@ -94,7 +94,7 @@ const ProviderOnboarding = () => {
     validate();
   }, [inviteToken]);
 
-  const next = () => setStep((s) => Math.min(s + 1, 5));
+  const next = () => setStep((s) => Math.min(s + 1, 1));
   const prev = () => setStep((s) => Math.max(s - 1, -1));
 
   const canProceed = (() => {
@@ -201,8 +201,7 @@ const ProviderOnboarding = () => {
   }
 
   // ── Complete Screen ──
-  if (step === 5) {
-    const prefSummary = Object.entries(prefs).filter(([, v]) => v === "prefer").map(([k]) => k);
+  if (step === 1) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md w-full text-center space-y-6">
@@ -223,15 +222,12 @@ const ProviderOnboarding = () => {
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Preferred shifts</span>
-                <span className="text-sm font-semibold">{prefSummary.length > 0 ? prefSummary.join(", ") : "None set"}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Blackout dates</span>
-                <span className="text-sm font-semibold">{blackoutDays.size} days</span>
+                <span className="text-sm text-muted-foreground">Clinic</span>
+                <span className="text-sm font-semibold">{CLINIC_NAME}</span>
               </div>
             </CardContent>
           </Card>
+          <p className="text-xs text-muted-foreground">You can set shift preferences and blackout dates from your profile after signing in.</p>
           <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2 text-base" onClick={() => navigate("/login")}>
             Sign in <ChevronRight className="w-5 h-5" />
           </Button>
@@ -246,11 +242,11 @@ const ProviderOnboarding = () => {
       <div className="sticky top-0 z-10 bg-card border-b border-border p-4">
         <div className="max-w-lg mx-auto">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-semibold">Step {step + 1} of 5</p>
+            <p className="text-sm font-semibold">Step {step + 1} of 1</p>
             <p className="text-xs text-muted-foreground">{STEPS[step]}</p>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-            <div className="h-full bg-secondary transition-all" style={{ width: `${((step + 1) / 5) * 100}%` }} />
+            <div className="h-full bg-secondary transition-all" style={{ width: `100%` }} />
           </div>
         </div>
       </div>
@@ -464,20 +460,14 @@ const ProviderOnboarding = () => {
           <Button variant="ghost" onClick={prev} className="gap-1.5">
             <ChevronLeft className="w-4 h-4" /> Back
           </Button>
-          {step === 4 ? (
-            <Button
-              onClick={handleComplete}
-              disabled={completing}
-              className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5"
-            >
-              {completing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              Complete <ChevronRight className="w-4 h-4" />
-            </Button>
-          ) : (
-            <Button onClick={next} disabled={!canProceed} className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5">
-              Continue <ChevronRight className="w-4 h-4" />
-            </Button>
-          )}
+          <Button
+            onClick={handleComplete}
+            disabled={!canProceed || completing}
+            className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5"
+          >
+            {completing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+            Create Account <ChevronRight className="w-4 h-4" />
+          </Button>
         </div>
       </div>
     </div>

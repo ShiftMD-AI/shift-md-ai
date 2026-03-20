@@ -384,6 +384,52 @@ General notes: ${generalNotes || "None"}
           </CardContent>
         </Card>
 
+        {/* Mobile-friendly list view */}
+        <div className="sm:hidden">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Your Days ({entries.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {entries.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">
+                  Tap days on the calendar above to mark your availability
+                </p>
+              ) : (
+                entries
+                  .sort((a, b) => a.day - b.day)
+                  .map((entry) => (
+                    <div
+                      key={entry.day}
+                      className="flex items-center justify-between py-2 px-2.5 rounded-md bg-muted/30 text-sm"
+                      onClick={() => handleDayClick(entry.day)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={cn("w-2 h-2 rounded-full", typeColors[entry.type])} />
+                        <span className="font-medium">
+                          {dayNames[getDayOfWeekForDay(entry.day)]} {entry.day}
+                        </span>
+                        <Badge variant="outline" className={cn("text-[10px] capitalize", typeBadgeColors[entry.type])}>
+                          {entry.type}
+                        </Badge>
+                      </div>
+                      {!isPublished && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6"
+                          onClick={(e) => { e.stopPropagation(); handleRemoveDay(entry.day); }}
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
+                      )}
+                    </div>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Day Detail Dialog (popup over calendar) */}
         <Dialog open={selectedDay !== null} onOpenChange={(open) => { if (!open) setSelectedDay(null); }}>
           <DialogContent className="sm:max-w-md">

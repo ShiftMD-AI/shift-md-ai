@@ -43,9 +43,9 @@ const adminTabs: NavTab[] = [
 ];
 
 const providerTabs: NavTab[] = [
-  { href: "/", icon: Calendar, label: "Schedule" },
-  { href: "/availability", icon: CalendarCheck, label: "Availability" },
-  { href: "/swaps", icon: ArrowLeftRight, label: "Requests" },
+  { href: "/", icon: Calendar, label: "My Schedule" },
+  { href: "/availability", icon: CalendarCheck, label: "My Availability" },
+  { href: "/swaps", icon: ArrowLeftRight, label: "Shift Trades" },
 ];
 
 interface AppLayoutProps {

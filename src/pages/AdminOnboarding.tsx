@@ -33,11 +33,8 @@ interface OnboardingState {
 const STORAGE_KEY = "shiftmd_admin_onboarding_v2";
 
 const steps = [
-  { label: "Import Schedule", icon: FileSpreadsheet },
-  { label: "Review & Invite", icon: UserPlus },
-  { label: "Set Priority", icon: ArrowUpDown },
-  { label: "Request Availability", icon: CalendarClock },
-  { label: "Generate Schedule", icon: Sparkles },
+  { label: "Setup", icon: Users },
+  { label: "Launch", icon: Rocket },
 ];
 
 const roleColors: Record<string, string> = {
@@ -77,16 +74,13 @@ const AdminOnboarding = () => {
   }, [state]);
 
   const update = (patch: Partial<OnboardingState>) => setState((s) => ({ ...s, ...patch }));
-  const next = () => update({ currentStep: Math.min(step + 1, 4) });
+  const next = () => update({ currentStep: Math.min(step + 1, 1) });
   const prev = () => update({ currentStep: Math.max(step - 1, 0) });
 
   const canProceed = (() => {
     switch (step) {
-      case 0: return true; // CSV import is optional
+      case 0: return !!state.clinicName.trim();
       case 1: return true;
-      case 2: return true;
-      case 3: return true;
-      case 4: return true;
       default: return false;
     }
   })();
@@ -153,40 +147,24 @@ const AdminOnboarding = () => {
     switch (step) {
       case 0:
         return (
-          <ImportStep
-            csvResult={state.csvResult}
-            clinicName={state.clinicName}
-            onImport={(result) => {
-              const people = result.people;
-              update({ csvResult: result, people, orderedPeople: [...people] });
-            }}
-            onClinicName={(clinicName) => update({ clinicName })}
-          />
+          <div className="space-y-8">
+            <ImportStep
+              csvResult={state.csvResult}
+              clinicName={state.clinicName}
+              onImport={(result) => {
+                const people = result.people;
+                update({ csvResult: result, people, orderedPeople: [...people] });
+              }}
+              onClinicName={(clinicName) => update({ clinicName })}
+            />
+            <ReviewInviteStep
+              people={state.people}
+              locations={state.csvResult?.locations || []}
+              onChange={(people) => update({ people, orderedPeople: people.filter((p) => p.selected) })}
+            />
+          </div>
         );
       case 1:
-        return (
-          <ReviewInviteStep
-            people={state.people}
-            locations={state.csvResult?.locations || []}
-            onChange={(people) => update({ people, orderedPeople: people.filter((p) => p.selected) })}
-          />
-        );
-      case 2:
-        return (
-          <PriorityStep
-            people={state.orderedPeople.length > 0 ? state.orderedPeople : state.people.filter((p) => p.selected)}
-            onChange={(orderedPeople) => update({ orderedPeople })}
-          />
-        );
-      case 3:
-        return (
-          <AvailabilityStep
-            dueDate={state.availabilityDueDate}
-            peopleCount={state.orderedPeople.filter((p) => p.selected).length || state.people.filter((p) => p.selected).length}
-            onChange={(availabilityDueDate) => update({ availabilityDueDate })}
-          />
-        );
-      case 4:
         return <GenerateStep onLaunch={handleLaunch} launching={launching} state={state} />;
       default:
         return null;
@@ -239,9 +217,9 @@ const AdminOnboarding = () => {
         <div className="mt-auto pt-4 border-t border-sidebar-border">
           <div className="flex items-center gap-2 text-xs text-sidebar-foreground/40">
             <div className="h-1.5 flex-1 rounded-full bg-sidebar-muted overflow-hidden">
-              <div className="h-full bg-sidebar-primary transition-all" style={{ width: `${((step + 1) / 5) * 100}%` }} />
+              <div className="h-full bg-sidebar-primary transition-all" style={{ width: `${((step + 1) / 2) * 100}%` }} />
             </div>
-            <span>{step + 1}/5</span>
+            <span>{step + 1}/2</span>
           </div>
         </div>
       </aside>
@@ -254,11 +232,11 @@ const AdminOnboarding = () => {
             <Stethoscope className="w-4 h-4 text-primary-foreground" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-bold">Step {step + 1} of 5</p>
+            <p className="text-sm font-bold">Step {step + 1} of 2</p>
             <p className="text-xs text-muted-foreground">{steps[step].label}</p>
           </div>
           <div className="h-1.5 w-24 rounded-full bg-muted overflow-hidden">
-            <div className="h-full bg-secondary transition-all" style={{ width: `${((step + 1) / 5) * 100}%` }} />
+            <div className="h-full bg-secondary transition-all" style={{ width: `${((step + 1) / 2) * 100}%` }} />
           </div>
         </div>
 
@@ -279,7 +257,7 @@ const AdminOnboarding = () => {
         </div>
 
         {/* Footer nav */}
-        {step < 4 && (
+        {step < 1 && (
           <div className="border-t border-border bg-card p-4 md:p-6 flex items-center justify-between">
             <Button variant="ghost" onClick={prev} disabled={step === 0} className="gap-1.5">
               <ChevronLeft className="w-4 h-4" /> Back
