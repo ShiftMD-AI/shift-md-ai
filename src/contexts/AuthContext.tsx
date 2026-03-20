@@ -60,6 +60,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Periodic demo reset every 15 minutes
+  useEffect(() => {
+    if (!isDemo) return;
+
+    const RESET_INTERVAL = 15 * 60 * 1000;
+    const STORAGE_KEY = "shiftmd_demo_last_reset";
+
+    const maybeReset = async () => {
+      const lastReset = localStorage.getItem(STORAGE_KEY);
+      const now = Date.now();
+      if (!lastReset || now - parseInt(lastReset, 10) >= RESET_INTERVAL) {
+        localStorage.setItem(STORAGE_KEY, now.toString());
+        try {
+          await supabase.functions.invoke("reset-demo");
+          console.log("Demo data reset");
+        } catch (err) {
+          console.warn("Demo reset failed:", err);
+        }
+      }
+    };
+
+    maybeReset();
+    const interval = setInterval(maybeReset, 60 * 1000); // check every minute
+    return () => clearInterval(interval);
+  }, [isDemo]);
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
