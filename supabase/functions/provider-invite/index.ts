@@ -27,6 +27,14 @@ serve(async (req) => {
       const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
       if (authErr || !user) throw new Error("Unauthorized");
 
+      // Block demo users from inviting
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_demo")
+        .eq("user_id", user.id)
+        .single();
+      if (profile?.is_demo) throw new Error("Inviting is not available in demo mode");
+
       // Verify admin role
       const { data: hasAdmin } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
       if (!hasAdmin) throw new Error("Only admins can create invites");
