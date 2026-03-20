@@ -162,7 +162,7 @@ const Login = () => {
 
             <Button variant="outline" className="w-full gap-2 text-sm" onClick={handleDemoLogin} disabled={loading}>
               <Stethoscope className="w-4 h-4" />
-              Try 15 Min Demo Account Access
+              Try Demo Account
             </Button>
 
             <p className="text-center text-xs text-muted-foreground">
