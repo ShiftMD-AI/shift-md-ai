@@ -13,6 +13,7 @@ import {
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
+import CoverageRequestDialog from "@/components/CoverageRequestDialog";
 import ScheduleExportButton from "@/components/ScheduleExportButton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFilters } from "@/components/ScheduleFilters";
@@ -145,11 +146,7 @@ const DayCellAssignments = ({
           show less
         </button>
       )}
-      {showMode === "full-schedule" && dayAssignments.some(
-        (a) => !(schedule[`${day}-${a.shift}`] || []).length
-      ) && (
-        <div className="text-[9px] text-destructive/60 font-medium">**OPEN**</div>
-      )}
+      {/* Open shift indicator removed — now shown as red clickable buttons below */}
     </div>
   );
 };
@@ -161,6 +158,11 @@ const ProviderCalendarView = () => {
   const [schedule] = useState(() => buildMockSchedule());
   const [tradeTarget, setTradeTarget] = useState<TradeTarget | undefined>();
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [coverageDay, setCoverageDay] = useState<number | null>(null);
+  const [coverageShift, setCoverageShift] = useState<ShiftType | null>(null);
+  const [coverageStaffed, setCoverageStaffed] = useState(0);
+  const [coverageRequired, setCoverageRequired] = useState(0);
+  const [coverageOpen, setCoverageOpen] = useState(false);
   const [filters, setFilters] = useState<ScheduleFilterState>(defaultFilters);
   const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
 
@@ -439,6 +441,40 @@ const ProviderCalendarView = () => {
                     onShiftClick={handleShiftClick}
                     dayAssignments={dayAssignments}
                   />
+
+                  {/* Open shifts — bright red, always visible */}
+                  {(() => {
+                    const openShifts: { shift: ShiftType; staffed: number; required: number }[] = [];
+                    for (const shift of shiftTypes) {
+                      const key = `${day}-${shift}`;
+                      const assigned = (schedule[key] || []).length;
+                      const req = getRequired(shift);
+                      if (assigned < req) {
+                        openShifts.push({ shift, staffed: assigned, required: req });
+                      }
+                    }
+                    if (openShifts.length === 0) return null;
+                    return (
+                      <div className="mt-0.5 space-y-px">
+                        {openShifts.map(({ shift, staffed, required }) => (
+                          <button
+                            key={`open-${shift}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCoverageDay(day);
+                              setCoverageShift(shift);
+                              setCoverageStaffed(staffed);
+                              setCoverageRequired(required);
+                              setCoverageOpen(true);
+                            }}
+                            className="w-full text-[10px] leading-tight font-bold px-1 py-0.5 rounded bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors cursor-pointer text-left truncate"
+                          >
+                            OPEN: {shift} ({shiftLabel(shift)})
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -452,6 +488,10 @@ const ProviderCalendarView = () => {
           <div className="w-3 h-3 rounded bg-primary/15 ring-1 ring-primary/25" />
           <span>Your shifts</span>
         </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded bg-red-500/15 ring-1 ring-red-500/25" />
+          <span className="text-red-600 font-semibold">Open — tap to pick up</span>
+        </div>
         <div className="flex items-center gap-3">
           {(["MD", "PA", "NP", "MA", "Front Desk"] as const).map((role) => (
             <div key={role} className="flex items-center gap-1">
@@ -459,13 +499,6 @@ const ProviderCalendarView = () => {
               <span>{role}</span>
             </div>
           ))}
-        </div>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="font-medium text-foreground/80">Shifts:</span>
-          <span>8a-4p Morning</span>
-          <span>12p-12a Mid</span>
-          <span>4p-12a Evening</span>
-          <span>10p-6a On-Call</span>
         </div>
       </div>
 
@@ -475,6 +508,17 @@ const ProviderCalendarView = () => {
         onOpenChange={setTradeOpen}
         targetShift={tradeTarget}
         schedule={schedule}
+      />
+
+      {/* Coverage Request Dialog */}
+      <CoverageRequestDialog
+        open={coverageOpen}
+        onOpenChange={setCoverageOpen}
+        day={coverageDay}
+        month={monthInfo.short}
+        shift={coverageShift}
+        currentStaffed={coverageStaffed}
+        required={coverageRequired}
       />
     </motion.div>
   );
