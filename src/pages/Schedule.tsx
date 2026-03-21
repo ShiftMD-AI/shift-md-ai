@@ -25,6 +25,9 @@ import { cn } from "@/lib/utils";
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
+import SmartImportCard from "@/components/SmartImportCard";
+import EmptyScheduleCard from "@/components/EmptyScheduleCard";
+import TimeSavedCounter, { useTimeSaved } from "@/components/TimeSavedCounter";
 import { Progress } from "@/components/ui/progress";
 import {
   buildMockSchedule, shiftTypes, dayShiftTypes, dayNames,
@@ -78,6 +81,7 @@ const AdminSchedule = () => {
 
   const { toast } = useToast();
   const { isDemo } = useAuth();
+  const timeSaved = useTimeSaved();
   const { data: staffMembers = [] } = useStaffMembers();
   const { data: leaveRequests = [] } = useLeaveRequests();
   const planLimits = usePlanLimits();
@@ -241,14 +245,19 @@ const AdminSchedule = () => {
       }
       setCoverageGaps(gaps);
 
+      // Calculate time saved: ~2 min per staff member per day of manual scheduling
+      const assignmentCount = Object.values(newSchedule).reduce((sum, arr) => sum + arr.length, 0);
+      const savedMins = Math.round(assignmentCount * 1.5);
+      timeSaved.add(savedMins);
+
       if (gaps.length > 0) {
         toast({
           title: `Schedule Created — ${gaps.length} open shift${gaps.length !== 1 ? "s" : ""} to fill`,
-          description: "Review open shifts below the schedule.",
+          description: `${assignmentCount} assignments made. ~${savedMins} minutes of manual work saved.`,
           variant: "destructive",
         });
       } else {
-        toast({ title: "Schedule Created", description: "All shifts are filled — ready to share with the team." });
+        toast({ title: "Schedule Created", description: `All shifts filled. ~${savedMins} minutes of manual work saved.` });
       }
     } catch (err: any) {
       toast({ title: "Generation Failed", description: err?.message || "Something went wrong.", variant: "destructive" });
@@ -316,13 +325,43 @@ const AdminSchedule = () => {
       {/* Getting Started Checklist */}
       {isAdmin && isCurrent && <GettingStartedChecklist onOpenGenerate={() => setGenerateOpen(true)} onOpenPublish={() => setPublishOpen(true)} />}
 
+      {/* Smart Import — only show when no schedule and no staff, replaces empty state */}
+      {isAdmin && isCurrent && !isDraft && staffMembers.length === 0 && !isDemo && (
+        <SmartImportCard
+          onScheduleImported={(result) => {
+            if (result.shifts.length > 0) {
+              const newSchedule: Record<string, ShiftAssignment[]> = {};
+              for (const s of result.shifts) {
+                const key = `${s.day}-${s.shift}`;
+                if (!newSchedule[key]) newSchedule[key] = [];
+                const person = result.people.find((p) => p.name.toLowerCase() === s.personName);
+                if (person) {
+                  newSchedule[key].push({ staffId: person.id, staffName: person.name, role: person.role === "Unknown" ? "MD" : person.role });
+                }
+              }
+              setSchedule(newSchedule);
+              setIsDraft(true);
+              setHasUnsavedChanges(true);
+              setScheduleKey((k) => k + 1);
+            }
+          }}
+          onTimeSaved={(mins) => timeSaved.add(mins)}
+        />
+      )}
+
+      {/* Empty state — staff exists but no schedule */}
+      {isAdmin && isCurrent && !isDraft && staffMembers.length > 0 && Object.keys(schedule).length === 0 && !isDemo && (
+        <EmptyScheduleCard hasStaff onGenerate={() => setGenerateOpen(true)} onImportClick={() => {}} />
+      )}
+
       {/* Header — always stable */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div>
+          <div className="flex items-center gap-3">
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
               {isAdmin ? "Schedule" : "My Schedule"}
             </h1>
+            <TimeSavedCounter minutes={timeSaved.minutes} />
           </div>
           {/* Month navigation — always visible */}
           <div className="flex items-center gap-1 border border-border rounded-lg">
@@ -361,7 +400,7 @@ const AdminSchedule = () => {
           )}
           {isAdmin && (isCurrent || (isFuture && isDraft)) && (
             <>
-              <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" />
+              <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" schedule={schedule} daysInMonth={daysInMonth} />
               {hasUnsavedChanges && (
                 <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
                   {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -638,10 +677,21 @@ const AdminSchedule = () => {
             </div>
           )}
 
+          {/* AI Generation loading overlay */}
+          {isGenerating && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 p-4 rounded-xl bg-secondary/5 border border-secondary/20">
+              <Loader2 className="w-5 h-5 animate-spin text-secondary" />
+              <div>
+                <p className="text-sm font-semibold text-secondary">Generating your schedule…</p>
+                <p className="text-xs text-muted-foreground">AI is optimizing shifts based on your team's roles, availability, and clinic rules.</p>
+              </div>
+            </motion.div>
+          )}
+
           {/* Schedule Grid — show for current, past, or generated draft */}
           {(isCurrent || isPast || (isFuture && isAdmin && isDraft)) && (
             <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-              <Card className="overflow-hidden">
+              <Card className={cn("overflow-hidden", isGenerating && "opacity-40 pointer-events-none")}>
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse">

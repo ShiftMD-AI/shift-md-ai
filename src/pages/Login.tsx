@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Stethoscope, LogIn, UserPlus, Eye, EyeOff } from "lucide-react";
+import { Stethoscope, LogIn, UserPlus, Eye, EyeOff, RotateCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,10 +161,31 @@ const Login = () => {
               <div className="relative flex justify-center text-xs"><span className="bg-card px-2 text-muted-foreground">or</span></div>
             </div>
 
-            <Button variant="outline" className="w-full gap-2 text-sm" onClick={handleDemoLogin} disabled={loading}>
-              <Stethoscope className="w-4 h-4" />
-              Try Demo Account
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1 gap-2 text-sm" onClick={handleDemoLogin} disabled={loading}>
+                <Stethoscope className="w-4 h-4" />
+                Try Demo
+              </Button>
+              <Button
+                variant="outline"
+                className="gap-2 text-sm"
+                disabled={resetting}
+                onClick={async () => {
+                  setResetting(true);
+                  try {
+                    await supabase.functions.invoke("reset-demo");
+                    localStorage.removeItem("shiftmd_demo_last_reset");
+                    toast({ title: "Demo Reset", description: "Demo data has been refreshed. Click 'Try Demo' to log in." });
+                  } catch (err: any) {
+                    toast({ title: "Reset Failed", description: err?.message || "Try again.", variant: "destructive" });
+                  }
+                  setResetting(false);
+                }}
+              >
+                <RotateCcw className={`w-4 h-4 ${resetting ? "animate-spin" : ""}`} />
+                {resetting ? "Resetting…" : "Reset Demo"}
+              </Button>
+            </div>
 
             <p className="text-center text-xs text-muted-foreground">
               {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}

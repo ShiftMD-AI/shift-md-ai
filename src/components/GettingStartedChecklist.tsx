@@ -33,8 +33,13 @@ const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStart
   // Dynamic completion checks
   const { data: clinicInfo } = useClinicInfo();
   const { data: staffMembers = [] } = useStaffMembers();
-  const { data: assignments } = useScheduleAssignments(new Date().getMonth() + 2, 2026); // next month
-  const { publications } = useSchedulePublications(new Date().getMonth() + 1, 2026); // current month
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
+  const nextYear = currentMonth === 12 ? currentYear + 1 : currentYear;
+  const { data: assignments } = useScheduleAssignments(nextMonth, nextYear);
+  const { publications } = useSchedulePublications(currentMonth, currentYear);
 
   const clinicConfigured = !!clinicInfo?.name;
   const providersInvited = staffMembers.length >= 2;

@@ -3,6 +3,7 @@ import { CalendarCheck, ArrowLeftRight, Clock, ChevronRight } from "lucide-react
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { swapRequests, buildMockSchedule, shiftTypes, type ShiftType } from "@/lib/mockData";
+import CalendarSyncCard from "@/components/CalendarSyncCard";
 
 const SELF_ID = "1";
 
@@ -69,9 +70,9 @@ const ProviderActionItems = () => {
     });
   }
 
-  if (items.length === 0) return null;
-
   return (
+    <div className="space-y-3">
+    <CalendarSyncCard compact />
     <Card className="border-primary/10 bg-primary/[0.02]">
       <CardContent className="p-3 space-y-1.5">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">To Do</p>
@@ -104,6 +105,7 @@ const ProviderActionItems = () => {
         })}
       </CardContent>
     </Card>
+    </div>
   );
 };
 

@@ -331,7 +331,7 @@ const ProviderCalendarView = () => {
 
         {/* Show mode toggle + shift fill filter */}
         <div className="flex items-center gap-2">
-          <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="provider-schedule-grid" />
+          <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="provider-schedule-grid" schedule={schedule} daysInMonth={daysInMonth} />
           <div className="flex rounded-lg border border-border p-0.5">
             <Button variant={filterShiftFill === "all" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setFilterShiftFill("all")}>All Shifts</Button>
             <Button variant={filterShiftFill === "open" ? "default" : "ghost"} size="sm" className="text-xs h-8 gap-1.5" onClick={() => setFilterShiftFill("open")}>

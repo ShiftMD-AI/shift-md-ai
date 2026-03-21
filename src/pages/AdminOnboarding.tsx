@@ -28,6 +28,7 @@ interface OnboardingState {
   orderedPeople: ParsedPerson[];
   availabilityDueDate: string;
   clinicName: string;
+  adminRole: Role;
 }
 
 const STORAGE_KEY = "shiftmd_admin_onboarding_v2";
@@ -58,6 +59,7 @@ const getInitialState = (): OnboardingState => {
     orderedPeople: [],
     availabilityDueDate: "",
     clinicName: "",
+    adminRole: "MD",
   };
 };
 
@@ -108,17 +110,24 @@ const AdminOnboarding = () => {
 
       // 3. Create admin's staff record
       const adminInitials = user.email?.substring(0, 2).toUpperCase() || "AD";
-      await supabase.from("staff_members").insert({
+      const { data: adminStaff } = await supabase.from("staff_members").insert({
         name: user.user_metadata?.display_name || user.email || "Admin",
         email: user.email || "",
         initials: adminInitials,
         organization_id: orgId,
-        role: "MD",
+        role: state.adminRole || "MD",
         user_id: user.id,
-      });
+        employment_type: "FT",
+        monthly_hours: 160,
+      }).select("id").single();
 
       // 4. Create staff records for selected people
       const selected = state.orderedPeople.filter((p) => p.selected);
+      const staffIdMap = new Map<string, string>(); // name lowercase → staff_member.id
+      if (adminStaff) {
+        staffIdMap.set((user.user_metadata?.display_name || user.email || "admin").toLowerCase(), adminStaff.id);
+      }
+
       if (selected.length > 0) {
         const staffRows = selected.map((p, i) => ({
           name: p.name,
@@ -128,12 +137,50 @@ const AdminOnboarding = () => {
           role: p.role === "Unknown" ? "MD" : p.role,
           seniority: i + 1,
           locations: p.locations.length > 0 ? p.locations : undefined,
+          employment_type: p.employmentType || "FT",
+          monthly_hours: p.employmentType === "PT" ? 80 : 160,
         }));
-        await supabase.from("staff_members").insert(staffRows);
+        const { data: insertedStaff } = await supabase.from("staff_members").insert(staffRows).select("id, name");
+        if (insertedStaff) {
+          for (const s of insertedStaff) {
+            staffIdMap.set(s.name.toLowerCase(), s.id);
+          }
+        }
+      }
+
+      // 5. Import schedule assignments from CSV (if available)
+      const csvShifts = state.csvResult?.shifts || [];
+      if (csvShifts.length > 0 && staffIdMap.size > 0) {
+        const scheduleRows: any[] = [];
+        for (const entry of csvShifts) {
+          const staffId = staffIdMap.get(entry.personName);
+          if (!staffId) continue; // person wasn't selected or name didn't match
+          scheduleRows.push({
+            organization_id: orgId,
+            staff_member_id: staffId,
+            month: entry.month,
+            year: entry.year,
+            day: entry.day,
+            shift: entry.shift,
+            is_draft: true,
+          });
+        }
+        if (scheduleRows.length > 0) {
+          // Insert in batches of 500
+          for (let i = 0; i < scheduleRows.length; i += 500) {
+            await supabase.from("schedule_assignments").insert(scheduleRows.slice(i, i + 500));
+          }
+        }
       }
 
       localStorage.removeItem(STORAGE_KEY);
-      toast({ title: "Setup complete!", description: `${clinicName} is ready.` });
+      const shiftCount = csvShifts.length;
+      toast({
+        title: "Setup complete!",
+        description: shiftCount > 0
+          ? `${clinicName} is ready. ${shiftCount} shift assignments imported.`
+          : `${clinicName} is ready.`,
+      });
       navigate("/");
     } catch (err: any) {
       console.error("Launch failed:", err);
@@ -151,11 +198,13 @@ const AdminOnboarding = () => {
             <ImportStep
               csvResult={state.csvResult}
               clinicName={state.clinicName}
+              adminRole={state.adminRole}
               onImport={(result) => {
                 const people = result.people;
                 update({ csvResult: result, people, orderedPeople: [...people] });
               }}
               onClinicName={(clinicName) => update({ clinicName })}
+              onAdminRole={(adminRole) => update({ adminRole })}
             />
             <ReviewInviteStep
               people={state.people}
@@ -278,13 +327,17 @@ const AdminOnboarding = () => {
 const ImportStep = ({
   csvResult,
   clinicName,
+  adminRole,
   onImport,
   onClinicName,
+  onAdminRole,
 }: {
   csvResult: ParsedScheduleResult | null;
   clinicName: string;
+  adminRole: Role;
   onImport: (result: ParsedScheduleResult) => void;
   onClinicName: (name: string) => void;
+  onAdminRole: (role: Role) => void;
 }) => {
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -321,14 +374,27 @@ const ImportStep = ({
         </p>
       </div>
 
-      <div>
-        <Label>Clinic Name *</Label>
-        <Input
-          value={clinicName}
-          onChange={(e) => onClinicName(e.target.value)}
-          placeholder="e.g. Valley Urgent Care"
-          className="mt-1.5"
-        />
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <Label>Clinic Name *</Label>
+          <Input
+            value={clinicName}
+            onChange={(e) => onClinicName(e.target.value)}
+            placeholder="e.g. Valley Urgent Care"
+            className="mt-1.5"
+          />
+        </div>
+        <div>
+          <Label>Your Role</Label>
+          <Select value={adminRole} onValueChange={(v) => onAdminRole(v as Role)}>
+            <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
+                <SelectItem key={r} value={r}>{r}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div>
@@ -375,10 +441,14 @@ const ImportStep = ({
               <Check className="w-4 h-4 text-secondary" />
               <p className="text-sm font-semibold text-secondary">Schedule imported successfully</p>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-xs text-muted-foreground">
+            <div className="grid grid-cols-4 gap-3 text-xs text-muted-foreground">
               <div>
                 <span className="font-semibold text-foreground text-lg">{csvResult.people.length}</span>
-                <br />people found
+                <br />people
+              </div>
+              <div>
+                <span className="font-semibold text-foreground text-lg">{csvResult.shifts.length}</span>
+                <br />shifts
               </div>
               <div>
                 <span className="font-semibold text-foreground text-lg">{csvResult.locations.length}</span>
@@ -386,12 +456,14 @@ const ImportStep = ({
               </div>
               <div>
                 <span className="font-semibold text-foreground text-lg">{csvResult.rowCount}</span>
-                <br />data rows
+                <br />rows
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Format detected: {csvResult.format === "rows-providers" ? "Providers as rows" : csvResult.format === "one-per-shift" ? "One row per shift" : "Auto-detected"}
-            </p>
+            {csvResult.shifts.length > 0 && csvResult.detectedMonth && (
+              <p className="text-xs text-secondary font-medium">
+                Schedule data found for {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][csvResult.detectedMonth - 1]} {csvResult.detectedYear} — will be imported automatically
+              </p>
+            )}
           </CardContent>
         </Card>
       )}
@@ -734,13 +806,13 @@ const GenerateStep = ({
             <p className="text-sm font-semibold">{selectedCount}</p>
           </div>
           <div className="flex items-center justify-between p-4">
-            <p className="text-sm font-medium">Availability deadline</p>
-            <p className="text-sm font-semibold">{state.availabilityDueDate || "Not set"}</p>
+            <p className="text-sm font-medium">Your role</p>
+            <p className="text-sm font-semibold">{state.adminRole}</p>
           </div>
-          {state.csvResult && (
+          {state.csvResult && state.csvResult.shifts.length > 0 && (
             <div className="flex items-center justify-between p-4">
-              <p className="text-sm font-medium">Schedule imported</p>
-              <p className="text-sm font-semibold text-secondary">✓ {state.csvResult.rowCount} rows</p>
+              <p className="text-sm font-medium">Schedule to import</p>
+              <p className="text-sm font-semibold text-secondary">✓ {state.csvResult.shifts.length} shift assignments</p>
             </div>
           )}
         </CardContent>

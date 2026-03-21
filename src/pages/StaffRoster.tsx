@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus, Lock, MapPin } from "lucide-react";
+import { Plus, Search, ChevronRight, ChevronDown, Phone, Mail, MessageSquare, Briefcase, Heart, UserPlus, Lock, MapPin, Upload, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,9 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { roleBadgeMap } from "@/lib/mockData";
-import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useStaffMembers, useAddStaffMember } from "@/hooks/useStaffMembers";
 import { useStaffProfiles } from "@/hooks/useStaffProfiles";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { parseScheduleCSV } from "@/lib/csvScheduleParser";
+import type { Role } from "@/lib/mockData";
 import { stripePaymentLinks } from "@/lib/stripePlans";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -35,13 +39,68 @@ const StaffRoster = () => {
   const userIds = staffMembers.map((m) => m.userId ?? null);
   const { data: profileMap } = useStaffProfiles(userIds);
 
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState<Role>("MD");
+  const [newType, setNewType] = useState<"FT" | "PT">("FT");
+  const [importedPeople, setImportedPeople] = useState<{ name: string; role: Role }[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const addStaffMutation = useAddStaffMember();
+
   const handleAddStaff = () => {
     if (!planLimits.canAddStaff) {
       setShowUpgradeDialog(true);
       return;
     }
-    // TODO: open add staff form
-    toast({ title: "Add Staff", description: "Staff creation form coming soon." });
+    setShowAddDialog(true);
+  };
+
+  const handleAddSingle = async () => {
+    if (!newName.trim()) return;
+    try {
+      await addStaffMutation.mutateAsync({
+        name: newName.trim(),
+        email: newEmail.trim() || `${newName.trim().toLowerCase().replace(/[^a-z]/g, ".")}@pending.invite`,
+        role: newRole,
+        employment_type: newType,
+        monthly_hours: newType === "PT" ? 80 : 160,
+      });
+      toast({ title: "Staff Added", description: `${newName.trim()} has been added.` });
+      setNewName("");
+      setNewEmail("");
+      setNewRole("MD");
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to add staff.", variant: "destructive" });
+    }
+  };
+
+  const handleCSVImport = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = parseScheduleCSV(e.target?.result as string);
+      setImportedPeople(result.people.map((p) => ({ name: p.name, role: p.role === "Unknown" ? "MD" : p.role })));
+      toast({ title: "CSV Parsed", description: `Found ${result.people.length} people. Review and confirm below.` });
+    };
+    reader.readAsText(file);
+  }, [toast]);
+
+  const handleBulkAdd = async () => {
+    let added = 0;
+    for (const p of importedPeople) {
+      try {
+        await addStaffMutation.mutateAsync({
+          name: p.name,
+          email: `${p.name.toLowerCase().replace(/[^a-z]/g, ".")}@pending.invite`,
+          role: p.role,
+          employment_type: "FT",
+        });
+        added++;
+      } catch { /* skip duplicates */ }
+    }
+    toast({ title: "Import Complete", description: `${added} staff members added.` });
+    setImportedPeople([]);
+    setShowAddDialog(false);
   };
 
   const filtered = staffMembers.filter((m) =>
@@ -91,8 +150,28 @@ const StaffRoster = () => {
             {isLoading ? (
               <div className="p-8 text-center text-muted-foreground">Loading staff...</div>
             ) : filtered.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">
-                {staffMembers.length === 0 ? "No staff members yet. Add your first team member to get started." : "No results found."}
+              <div className="p-8 text-center space-y-4">
+                {staffMembers.length === 0 ? (
+                  <>
+                    <div className="w-14 h-14 rounded-2xl bg-secondary/10 mx-auto flex items-center justify-center">
+                      <Users className="w-7 h-7 text-secondary" />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold">No team members yet</p>
+                      <p className="text-sm text-muted-foreground mt-1">Add staff individually or import your roster from a CSV file.</p>
+                    </div>
+                    <div className="flex justify-center gap-2">
+                      <Button className="gap-2" onClick={handleAddStaff}>
+                        <Plus className="w-4 h-4" />Add Staff
+                      </Button>
+                      <Button variant="outline" className="gap-2" onClick={() => { setShowAddDialog(true); }}>
+                        <Upload className="w-4 h-4" />Import CSV
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground">No results found.</p>
+                )}
               </div>
             ) : (
               <div className="divide-y divide-border/50">
@@ -149,14 +228,20 @@ const StaffRoster = () => {
                           {member.onCallEligible && <Phone className="w-3.5 h-3.5 text-shift-oncall" />}
                         </div>
 
-                        {/* Status + expand */}
+                        {/* Status + invite + expand */}
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <Badge
-                            variant={member.availabilityStatus === "submitted" ? "default" : "outline"}
-                            className="text-[10px] hidden sm:inline-flex"
-                          >
-                            {member.availabilityStatus === "submitted" ? "Submitted" : "Pending"}
-                          </Badge>
+                          {member.email?.includes("@pending.invite") ? (
+                            <Badge variant="outline" className="text-[10px] hidden sm:inline-flex text-status-partial border-status-partial/30 gap-1">
+                              <Mail className="w-2.5 h-2.5" />Not Invited
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant={member.availabilityStatus === "submitted" ? "default" : "outline"}
+                              className="text-[10px] hidden sm:inline-flex"
+                            >
+                              {member.availabilityStatus === "submitted" ? "Submitted" : "Pending"}
+                            </Badge>
+                          )}
                           {hasProfile && (
                             <Button
                               size="icon"
@@ -244,6 +329,91 @@ const StaffRoster = () => {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* Add Staff dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="w-5 h-5" />Add Staff
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Single add */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Name *</Label>
+                  <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full name" className="mt-1" />
+                </div>
+                <div>
+                  <Label className="text-xs">Email</Label>
+                  <Input value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="Optional" className="mt-1" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Role</Label>
+                  <Select value={newRole} onValueChange={(v) => setNewRole(v as Role)}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
+                        <SelectItem key={r} value={r}>{r}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Type</Label>
+                  <Select value={newType} onValueChange={(v) => setNewType(v as "FT" | "PT")}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="FT">Full-Time</SelectItem>
+                      <SelectItem value="PT">Part-Time</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button onClick={handleAddSingle} disabled={!newName.trim() || addStaffMutation.isPending} className="w-full gap-2">
+                <Plus className="w-4 h-4" />Add Staff Member
+              </Button>
+            </div>
+
+            {/* Divider */}
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-xs text-muted-foreground">or</span>
+              <div className="h-px flex-1 bg-border" />
+            </div>
+
+            {/* CSV import */}
+            <div>
+              <Button variant="outline" className="w-full gap-2" onClick={() => fileRef.current?.click()}>
+                <Upload className="w-4 h-4" />Import from CSV
+              </Button>
+              <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleCSVImport(f); }} />
+            </div>
+
+            {/* Imported preview */}
+            {importedPeople.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium">{importedPeople.length} people found:</p>
+                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                  {importedPeople.map((p, i) => (
+                    <div key={i} className="flex items-center justify-between py-1.5 px-2 rounded bg-muted/30 text-xs">
+                      <span>{p.name}</span>
+                      <Badge variant="outline" className="text-[10px]">{p.role}</Badge>
+                    </div>
+                  ))}
+                </div>
+                <Button onClick={handleBulkAdd} disabled={addStaffMutation.isPending} className="w-full gap-2">
+                  <UserPlus className="w-4 h-4" />Add All {importedPeople.length} Staff
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* License limit upgrade dialog */}
       <Dialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>

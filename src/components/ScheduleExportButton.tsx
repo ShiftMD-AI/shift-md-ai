@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Printer, FileDown } from "lucide-react";
+import { Download, Printer, FileDown, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,36 +8,79 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import type { ShiftAssignment, ShiftType } from "@/lib/mockData";
 
 interface ScheduleExportButtonProps {
   monthLabel: string;
   year: number;
   printTargetId: string;
+  schedule?: Record<string, ShiftAssignment[]>;
+  daysInMonth?: number;
 }
 
-const ScheduleExportButton = ({ monthLabel, year, printTargetId }: ScheduleExportButtonProps) => {
+const shiftTypes: ShiftType[] = ["Morning", "Mid", "Evening", "On-Call"];
+
+const ScheduleExportButton = ({ monthLabel, year, printTargetId, schedule, daysInMonth = 31 }: ScheduleExportButtonProps) => {
   const { toast } = useToast();
-  const [generating, setGenerating] = useState(false);
 
   const handlePrint = () => {
-    // Add print-specific class to body
-    document.body.classList.add("printing-schedule");
     window.print();
-    // Clean up after print dialog closes
-    setTimeout(() => document.body.classList.remove("printing-schedule"), 500);
   };
 
-  const handleDownloadPdf = async () => {
-    setGenerating(true);
-    try {
-      // Use browser print to PDF — most reliable cross-browser approach
-      document.body.classList.add("printing-schedule");
-      window.print();
-      setTimeout(() => document.body.classList.remove("printing-schedule"), 500);
-      toast({ title: "PDF Export", description: "Use 'Save as PDF' in the print dialog to download." });
-    } finally {
-      setGenerating(false);
+  const handleDownloadCSV = () => {
+    if (!schedule || Object.keys(schedule).length === 0) {
+      toast({ title: "Nothing to export", description: "Generate a schedule first.", variant: "destructive" });
+      return;
     }
+
+    // Collect all unique staff
+    const staffMap = new Map<string, { name: string; role: string }>();
+    for (const assignments of Object.values(schedule)) {
+      for (const a of assignments) {
+        if (!staffMap.has(a.staffId)) {
+          staffMap.set(a.staffId, { name: a.staffName, role: a.role });
+        }
+      }
+    }
+
+    // Build CSV: rows = staff, columns = days
+    const header = ["Name", "Role"];
+    for (let d = 1; d <= daysInMonth; d++) {
+      header.push(String(d));
+    }
+
+    const rows: string[][] = [];
+    for (const [staffId, info] of staffMap) {
+      const row = [info.name, info.role];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dayShifts: string[] = [];
+        for (const shift of shiftTypes) {
+          const key = `${d}-${shift}`;
+          const assignments = schedule[key] || [];
+          if (assignments.some((a) => a.staffId === staffId)) {
+            dayShifts.push(shift);
+          }
+        }
+        row.push(dayShifts.join(", ") || "Off");
+      }
+      rows.push(row);
+    }
+
+    // Convert to CSV string
+    const csvContent = [header, ...rows]
+      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+
+    // Download
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ShiftMD_Schedule_${monthLabel}_${year}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    toast({ title: "Schedule Exported", description: `${monthLabel} ${year} schedule downloaded as CSV.` });
   };
 
   return (
@@ -49,13 +92,13 @@ const ScheduleExportButton = ({ monthLabel, year, printTargetId }: ScheduleExpor
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={handleDownloadCSV} className="gap-2 cursor-pointer">
+          <FileSpreadsheet className="w-4 h-4" />
+          Download CSV
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handlePrint} className="gap-2 cursor-pointer">
           <Printer className="w-4 h-4" />
-          Print Schedule
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleDownloadPdf} className="gap-2 cursor-pointer">
-          <FileDown className="w-4 h-4" />
-          Save as PDF
+          Print / Save as PDF
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -70,18 +70,67 @@ serve(async (req) => {
 
     const displayName = profile?.display_name || "Provider";
 
-    // Get provider's availability data (which represents their schedule)
     const now = new Date();
     const currentMonth = now.getMonth() + 1;
     const currentYear = now.getFullYear();
 
-    // Fetch availability for current and next 2 months
     const months = [
       { month: currentMonth, year: currentYear },
       { month: currentMonth === 12 ? 1 : currentMonth + 1, year: currentMonth === 12 ? currentYear + 1 : currentYear },
       { month: currentMonth >= 11 ? (currentMonth + 2 - 12) : currentMonth + 2, year: currentMonth >= 11 ? currentYear + 1 : currentYear },
     ];
 
+    // First get the user's staff_member record to find their staff_member_id
+    const { data: staffMember } = await supabase
+      .from("staff_members")
+      .select("id, organization_id")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .single();
+
+    const events: string[] = [];
+    const stampDate = toICSDate(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes());
+
+    // 1. Fetch published schedule assignments (actual shifts the provider is working)
+    if (staffMember) {
+      const { data: assignments } = await supabase
+        .from("schedule_assignments")
+        .select("*")
+        .eq("staff_member_id", staffMember.id)
+        .in("month", months.map((m) => m.month))
+        .in("year", months.map((m) => m.year));
+
+      for (const entry of assignments || []) {
+        const shift = entry.shift || "Morning";
+        const times = SHIFT_TIMES[shift] || SHIFT_TIMES["Morning"];
+
+        const dtStart = toICSDate(entry.year, entry.month, entry.day, times.startHour, times.startMin);
+
+        let endDay = entry.day;
+        let endMonth = entry.month;
+        let endYear = entry.year;
+
+        if (times.endHour <= times.startHour && shift !== "Morning") {
+          const daysInMonth = new Date(entry.year, entry.month, 0).getDate();
+          if (entry.day >= daysInMonth) {
+            endDay = 1;
+            endMonth = entry.month === 12 ? 1 : entry.month + 1;
+            endYear = entry.month === 12 ? entry.year + 1 : entry.year;
+          } else {
+            endDay = entry.day + 1;
+          }
+        }
+
+        const dtEnd = toICSDate(endYear, endMonth, endDay, times.endHour, times.endMin);
+        const uid = `shift-${entry.id}@shiftmd`;
+
+        events.push(
+          `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTAMP:${stampDate}\r\nDTSTART:${dtStart}\r\nDTEND:${dtEnd}\r\nSUMMARY:${escapeICS(`${shift} Shift`)}\r\nDESCRIPTION:${escapeICS(`${shift} shift — ShiftMD`)}\r\nSTATUS:CONFIRMED\r\nEND:VEVENT`
+        );
+      }
+    }
+
+    // 2. Fetch availability entries (preferences/blackouts)
     const { data: availability, error: availError } = await supabase
       .from("provider_availability")
       .select("*")
@@ -93,49 +142,15 @@ serve(async (req) => {
       console.error("Failed to fetch availability:", availError);
     }
 
-    // Build ICS events
-    const events: string[] = [];
-    const avail = availability || [];
+    for (const entry of availability || []) {
+      // Only show unavailable/blackout dates as all-day events
+      if (entry.type !== "unavailable") continue;
 
-    for (const entry of avail) {
-      const shift = entry.shift || "Morning";
-      const times = SHIFT_TIMES[shift] || SHIFT_TIMES["Morning"];
-      const typeLabel = entry.type === "available" ? "Available" : entry.type === "unavailable" ? "Unavailable" : "Preferred";
-
-      const dtStart = toICSDate(entry.year, entry.month, entry.day, times.startHour, times.startMin);
-
-      // Handle shifts that cross midnight
-      let endDay = entry.day;
-      let endMonth = entry.month;
-      let endYear = entry.year;
-      let endHour = times.endHour;
-      let endMin = times.endMin;
-
-      if (times.endHour <= times.startHour && shift !== "Morning") {
-        // Crosses midnight — advance to next day
-        const daysInMonth = new Date(entry.year, entry.month, 0).getDate();
-        if (entry.day >= daysInMonth) {
-          endDay = 1;
-          if (entry.month === 12) {
-            endMonth = 1;
-            endYear = entry.year + 1;
-          } else {
-            endMonth = entry.month + 1;
-          }
-        } else {
-          endDay = entry.day + 1;
-        }
-      }
-
-      const dtEnd = toICSDate(endYear, endMonth, endDay, endHour, endMin);
-
-      const summary = `${typeLabel}: ${shift} Shift`;
-      const description = entry.notes ? escapeICS(entry.notes) : `${typeLabel} — ${shift} shift at ${entry.location || "Main"}`;
-      const location = entry.location || "";
-      const uid = `${entry.id}@shiftmd`;
+      const dtStart = `${entry.year}${String(entry.month).padStart(2, "0")}${String(entry.day).padStart(2, "0")}`;
+      const uid = `avail-${entry.id}@shiftmd`;
 
       events.push(
-        `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTAMP:${toICSDate(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes())}\r\nDTSTART:${dtStart}\r\nDTEND:${dtEnd}\r\nSUMMARY:${escapeICS(summary)}\r\nDESCRIPTION:${description}\r\nLOCATION:${escapeICS(location)}\r\nSTATUS:CONFIRMED\r\nEND:VEVENT`
+        `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTAMP:${stampDate}\r\nDTSTART;VALUE=DATE:${dtStart}\r\nSUMMARY:${escapeICS("Off (ShiftMD)")}\r\nDESCRIPTION:${escapeICS(entry.notes || "Unavailable")}\r\nTRANSP:TRANSPARENT\r\nSTATUS:CONFIRMED\r\nEND:VEVENT`
       );
     }
 
@@ -147,7 +162,7 @@ serve(async (req) => {
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       `X-WR-CALNAME:ShiftMD - ${escapeICS(displayName)}`,
-      "X-WR-TIMEZONE:America/New_York",
+      "X-WR-TIMEZONE:America/Phoenix",
       "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
       "X-PUBLISHED-TTL:PT1H",
       ...events,
