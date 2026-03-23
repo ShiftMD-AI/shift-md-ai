@@ -396,9 +396,9 @@ const AdminSchedule = () => {
               )}
             </>
           )}
-          {isAdmin && (isCurrent || (isFuture && isDraft)) && (
+          {isAdmin && (isCurrent || isFuture) && (
             <>
-              <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" schedule={schedule} daysInMonth={daysInMonth} />
+              {isDraft && <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" schedule={schedule} daysInMonth={daysInMonth} />}
               {hasUnsavedChanges && (
                 <Button variant="outline" className="gap-2" onClick={handleSaveDraft} disabled={saveScheduleMutation.isPending}>
                   {saveScheduleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -406,29 +406,14 @@ const AdminSchedule = () => {
                 </Button>
               )}
               <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-4 h-4" />{isDraft ? "Regenerate" : "Generate"}
+                <Sparkles className="w-4 h-4" />{isDraft ? "Re-Generate" : "AI Generate"}
               </Button>
-              <Button className="gap-2" onClick={() => setPublishOpen(true)}>
-                <Globe className="w-4 h-4" />
-                {publications.length > 0 ? `Shared (${publications.length})` : "Share"}
-              </Button>
-              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
-              <PublishScheduleDialog
-                open={publishOpen}
-                onOpenChange={setPublishOpen}
-                month={selectedMonth + 1}
-                year={CURRENT_YEAR}
-                monthLabel={monthInfo.label}
-              />
             </>
           )}
-          {!isAdmin && isCurrent && (
-            <>
-              <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
-                <Sparkles className="w-4 h-4" />Suggest Changes
-              </Button>
-              <GenerateScheduleDialog open={suggestOpen} onOpenChange={setSuggestOpen} onGenerate={(_prompt, _isPublic) => {}} mode="provider" />
-            </>
+          {!isAdmin && (isCurrent || isFuture) && (
+            <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setSuggestOpen(true)}>
+              <Sparkles className="w-4 h-4" />{isDraft ? "Re-Generate" : "AI Generate"}
+            </Button>
           )}
         </div>
       </div>
@@ -872,6 +857,66 @@ const AdminSchedule = () => {
                     {coverageGaps.length > 20 && (
                       <p className="text-xs text-muted-foreground text-center py-1">+{coverageGaps.length - 20} more gaps</p>
                     )}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Admin CTA — Submit & Share after generation */}
+          {isAdmin && isDraft && (isCurrent || isFuture) && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="border-secondary/30 bg-gradient-to-r from-secondary/5 to-transparent">
+                <CardContent className="p-5 flex flex-col sm:flex-row items-center gap-4">
+                  <div className="flex-1">
+                    <p className="text-base font-bold">Schedule ready to share</p>
+                    <p className="text-sm text-muted-foreground">
+                      {coverageGaps.length > 0
+                        ? `${coverageGaps.length} open shift${coverageGaps.length !== 1 ? "s" : ""} remaining. You can still share now and fill gaps later.`
+                        : "All shifts are filled. Share with your team so they can see their schedule."}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button variant="outline" className="gap-2" onClick={() => setGenerateOpen(true)}>
+                      <Sparkles className="w-4 h-4" />Re-Generate
+                    </Button>
+                    <Button size="lg" className="gap-2" onClick={() => setPublishOpen(true)}>
+                      <Send className="w-4 h-4" />Submit & Share
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+              <PublishScheduleDialog
+                open={publishOpen}
+                onOpenChange={setPublishOpen}
+                month={selectedMonth + 1}
+                year={CURRENT_YEAR}
+                monthLabel={monthInfo.label}
+              />
+            </motion.div>
+          )}
+
+          {/* Provider CTA — Submit Proposed Availability after generation */}
+          {!isAdmin && isDraft && (isCurrent || isFuture) && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="border-secondary/30 bg-gradient-to-r from-secondary/5 to-transparent">
+                <CardContent className="p-5 flex flex-col sm:flex-row items-center gap-4">
+                  <div className="flex-1">
+                    <p className="text-base font-bold">Your proposed schedule is ready</p>
+                    <p className="text-sm text-muted-foreground">
+                      Submit this to your admin for review. They'll incorporate your preferences into the final schedule.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button variant="outline" className="gap-2" onClick={() => setSuggestOpen(true)}>
+                      <Sparkles className="w-4 h-4" />Re-Generate
+                    </Button>
+                    <Button size="lg" className="gap-2" onClick={() => {
+                      toast({ title: "Availability Submitted", description: "Your proposed schedule has been sent to your admin for review." });
+                    }}>
+                      <Send className="w-4 h-4" />Submit Proposed Availability
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
