@@ -32,6 +32,7 @@ interface CoverageRequestDialogProps {
   shift: ShiftType | null;
   currentStaffed: number;
   required: number;
+  location?: string;
 }
 
 const CoverageRequestDialog = ({
@@ -42,6 +43,7 @@ const CoverageRequestDialog = ({
   shift,
   currentStaffed,
   required,
+  location,
 }: CoverageRequestDialogProps) => {
   const { toast } = useToast();
   const [coverageType, setCoverageType] = useState<"full" | "partial">("full");
@@ -104,6 +106,7 @@ const CoverageRequestDialog = ({
             <div>
               <p className="text-sm font-semibold">{month} {day} — {shift} Shift</p>
               <p className="text-xs text-muted-foreground">{shiftTimes[shift]}</p>
+              {location && <p className="text-xs text-muted-foreground">{location}</p>}
               <Badge variant="outline" className="text-[10px] mt-1 text-destructive border-destructive/30">
                 {needed} more needed ({currentStaffed}/{required} filled)
               </Badge>

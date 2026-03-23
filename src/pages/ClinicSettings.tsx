@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import { stripePaymentLinks } from "@/lib/stripePlans";
 import { defaultTeamRules as mockTeamRules } from "@/lib/mockData";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1505,6 +1507,7 @@ const CoverageTab = ({ selectedLocation }: { selectedLocation: string }) => {
 /** General settings tab — clinic identity, deadlines, reminders, locations */
 const GeneralSettingsTab = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [clinicName] = useState("ShiftMD Clinic");
   const [deadlineDay, setDeadlineDay] = useState("25");
   const [autoReminders, setAutoReminders] = useState(true);
@@ -1538,6 +1541,9 @@ const GeneralSettingsTab = () => {
 
   return (
     <div className="space-y-4">
+      {/* Getting Started Checklist */}
+      <GettingStartedChecklist onOpenGenerate={() => navigate("/")} onOpenPublish={() => navigate("/")} />
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">

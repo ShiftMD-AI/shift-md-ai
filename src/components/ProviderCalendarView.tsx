@@ -121,6 +121,7 @@ const DayCellAssignments = ({
               <TooltipContent side="top" className="text-xs">
                 <p className="font-semibold">{a.staffName}</p>
                 <p className="text-muted-foreground">{a.role} · {shift} ({shiftLabel(shift)})</p>
+                {a.location && <p className="text-muted-foreground">{a.location}</p>}
                 {isOnTradeBlock && <p className="text-[10px] text-secondary mt-0.5">📋 On the Trade Block</p>}
                 {isPremium && <p className="text-[10px] text-emerald-500 mt-0.5">💰 Premium / Incentive</p>}
                 {canTrade && <p className="text-[10px] text-muted-foreground mt-0.5">Click to propose trade</p>}
@@ -162,6 +163,7 @@ const ProviderCalendarView = () => {
   const [coverageShift, setCoverageShift] = useState<ShiftType | null>(null);
   const [coverageStaffed, setCoverageStaffed] = useState(0);
   const [coverageRequired, setCoverageRequired] = useState(0);
+  const [coverageLocation, setCoverageLocation] = useState("");
   const [coverageOpen, setCoverageOpen] = useState(false);
   const [filters, setFilters] = useState<ScheduleFilterState>(defaultFilters);
   const [filterShiftFill, setFilterShiftFill] = useState<"all" | "open">("all");
@@ -444,33 +446,49 @@ const ProviderCalendarView = () => {
 
                   {/* Open shifts — bright red, always visible */}
                   {(() => {
-                    const openShifts: { shift: ShiftType; staffed: number; required: number }[] = [];
+                    const openShifts: { shift: ShiftType; staffed: number; required: number; location: string }[] = [];
                     for (const shift of shiftTypes) {
                       const key = `${day}-${shift}`;
-                      const assigned = (schedule[key] || []).length;
+                      const assignments = schedule[key] || [];
+                      const assigned = assignments.length;
                       const req = getRequired(shift);
                       if (assigned < req) {
-                        openShifts.push({ shift, staffed: assigned, required: req });
+                        // Get location from existing assignments, or use a default
+                        const loc = assignments[0]?.location || "Main Clinic";
+                        openShifts.push({ shift, staffed: assigned, required: req, location: loc });
                       }
                     }
                     if (openShifts.length === 0) return null;
                     return (
                       <div className="mt-0.5 space-y-px">
-                        {openShifts.map(({ shift, staffed, required }) => (
-                          <button
-                            key={`open-${shift}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCoverageDay(day);
-                              setCoverageShift(shift);
-                              setCoverageStaffed(staffed);
-                              setCoverageRequired(required);
-                              setCoverageOpen(true);
-                            }}
-                            className="w-full text-[10px] leading-tight font-bold px-1 py-0.5 rounded bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors cursor-pointer text-left truncate"
-                          >
-                            OPEN: {shift} ({shiftLabel(shift)})
-                          </button>
+                        {openShifts.map(({ shift, staffed, required, location }) => (
+                          <TooltipProvider key={`open-${shift}`} delayDuration={150}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCoverageDay(day);
+                                    setCoverageShift(shift);
+                                    setCoverageStaffed(staffed);
+                                    setCoverageRequired(required);
+                                    setCoverageLocation(location);
+                                    setCoverageOpen(true);
+                                  }}
+                                  className="w-full text-[10px] leading-tight font-bold px-1 py-0.5 rounded bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors cursor-pointer text-left truncate"
+                                >
+                                  OPEN: {shift} ({shiftLabel(shift)})
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="text-xs max-w-[200px]">
+                                <p className="font-semibold text-red-600">Open Shift — Needs Coverage</p>
+                                <p>{shift} · {shiftLabel(shift)}</p>
+                                <p className="text-muted-foreground">{location}</p>
+                                <p className="text-muted-foreground">{staffed}/{required} filled — need {required - staffed} more</p>
+                                <p className="text-[10px] mt-0.5">Click to pick up this shift</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
                         ))}
                       </div>
                     );
@@ -519,6 +537,7 @@ const ProviderCalendarView = () => {
         shift={coverageShift}
         currentStaffed={coverageStaffed}
         required={coverageRequired}
+        location={coverageLocation}
       />
     </motion.div>
   );

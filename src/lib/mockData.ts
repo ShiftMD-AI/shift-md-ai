@@ -43,6 +43,7 @@ export interface ShiftAssignment {
   staffId: string;
   staffName: string;
   role: Role;
+  location?: string;
 }
 
 export interface ScheduleCell {
@@ -203,8 +204,12 @@ export function buildMockSchedule(): Record<string, ShiftAssignment[]> {
   const schedule: Record<string, ShiftAssignment[]> = {};
   const eligible = staffMembers.filter((s) => ["MD", "PA", "NP"].includes(s.role));
   const support = staffMembers.filter((s) => ["MA", "Front Desk"].includes(s.role));
+  const locNames = clinicLocations.map((l) => l.name);
 
   for (let day = 1; day <= DAYS_IN_MARCH; day++) {
+    // Assign a primary location per day (rotates through locations)
+    const dayLoc = locNames[day % locNames.length];
+
     // Day shifts
     for (const shift of dayShiftTypes) {
       const key = `${day}-${shift}`;
@@ -216,14 +221,16 @@ export function buildMockSchedule(): Record<string, ShiftAssignment[]> {
       for (let i = 0; i < count; i++) {
         const pool = i < 2 ? eligible : support;
         const member = pool[(day + i + shiftTypes.indexOf(shift)) % pool.length];
-        assignments.push({ staffId: member.id, staffName: member.name, role: member.role });
+        // Spread across locations — first staff at primary, others rotate
+        const loc = i === 0 ? dayLoc : locNames[(day + i) % locNames.length];
+        assignments.push({ staffId: member.id, staffName: member.name, role: member.role, location: loc });
       }
       schedule[key] = assignments;
     }
 
     // On-call — assign to 1 eligible provider
     const onCallProvider = eligible[(day * 3) % eligible.length];
-    schedule[`${day}-On-Call`] = [{ staffId: onCallProvider.id, staffName: onCallProvider.name, role: onCallProvider.role }];
+    schedule[`${day}-On-Call`] = [{ staffId: onCallProvider.id, staffName: onCallProvider.name, role: onCallProvider.role, location: dayLoc }];
   }
 
   return schedule;

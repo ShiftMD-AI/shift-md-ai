@@ -23,7 +23,6 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 // useViewRole imported above
 import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
-import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import SmartImportCard from "@/components/SmartImportCard";
 import EmptyScheduleCard from "@/components/EmptyScheduleCard";
@@ -322,8 +321,7 @@ const AdminSchedule = () => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-      {/* Getting Started Checklist */}
-      {isAdmin && isCurrent && <GettingStartedChecklist onOpenGenerate={() => setGenerateOpen(true)} onOpenPublish={() => setPublishOpen(true)} />}
+      {/* Getting Started Checklist — moved to Settings page */}
 
       {/* Smart Import — only show when no schedule and no staff, replaces empty state */}
       {isAdmin && isCurrent && !isDraft && staffMembers.length === 0 && !isDemo && (
