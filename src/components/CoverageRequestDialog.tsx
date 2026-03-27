@@ -1,14 +1,17 @@
-import { useState } from "react";
-import { Sun, Moon, Sunset, Phone, Clock, Check } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Sun, Moon, Sunset, Phone, Clock, Check, AlertTriangle, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { ShiftType } from "@/lib/mockData";
+import {
+  type ShiftType, type ShiftAssignment,
+  shiftTypes, shiftDurationHours, shiftHourRanges,
+  getAvailableHours, formatHour, staffMembers,
+} from "@/lib/mockData";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -33,6 +36,8 @@ interface CoverageRequestDialogProps {
   currentStaffed: number;
   required: number;
   location?: string;
+  schedule?: Record<string, ShiftAssignment[]>;
+  selfId?: string;
 }
 
 const CoverageRequestDialog = ({
@@ -44,28 +49,68 @@ const CoverageRequestDialog = ({
   currentStaffed,
   required,
   location,
+  schedule,
+  selfId,
 }: CoverageRequestDialogProps) => {
   const { toast } = useToast();
-  const [coverageType, setCoverageType] = useState<"full" | "partial">("full");
-  const [partialHours, setPartialHours] = useState("4");
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  // Detect which shifts the provider is already working on this day
+  const myShiftsOnDay = useMemo(() => {
+    if (!schedule || !selfId || day === null) return [];
+    const shifts: ShiftType[] = [];
+    for (const s of shiftTypes) {
+      const assignments = schedule[`${day}-${s}`] || [];
+      if (assignments.some(a => a.staffId === selfId)) {
+        shifts.push(s);
+      }
+    }
+    return shifts;
+  }, [schedule, selfId, day]);
+
+  // Calculate available hours (non-overlapping)
+  const availability = useMemo(() => {
+    if (!shift) return null;
+    if (myShiftsOnDay.length === 0) {
+      const range = shiftHourRanges[shift];
+      return {
+        availableStart: range.start,
+        availableEnd: range.end,
+        hours: range.end - range.start,
+        isPartial: false,
+      };
+    }
+    return getAvailableHours(shift, myShiftsOnDay);
+  }, [shift, myShiftsOnDay]);
+
+  // Estimate dollar value
+  const estimatedValue = useMemo(() => {
+    if (!selfId || !availability) return null;
+    const me = staffMembers.find(s => s.id === selfId);
+    if (!me?.hourlyRate) return null;
+    return Math.round(me.hourlyRate * availability.hours);
+  }, [selfId, availability]);
 
   if (!shift || day === null) return null;
 
   const Icon = shiftIcons[shift];
   const needed = Math.max(0, required - currentStaffed);
+  const isBlocked = availability === null;
+  const isPartial = availability?.isPartial ?? false;
 
   const handleSubmit = () => {
+    if (isBlocked) return;
     setSubmitted(true);
+    const coverageLabel = isPartial
+      ? `${formatHour(availability!.availableStart)} – ${formatHour(availability!.availableEnd)} (${availability!.hours}h)`
+      : "full shift";
     toast({
       title: "Coverage Request Submitted",
-      description: `You've offered ${coverageType === "full" ? "full" : `partial (${partialHours}h)`} coverage for ${month} ${day} — ${shift} shift.`,
+      description: `You've offered ${coverageLabel} coverage for ${month} ${day} — ${shift} shift.`,
     });
     setTimeout(() => {
       setSubmitted(false);
-      setCoverageType("full");
-      setPartialHours("4");
       setNotes("");
       onOpenChange(false);
     }, 1500);
@@ -113,71 +158,106 @@ const CoverageRequestDialog = ({
             </div>
           </div>
 
-          {/* Coverage type */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Coverage Type</Label>
-            <RadioGroup value={coverageType} onValueChange={(v) => setCoverageType(v as "full" | "partial")} className="space-y-2">
-              <label className={cn(
-                "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
-                coverageType === "full" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/30"
-              )}>
-                <RadioGroupItem value="full" />
+          {/* Overlap detection results */}
+          {isBlocked ? (
+            // Fully blocked — can't pick up
+            <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/25">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-amber-700">Shift Conflict</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  You're already working <span className="font-semibold">{myShiftsOnDay.join(", ")}</span> on {month} {day}, which fully overlaps this {shift} shift. No available hours to pick up.
+                </p>
+              </div>
+            </div>
+          ) : isPartial ? (
+            // Partial overlap — show available window
+            <div className="space-y-3">
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-500/8 border border-amber-500/20">
+                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium">Full Shift</p>
-                  <p className="text-xs text-muted-foreground">Cover the entire {shiftTimes[shift]} shift</p>
+                  <p className="text-sm font-semibold text-amber-700">Partial Overlap</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    You're working <span className="font-semibold">{myShiftsOnDay.join(", ")}</span> on this day, so you can only cover the non-overlapping hours.
+                  </p>
                 </div>
-              </label>
-              <label className={cn(
-                "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
-                coverageType === "partial" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/30"
-              )}>
-                <RadioGroupItem value="partial" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Partial Shift</p>
-                  <p className="text-xs text-muted-foreground">Cover part of the shift</p>
-                </div>
-              </label>
-            </RadioGroup>
-          </div>
+              </div>
 
-          {/* Partial hours selector */}
-          {coverageType === "partial" && (
-            <div className="space-y-2">
-              <Label className="text-sm">How many hours can you cover?</Label>
-              <div className="flex gap-2">
-                {["2", "3", "4", "5", "6"].map((h) => (
-                  <Button
-                    key={h}
-                    size="sm"
-                    variant={partialHours === h ? "default" : "outline"}
-                    className="flex-1 text-xs"
-                    onClick={() => setPartialHours(h)}
-                  >
-                    {h}h
-                  </Button>
-                ))}
+              {/* Available window */}
+              <div className="p-3 rounded-lg bg-secondary/5 border border-secondary/20">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-secondary" />
+                    <div>
+                      <p className="text-sm font-bold text-secondary">
+                        {formatHour(availability!.availableStart)} – {formatHour(availability!.availableEnd)}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {availability!.hours} hours available
+                      </p>
+                    </div>
+                  </div>
+                  {estimatedValue && (
+                    <Badge variant="secondary" className="text-xs bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                      ~${estimatedValue}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  The remaining {shiftDurationHours[shift] - availability!.hours}h will stay open for another provider to cover.
+                </p>
+              </div>
+            </div>
+          ) : (
+            // No overlap — full shift available
+            <div className="p-3 rounded-lg bg-secondary/5 border border-secondary/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-secondary" />
+                  <div>
+                    <p className="text-sm font-bold">Full Shift</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {shiftTimes[shift]} ({shiftDurationHours[shift]}h)
+                    </p>
+                  </div>
+                </div>
+                {estimatedValue && (
+                  <Badge variant="secondary" className="text-xs bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                    ~${estimatedValue}
+                  </Badge>
+                )}
               </div>
             </div>
           )}
 
           {/* Notes */}
-          <div className="space-y-2">
-            <Label className="text-sm">Notes (optional)</Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. I can start at 10am instead of 8am"
-              className="text-sm min-h-[60px] resize-none"
-            />
-          </div>
+          {!isBlocked && (
+            <div className="space-y-2">
+              <Label className="text-sm">Notes (optional)</Label>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={isPartial
+                  ? `e.g. I can cover ${formatHour(availability!.availableStart)} – ${formatHour(availability!.availableEnd)}`
+                  : "e.g. Happy to help out!"}
+                className="text-sm min-h-[60px] resize-none"
+              />
+            </div>
+          )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} className="gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/90">
-            <Check className="w-4 h-4" />
-            Submit for Coverage
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {isBlocked ? "Close" : "Cancel"}
           </Button>
+          {!isBlocked && (
+            <Button onClick={handleSubmit} className="gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/90">
+              <Check className="w-4 h-4" />
+              {isPartial
+                ? `Cover ${availability!.hours}h (${formatHour(availability!.availableStart)} – ${formatHour(availability!.availableEnd)})`
+                : "Cover Full Shift"}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

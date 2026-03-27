@@ -281,7 +281,17 @@ const ProviderCalendarView = () => {
   };
 
   const handleShiftClick = (day: number, shift: ShiftType, staffId: string, staffName: string, role: Role) => {
-    if (staffId === SELF_ID) return;
+    // Open shift pickup — open the coverage dialog
+    if (staffId === SELF_ID) {
+      setCoverageDay(day);
+      setCoverageShift(shift);
+      const assignments = schedule[`${day}-${shift}`] || [];
+      setCoverageStaffed(assignments.length);
+      setCoverageRequired(getRequired(shift));
+      setCoverageLocation(assignments[0]?.location || "Main Clinic");
+      setCoverageOpen(true);
+      return;
+    }
     setTradeTarget({ day, shift, staffId, staffName, role });
     setTradeOpen(true);
   };
@@ -306,6 +316,18 @@ const ProviderCalendarView = () => {
           onOpenChange={setTradeOpen}
           targetShift={tradeTarget}
           schedule={schedule}
+        />
+        <CoverageRequestDialog
+          open={coverageOpen}
+          onOpenChange={setCoverageOpen}
+          day={coverageDay}
+          month={monthInfo.short}
+          shift={coverageShift}
+          currentStaffed={coverageStaffed}
+          required={coverageRequired}
+          location={coverageLocation}
+          schedule={schedule}
+          selfId={SELF_ID}
         />
       </>
     );
@@ -548,6 +570,8 @@ const ProviderCalendarView = () => {
         currentStaffed={coverageStaffed}
         required={coverageRequired}
         location={coverageLocation}
+        schedule={schedule}
+        selfId={SELF_ID}
       />
     </motion.div>
   );

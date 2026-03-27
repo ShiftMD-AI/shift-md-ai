@@ -153,6 +153,74 @@ export const shiftDurationHours: Record<ShiftType, number> = {
   "On-Call": 8,
 };
 
+// Shift start/end in 24h format (hours since midnight)
+export const shiftHourRanges: Record<ShiftType, { start: number; end: number }> = {
+  Morning: { start: 8, end: 16 },   // 8 AM – 4 PM
+  Mid: { start: 12, end: 24 },      // 12 PM – 12 AM
+  Evening: { start: 16, end: 24 },   // 4 PM – 12 AM
+  "On-Call": { start: 22, end: 30 }, // 10 PM – 6 AM (next day)
+};
+
+// Compute non-overlapping hours a provider can work on a given shift,
+// given their existing shifts that day. Returns { availableStart, availableEnd, hours }
+// or null if fully overlapped.
+export function getAvailableHours(
+  targetShift: ShiftType,
+  myShiftsOnDay: ShiftType[],
+): { availableStart: number; availableEnd: number; hours: number; isPartial: boolean } | null {
+  const target = shiftHourRanges[targetShift];
+  let start = target.start;
+  let end = target.end;
+
+  for (const myShift of myShiftsOnDay) {
+    const my = shiftHourRanges[myShift];
+    // Check overlap
+    if (my.start < end && my.end > start) {
+      // There is overlap — trim the available range
+      if (my.start <= start && my.end >= end) {
+        // Fully covered by existing shift
+        return null;
+      }
+      if (my.start <= start) {
+        // Overlap at the beginning — push start forward
+        start = Math.max(start, my.end);
+      } else if (my.end >= end) {
+        // Overlap at the end — pull end back
+        end = Math.min(end, my.start);
+      }
+      // If overlap is in the middle, take the larger remaining chunk
+      else {
+        const beforeChunk = my.start - start;
+        const afterChunk = end - my.end;
+        if (beforeChunk >= afterChunk) {
+          end = my.start;
+        } else {
+          start = my.end;
+        }
+      }
+    }
+  }
+
+  const hours = end - start;
+  if (hours <= 0) return null;
+
+  return {
+    availableStart: start,
+    availableEnd: end,
+    hours,
+    isPartial: hours < (target.end - target.start),
+  };
+}
+
+// Format hour (24h) to display string like "8 AM", "4 PM", "12 AM"
+export function formatHour(h: number): string {
+  const normalized = h % 24;
+  if (normalized === 0 || normalized === 24) return "12 AM";
+  if (normalized === 12) return "12 PM";
+  if (normalized < 12) return `${normalized} AM`;
+  return `${normalized - 12} PM`;
+}
+
 // ---------- Helper: Role colors ----------
 export const roleColorMap: Record<Role, string> = {
   MD: "text-role-md bg-role-md/10",

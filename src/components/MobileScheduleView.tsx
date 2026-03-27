@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
   roleColorMap, staffMembers, shiftDurationHours,
+  getAvailableHours, formatHour,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 
@@ -701,21 +702,46 @@ const MobileScheduleView = ({
                       const key = `${selectedDay}-${shift}`;
                       const isPremium = premiumKeys.has(key);
                       const alreadyOnShift = assignments.some(a => a.staffId === selfId);
-                      const value = estimateShiftValue(selfId, shift, isPremium);
+
+                      // Overlap detection
+                      const myShiftsOnDay: ShiftType[] = [];
+                      for (const s of shiftTypes) {
+                        const dayAssignments = schedule[`${selectedDay}-${s}`] || [];
+                        if (dayAssignments.some(a => a.staffId === selfId)) myShiftsOnDay.push(s);
+                      }
+                      const availability = myShiftsOnDay.length > 0
+                        ? getAvailableHours(shift, myShiftsOnDay)
+                        : { availableStart: 0, availableEnd: 0, hours: shiftDurationHours[shift], isPartial: false };
+                      const isBlocked = availability === null;
+                      const isPartial = availability?.isPartial ?? false;
+
+                      // Estimate value based on available hours
+                      const me = staffMembers.find(s => s.id === selfId);
+                      const availHours = availability?.hours ?? 0;
+                      const baseValue = me?.hourlyRate ? me.hourlyRate * availHours : 0;
+                      const value = baseValue > 0 ? `$${Math.round(isPremium ? baseValue * 1.25 : baseValue).toLocaleString()}` : null;
 
                       return (
                         <div
                           key={`open-${shift}`}
-                          className="rounded-xl border-2 border-red-500/30 bg-gradient-to-br from-red-500/[0.06] to-red-500/[0.02] p-4 transition-colors"
+                          className={cn(
+                            "rounded-xl border-2 p-4 transition-colors",
+                            isBlocked
+                              ? "border-muted-foreground/20 bg-muted/10 opacity-60"
+                              : "border-red-500/30 bg-gradient-to-br from-red-500/[0.06] to-red-500/[0.02]"
+                          )}
                         >
                           {/* Header */}
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-red-500/15 text-red-500">
+                              <div className={cn(
+                                "w-9 h-9 rounded-lg flex items-center justify-center",
+                                isBlocked ? "bg-muted text-muted-foreground" : "bg-red-500/15 text-red-500"
+                              )}>
                                 <Icon className="w-4.5 h-4.5" />
                               </div>
                               <div>
-                                <p className="text-sm font-bold text-red-600">{shift}</p>
+                                <p className={cn("text-sm font-bold", isBlocked ? "text-muted-foreground" : "text-red-600")}>{shift}</p>
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                   <Clock className="w-3 h-3" />
                                   {shiftTimeLabelFull(shift)}
@@ -723,26 +749,51 @@ const MobileScheduleView = ({
                                 </div>
                               </div>
                             </div>
-                            <Badge className="text-[10px] h-5.5 px-2 bg-red-500 text-white border-red-500 hover:bg-red-500">
+                            <Badge className={cn(
+                              "text-[10px] h-5.5 px-2",
+                              isBlocked
+                                ? "bg-muted text-muted-foreground border-muted hover:bg-muted"
+                                : "bg-red-500 text-white border-red-500 hover:bg-red-500"
+                            )}>
                               {openSlots} {openSlots === 1 ? "slot" : "slots"} open
                             </Badge>
                           </div>
 
+                          {/* Overlap warning */}
+                          {isBlocked && (
+                            <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                              <p className="text-[11px] text-amber-700 font-medium">
+                                Conflicts with your {myShiftsOnDay.join(" & ")} shift — no available hours
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Partial overlap info */}
+                          {isPartial && availability && (
+                            <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg bg-amber-500/8 border border-amber-500/15">
+                              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                              <p className="text-[11px] text-amber-700">
+                                Overlap with your {myShiftsOnDay.join(" & ")} — you can cover <span className="font-bold">{formatHour(availability.availableStart)} – {formatHour(availability.availableEnd)}</span> ({availability.hours}h)
+                              </p>
+                            </div>
+                          )}
+
                           {/* Estimated value */}
-                          {value && (
+                          {!isBlocked && value && (
                             <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg bg-emerald-500/[0.08] border border-emerald-500/15">
                               <DollarSign className="w-4 h-4 text-emerald-600" />
                               <div>
                                 <p className="text-sm font-bold text-emerald-700">~{value}</p>
                                 <p className="text-[10px] text-emerald-600/70">
-                                  Estimated value{isPremium ? " (incl. 25% premium)" : ""}
+                                  {isPartial ? `${availHours}h available` : "Full shift"}{isPremium ? " (incl. 25% premium)" : ""}
                                 </p>
                               </div>
                             </div>
                           )}
 
                           {/* Currently staffed */}
-                          {assignments.length > 0 && (
+                          {!isBlocked && assignments.length > 0 && (
                             <div className="mb-3">
                               <p className="text-[10px] text-muted-foreground mb-1.5 font-medium">Currently staffed:</p>
                               <div className="flex flex-wrap gap-1">
@@ -755,14 +806,16 @@ const MobileScheduleView = ({
                             </div>
                           )}
 
-                          {/* Pick Up CTA — big, tappable */}
-                          {!alreadyOnShift && (
+                          {/* Pick Up CTA */}
+                          {!isBlocked && !alreadyOnShift && (
                             <button
                               onClick={() => onShiftClick?.(selectedDay, shift, selfId, "", "MD" as Role)}
                               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600 active:scale-[0.98] transition-all shadow-sm"
                             >
                               <HandHelping className="w-4 h-4" />
-                              Pick Up This Shift
+                              {isPartial && availability
+                                ? `Cover ${formatHour(availability.availableStart)} – ${formatHour(availability.availableEnd)} (${availability.hours}h)`
+                                : "Pick Up This Shift"}
                             </button>
                           )}
                         </div>
