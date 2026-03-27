@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Stethoscope, Check, MessageSquare } from "lucide-react";
+import { Stethoscope, Check, MessageSquare, CreditCard, AlertCircle, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { stripePaymentLinks } from "@/lib/stripePlans";
+import { stripePaymentLinks, stripeAnnualPaymentLinks } from "@/lib/stripePlans";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface PlanCard {
   tier: "small" | "growing" | "mid" | "large" | "enterprise";
   name: string;
   subtitle: string;
-  price: string;
-  priceDetail: string;
+  monthlyPrice: number;
   features: string[];
   highlight?: boolean;
 }
@@ -24,8 +26,7 @@ const plans: PlanCard[] = [
     tier: "small",
     name: "Small Clinic",
     subtitle: "1–5 providers",
-    price: "$49",
-    priceDetail: "/mo",
+    monthlyPrice: 49,
     features: [
       "AI schedule generation",
       "Mobile app for all staff",
@@ -38,8 +39,7 @@ const plans: PlanCard[] = [
     tier: "growing",
     name: "Growing Clinic",
     subtitle: "6–10 providers",
-    price: "$79",
-    priceDetail: "/mo",
+    monthlyPrice: 79,
     features: [
       "Everything in Small",
       "Pay period reporting",
@@ -53,8 +53,7 @@ const plans: PlanCard[] = [
     tier: "mid",
     name: "Mid-Size",
     subtitle: "11–20 providers",
-    price: "$119",
-    priceDetail: "/mo",
+    monthlyPrice: 119,
     features: [
       "Everything in Growing",
       "Master schedule view",
@@ -67,8 +66,7 @@ const plans: PlanCard[] = [
     tier: "large",
     name: "Large Group",
     subtitle: "21–40 providers",
-    price: "$169",
-    priceDetail: "/mo",
+    monthlyPrice: 169,
     features: [
       "Everything in Mid-Size",
       "Multi-location support",
@@ -81,8 +79,7 @@ const plans: PlanCard[] = [
     tier: "enterprise",
     name: "Enterprise",
     subtitle: "41+ providers",
-    price: "$219",
-    priceDetail: "/mo",
+    monthlyPrice: 219,
     features: [
       "Everything included",
       "Unlimited locations",
@@ -93,15 +90,35 @@ const plans: PlanCard[] = [
   },
 ];
 
+/** Annual = 10 months for the price of 12 (2 months free / ~17% savings) */
+const getAnnualMonthly = (monthly: number) => Math.round((monthly * 10) / 12);
+
 interface PlanSelectionProps {
   trialExpired?: boolean;
+  pastDue?: boolean;
+  canceled?: boolean;
 }
 
-const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
+const PlanSelection = ({ trialExpired = false, pastDue = false, canceled = false }: PlanSelectionProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
   const [selecting, setSelecting] = useState<string | null>(null);
+  const [isAnnual, setIsAnnual] = useState(false);
+  const [portalLoading, setPortalLoading] = useState(false);
+
+  const handleUpdatePayment = async () => {
+    setPortalLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal");
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch {
+      toast({ title: "Unable to open billing portal", description: "Please try again.", variant: "destructive" });
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   const handleSelectPlan = async (tier: PlanCard["tier"]) => {
     if (!user) return;
@@ -159,17 +176,75 @@ const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
               Your free trial has ended. Select a plan to continue using ShiftMD.
             </div>
           )}
+
+          {pastDue && (
+            <div className="mb-6 rounded-lg border border-amber-300/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-4 space-y-3">
+              <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <span className="text-sm font-semibold">Your payment didn't go through</span>
+              </div>
+              <p className="text-sm text-amber-800 dark:text-amber-300">
+                Update your payment method to restore access to your account. Your schedule data and settings are safe.
+              </p>
+              <Button
+                size="sm"
+                className="gap-2"
+                onClick={handleUpdatePayment}
+                disabled={portalLoading}
+              >
+                {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                Update Payment Method
+              </Button>
+            </div>
+          )}
+
+          {canceled && (
+            <div className="mb-6 rounded-lg border border-muted bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+              Your subscription was canceled. Select a plan below to reactivate your account.
+            </div>
+          )}
+
           <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-            Choose your plan to get started
+            {pastDue ? "Restore your account" : canceled ? "Welcome back" : "Choose your plan to get started"}
           </h2>
-          <p className="mt-3 text-muted-foreground text-sm md:text-base">
-            Your first 90 days are free. No credit card required until day 91.
-          </p>
+          {!pastDue && !canceled && (
+            <p className="mt-3 text-muted-foreground text-sm md:text-base">
+              Your first 90 days are free. No credit card required until day 91.
+            </p>
+          )}
+          {canceled && (
+            <p className="mt-3 text-muted-foreground text-sm md:text-base">
+              Pick up right where you left off — your data is still here.
+            </p>
+          )}
+        </motion.div>
+
+        {/* Billing toggle */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1 }}
+          className="flex items-center gap-3 mb-2"
+        >
+          <Label htmlFor="billing-toggle" className={`text-sm font-medium cursor-pointer ${!isAnnual ? "text-foreground" : "text-muted-foreground"}`}>
+            Monthly
+          </Label>
+          <Switch id="billing-toggle" checked={isAnnual} onCheckedChange={setIsAnnual} />
+          <Label htmlFor="billing-toggle" className={`text-sm font-medium cursor-pointer ${isAnnual ? "text-foreground" : "text-muted-foreground"}`}>
+            Annual
+          </Label>
+          {isAnnual && (
+            <Badge variant="secondary" className="text-[10px] font-bold">
+              Save ~17%
+            </Badge>
+          )}
         </motion.div>
 
         {/* Plan cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full max-w-6xl">
-          {plans.map((plan, i) => (
+          {plans.map((plan, i) => {
+            const displayPrice = isAnnual ? getAnnualMonthly(plan.monthlyPrice) : plan.monthlyPrice;
+            return (
             <motion.div
               key={plan.tier}
               initial={{ opacity: 0, y: 20 }}
@@ -194,9 +269,17 @@ const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <span className="text-2xl font-bold tracking-tight">{plan.price}</span>
-                    <span className="text-xs text-muted-foreground">{plan.priceDetail}</span>
+                    <span className="text-2xl font-bold tracking-tight">${displayPrice}</span>
+                    <span className="text-xs text-muted-foreground">/mo</span>
+                    {isAnnual && (
+                      <span className="text-xs text-muted-foreground line-through ml-2">${plan.monthlyPrice}</span>
+                    )}
                   </div>
+                  {isAnnual && (
+                    <p className="text-[10px] text-secondary font-medium -mt-2">
+                      ${displayPrice * 12}/yr — 2 months free
+                    </p>
+                  )}
 
                   <ul className="space-y-2">
                     {plan.features.map((f) => (
@@ -214,7 +297,8 @@ const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
                     disabled={selecting !== null}
                     onClick={() => {
                       handleSelectPlan(plan.tier);
-                      const url = stripePaymentLinks[plan.tier];
+                      const links = isAnnual ? stripeAnnualPaymentLinks : stripePaymentLinks;
+                      const url = links[plan.tier];
                       if (url) window.open(url, "_blank");
                     }}
                   >
@@ -223,7 +307,8 @@ const PlanSelection = ({ trialExpired = false }: PlanSelectionProps) => {
                 </CardContent>
               </Card>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Contact link */}

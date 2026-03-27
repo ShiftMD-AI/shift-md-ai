@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useViewRole } from "@/components/AppLayout";
@@ -40,6 +40,9 @@ import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssi
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { stripePaymentLinks } from "@/lib/stripePlans";
 import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
+import UpgradePrompt from "@/components/UpgradePrompt";
+import UsageLimitNudge from "@/components/UsageLimitNudge";
+import { supabase } from "@/integrations/supabase/client";
 
 const shiftIcons: Record<ShiftType, typeof Sun> = {
   Morning: Sun,
@@ -87,6 +90,22 @@ const AdminSchedule = () => {
   const { generate: aiGenerate, isGenerating } = useGenerateSchedule();
   const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
+  // AI usage for nudge banners
+  const [aiGenUsed, setAiGenUsed] = useState(0);
+  useEffect(() => {
+    if (isDemo) return;
+    const month = new Date().getMonth() + 1;
+    const year = new Date().getFullYear();
+    supabase
+      .from("ai_usage_logs")
+      .select("count")
+      .eq("function_name", "generate-schedule")
+      .eq("month", month)
+      .eq("year", year)
+      .single()
+      .then(({ data }) => { if (data) setAiGenUsed(data.count); });
+  }, [isDemo]);
+
   // Month navigation: 0=Jan..11=Dec, current=March(2)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
   const isPast = selectedMonth < CURRENT_MONTH;
@@ -107,6 +126,7 @@ const AdminSchedule = () => {
   const [viewWeek, setViewWeek] = useState(0);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [showAiUpgrade, setShowAiUpgrade] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [scheduleKey, setScheduleKey] = useState(0);
   const [isDraft, setIsDraft] = useState(false);
@@ -259,7 +279,12 @@ const AdminSchedule = () => {
         toast({ title: "Schedule Created", description: `All shifts filled. ~${savedMins} minutes of manual work saved.` });
       }
     } catch (err: any) {
-      toast({ title: "Generation Failed", description: err?.message || "Something went wrong.", variant: "destructive" });
+      const msg = err?.message || "Something went wrong.";
+      if (msg.includes("limit") || msg.includes("Limit")) {
+        setShowAiUpgrade(true);
+      } else {
+        toast({ title: "Generation Failed", description: msg, variant: "destructive" });
+      }
     }
   };
 
@@ -345,6 +370,11 @@ const AdminSchedule = () => {
           }}
           onTimeSaved={(mins) => timeSaved.add(mins)}
         />
+      )}
+
+      {/* Usage nudge — AI generations approaching limit */}
+      {isAdmin && !isDemo && (
+        <UsageLimitNudge type="ai_generations" used={aiGenUsed} limit={planLimits.maxScheduleGenerations} threshold={0.7} />
       )}
 
       {/* Empty state — staff exists but no schedule */}
@@ -1077,38 +1107,10 @@ const AdminSchedule = () => {
       </Dialog>
 
       {/* Location Upgrade Dialog */}
-      <Dialog open={showLocationUpgrade} onOpenChange={setShowLocationUpgrade}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Lock className="w-5 h-5 text-destructive" />Location Limit Reached
-            </DialogTitle>
-            <DialogDescription>
-              Your {planLimits.tier} plan includes {planLimits.planLocations} location{planLimits.planLocations !== 1 ? "s" : ""}. 
-              To schedule providers at additional locations, purchase a location add-on.
-            </DialogDescription>
-          </DialogHeader>
-          <ul className="space-y-2 py-2">
-            {[
-              "Separate schedule & coverage tracking",
-              "Location-specific shift rules",
-              "Independent staff assignments",
-              "Cross-location reporting",
-              "Billed monthly — cancel anytime",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">
-                <MapPin className="w-4 h-4 text-secondary mt-0.5 shrink-0" />{item}
-              </li>
-            ))}
-          </ul>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setShowLocationUpgrade(false)}>Cancel</Button>
-            <Button onClick={() => { setShowLocationUpgrade(false); window.open(stripePaymentLinks.add_location, "_blank"); }} className="gap-1.5">
-              Add Location — $99/mo <ArrowUpRight className="w-3.5 h-3.5" />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <UpgradePrompt open={showLocationUpgrade} onOpenChange={setShowLocationUpgrade} type="locations" />
+
+      {/* AI Generation Upgrade Prompt */}
+      <UpgradePrompt open={showAiUpgrade} onOpenChange={setShowAiUpgrade} type="ai_generations" />
     </motion.div>
   );
 };

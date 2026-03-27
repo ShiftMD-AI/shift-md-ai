@@ -44,8 +44,6 @@ const allPlans: PlanInfo[] = [
   { tier: "enterprise", name: "Enterprise", price: "$219", perPerson: "~$4-5 per person", providers: "41+ providers", features: ["Everything included", "Unlimited locations", "API access", "Custom integrations", "Dedicated account manager"] },
 ];
 
-const currentTier = "growing";
-
 const contactMethods = [
   { value: "email", label: "Email", icon: Mail },
   { value: "text", label: "Text", icon: MessageSquare },
@@ -58,6 +56,7 @@ const MyProfile = () => {
   const { status } = useSubscription();
   const { profile, loading, saving, updateProfile, uploadAvatar } = useProfile();
   const planLimits = usePlanLimits();
+  const currentTier = profile.plan_tier || "growing";
   const isAdmin = viewRole === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
 

@@ -54,6 +54,16 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/plans?expired=1" replace />;
   }
 
+  // Past due — redirect to payment recovery
+  if (status === "past_due") {
+    return <Navigate to="/plans?past_due=1" replace />;
+  }
+
+  // Canceled — redirect to plan selection with message
+  if (status === "canceled") {
+    return <Navigate to="/plans?canceled=1" replace />;
+  }
+
   // No subscription — redirect to plan selection
   return <Navigate to="/plans" replace />;
 };
@@ -81,8 +91,11 @@ const PlanGate = () => {
     return <Navigate to="/" replace />;
   }
 
-  const expired = new URLSearchParams(window.location.search).get("expired") === "1";
-  return <PlanSelection trialExpired={expired} />;
+  const params = new URLSearchParams(window.location.search);
+  const expired = params.get("expired") === "1";
+  const pastDue = params.get("past_due") === "1";
+  const canceled = params.get("canceled") === "1";
+  return <PlanSelection trialExpired={expired} pastDue={pastDue} canceled={canceled} />;
 };
 
 const App = () => (
