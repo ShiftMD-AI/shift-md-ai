@@ -222,7 +222,7 @@ const MobileScheduleView = ({
   const today = 6;
   const currentMonth = 2;
 
-  const [showOpenShifts, setShowOpenShifts] = useState(false);
+  const [showOpenShifts, setShowOpenShifts] = useState(true);
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -385,35 +385,39 @@ const MobileScheduleView = ({
                     key={di}
                     onClick={() => setSelectedDay(day)}
                     className={cn(
-                      "h-10 flex flex-col items-center justify-center rounded-xl transition-all relative",
+                      "h-11 flex flex-col items-center justify-center transition-all relative",
+                      // Apple Calendar: circle for selected/today, clean for rest
                       isSelected
-                        ? "bg-secondary text-secondary-foreground shadow-sm"
-                        : hasMyShift
-                          ? "bg-secondary/15 text-secondary"
-                          : isToday
-                            ? "bg-muted/60 text-foreground"
-                            : weekend
-                              ? "text-muted-foreground"
-                              : "text-foreground",
-                      !isSelected && "active:scale-95"
+                        ? "rounded-full bg-secondary text-secondary-foreground"
+                        : isToday
+                          ? "rounded-full bg-secondary/15 text-secondary"
+                          : weekend
+                            ? "text-muted-foreground/60"
+                            : "text-foreground",
+                      !isSelected && "active:scale-90"
                     )}
                   >
-                    <span className={cn("text-sm", isSelected || hasMyShift || isToday ? "font-bold" : "font-medium")}>
+                    <span className={cn(
+                      "text-[13px] leading-none",
+                      isSelected ? "font-bold" : isToday ? "font-bold" : hasMyShift ? "font-semibold" : "font-normal"
+                    )}>
                       {day}
                     </span>
-                    {/* Dual indicator dots */}
-                    {!isSelected && (hasMyShift || hasOpen) && (
-                      <div className="absolute bottom-1 flex items-center gap-0.5">
-                        {hasMyShift && <div className="w-1 h-1 rounded-full bg-secondary" />}
-                        {hasOpen && <div className="w-1 h-1 rounded-full bg-red-500" />}
-                      </div>
-                    )}
-                    {isSelected && (hasMyShift || hasOpen) && (
-                      <div className="absolute bottom-1 flex items-center gap-0.5">
-                        {hasMyShift && <div className="w-1 h-1 rounded-full bg-secondary-foreground" />}
-                        {hasOpen && <div className="w-1 h-1 rounded-full bg-red-300" />}
-                      </div>
-                    )}
+                    {/* Indicators below the number */}
+                    <div className="flex items-center gap-[3px] mt-0.5 h-[5px]">
+                      {hasMyShift && !isSelected && (
+                        <div className="w-[5px] h-[5px] rounded-full bg-secondary" />
+                      )}
+                      {hasMyShift && isSelected && (
+                        <div className="w-[5px] h-[5px] rounded-full bg-secondary-foreground" />
+                      )}
+                      {hasOpen && !isSelected && (
+                        <div className="w-3 h-[2.5px] rounded-full bg-red-500" />
+                      )}
+                      {hasOpen && isSelected && (
+                        <div className="w-3 h-[2.5px] rounded-full bg-red-300" />
+                      )}
+                    </div>
                   </button>
                 );
               })}

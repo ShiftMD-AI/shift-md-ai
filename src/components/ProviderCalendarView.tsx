@@ -376,16 +376,16 @@ const ProviderCalendarView = () => {
         )}
       </div>
 
-      {/* Calendar Grid */}
-      <div className="border border-border rounded-lg overflow-hidden bg-card">
+      {/* Calendar Grid — Apple Calendar style */}
+      <div className="border border-border rounded-xl overflow-hidden bg-card" id="provider-schedule-grid">
         {/* Day headers */}
-        <div className="grid grid-cols-7 border-b border-border bg-primary/5">
+        <div className="grid grid-cols-7 border-b border-border">
           {dayNames.map((d) => (
             <div
               key={d}
               className={cn(
-                "text-center text-xs font-bold uppercase tracking-wider py-2.5",
-                (d === "Sun" || d === "Sat") ? "text-destructive/70" : "text-foreground"
+                "text-center text-[11px] font-semibold uppercase tracking-wider py-2",
+                (d === "Sun" || d === "Sat") ? "text-red-400" : "text-muted-foreground"
               )}
             >
               {d}
@@ -395,16 +395,18 @@ const ProviderCalendarView = () => {
 
         {/* Weeks */}
         {weeks.map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7 border-b border-border last:border-b-0">
+          <div key={wi} className="grid grid-cols-7 border-b border-border/60 last:border-b-0">
             {week.map((day, di) => {
               if (day === null) {
-                return <div key={di} className="min-h-[6rem] bg-muted/30 border-r border-border last:border-r-0" />;
+                return <div key={di} className="min-h-[7rem] border-r border-border/40 last:border-r-0 bg-muted/10" />;
               }
 
+              const isToday = day === 6 && selectedMonth === CURRENT_MONTH;
               const weekend = isWeekend(day);
               const dayAssignments = getDayAssignments(day);
               const myAssignments = dayAssignments.filter((a) => a.assignment.staffId === SELF_ID);
               const hasMyShift = myAssignments.length > 0;
+              const hasOpenShifts = dayHasOpenShifts(day);
 
               const visibleAssignments = showMode === "my-schedule"
                 ? myAssignments
@@ -414,22 +416,31 @@ const ProviderCalendarView = () => {
                 <div
                   key={di}
                   className={cn(
-                    "min-h-[6rem] border-r border-border last:border-r-0 p-1 transition-colors",
-                    weekend && "bg-muted/20",
-                    hasMyShift && showMode === "full-schedule" && "bg-primary/[0.03]",
-                    filterShiftFill === "open" && dayHasOpenShifts(day) && "bg-destructive/[0.04]",
+                    "min-h-[7rem] border-r border-border/40 last:border-r-0 p-1.5 transition-colors relative",
+                    weekend && "bg-muted/[0.06]",
+                    hasMyShift && "bg-secondary/[0.04]",
                   )}
                 >
-                  {/* Day number */}
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span
-                      className={cn(
-                        "text-xs font-bold leading-none",
-                        weekend ? "text-destructive/70" : "text-foreground"
+                  {/* Day number — Apple style: circle for today */}
+                  <div className="flex items-start justify-between mb-1">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "text-xs leading-none inline-flex items-center justify-center",
+                          isToday
+                            ? "w-6 h-6 rounded-full bg-secondary text-secondary-foreground font-bold"
+                            : weekend
+                              ? "text-red-400 font-medium"
+                              : "text-muted-foreground font-medium"
+                        )}
+                      >
+                        {day}
+                      </span>
+                      {/* Red line for open shifts */}
+                      {hasOpenShifts && (
+                        <div className="w-4 h-[2.5px] rounded-full bg-red-500" />
                       )}
-                    >
-                      {monthInfo.short} {day}
-                    </span>
+                    </div>
                   </div>
 
                   {/* Assignments */}
@@ -444,7 +455,7 @@ const ProviderCalendarView = () => {
                     dayAssignments={dayAssignments}
                   />
 
-                  {/* Open shifts — bright red, always visible */}
+                  {/* Open shifts — clean red entries */}
                   {(() => {
                     const openShifts: { shift: ShiftType; staffed: number; required: number; location: string }[] = [];
                     for (const shift of shiftTypes) {
@@ -453,7 +464,6 @@ const ProviderCalendarView = () => {
                       const assigned = assignments.length;
                       const req = getRequired(shift);
                       if (assigned < req) {
-                        // Get location from existing assignments, or use a default
                         const loc = assignments[0]?.location || "Main Clinic";
                         openShifts.push({ shift, staffed: assigned, required: req, location: loc });
                       }
@@ -475,17 +485,17 @@ const ProviderCalendarView = () => {
                                     setCoverageLocation(location);
                                     setCoverageOpen(true);
                                   }}
-                                  className="w-full text-[10px] leading-tight font-bold px-1 py-0.5 rounded bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors cursor-pointer text-left truncate"
+                                  className="w-full text-[10px] leading-tight font-semibold px-1.5 py-[3px] rounded-md border border-red-500/20 bg-red-500/[0.06] text-red-600 hover:bg-red-500/15 transition-colors cursor-pointer text-left truncate"
                                 >
-                                  OPEN: {shift} ({shiftLabel(shift)})
+                                  {shift} · {shiftLabel(shift)} — needs {required - staffed}
                                 </button>
                               </TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs max-w-[200px]">
+                              <TooltipContent side="top" className="text-xs max-w-[220px]">
                                 <p className="font-semibold text-red-600">Open Shift — Needs Coverage</p>
                                 <p>{shift} · {shiftLabel(shift)}</p>
                                 <p className="text-muted-foreground">{location}</p>
                                 <p className="text-muted-foreground">{staffed}/{required} filled — need {required - staffed} more</p>
-                                <p className="text-[10px] mt-0.5">Click to pick up this shift</p>
+                                <p className="text-[10px] mt-1 text-secondary font-medium">Click to pick up this shift</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -500,20 +510,20 @@ const ProviderCalendarView = () => {
         ))}
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground px-1">
+      {/* Legend — clean, Apple-style */}
+      <div className="flex flex-wrap items-center gap-5 text-[11px] text-muted-foreground px-1">
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-primary/15 ring-1 ring-primary/25" />
+          <div className="w-[5px] h-[5px] rounded-full bg-secondary" />
           <span>Your shifts</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-red-500/15 ring-1 ring-red-500/25" />
-          <span className="text-red-600 font-semibold">Open — tap to pick up</span>
+          <div className="w-4 h-[2.5px] rounded-full bg-red-500" />
+          <span className="text-red-500 font-medium">Open — tap to pick up</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 ml-auto">
           {(["MD", "PA", "NP", "MA", "Front Desk"] as const).map((role) => (
             <div key={role} className="flex items-center gap-1">
-              <div className={cn("w-3 h-3 rounded", roleColorMap[role])} />
+              <div className={cn("w-2.5 h-2.5 rounded-sm", roleColorMap[role])} />
               <span>{role}</span>
             </div>
           ))}

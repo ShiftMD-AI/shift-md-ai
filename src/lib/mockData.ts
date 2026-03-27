@@ -223,14 +223,31 @@ export function buildMockSchedule(): Record<string, ShiftAssignment[]> {
     for (const shift of dayShiftTypes) {
       const key = `${day}-${shift}`;
       const required = shift === "Mid" ? 2 : 3;
-      const isGap = (day === 3 && shift === "Evening") || (day === 15 && shift === "Morning") || (day === 22 && shift === "Mid");
+      // Open shifts — gaps where coverage is needed
+      // Includes days where selfId=1 is NOT on that shift so they can demo "Pick Up"
+      const isGap =
+        (day === 3 && shift === "Evening") ||
+        (day === 8 && shift === "Morning") ||
+        (day === 10 && shift === "Evening") ||
+        (day === 14 && shift === "Mid") ||
+        (day === 15 && shift === "Morning") ||
+        (day === 19 && shift === "Evening") ||
+        (day === 22 && shift === "Mid") ||
+        (day === 25 && shift === "Morning") ||
+        (day === 28 && shift === "Evening");
       const count = isGap ? Math.max(0, required - 1) : required;
 
       const assignments: ShiftAssignment[] = [];
+      // For gap shifts, exclude selfId=1 so they can demo "Pick Up"
+      const excludeSelf = isGap && [8, 10, 14, 19, 25, 28].includes(day);
       for (let i = 0; i < count; i++) {
         const pool = i < 2 ? eligible : support;
-        const member = pool[(day + i + shiftTypes.indexOf(shift)) % pool.length];
-        // Spread across locations — first staff at primary, others rotate
+        let idx = (day + i + shiftTypes.indexOf(shift)) % pool.length;
+        let member = pool[idx];
+        // Skip self on designated gap shifts
+        if (excludeSelf && member.id === "1") {
+          member = pool[(idx + 1) % pool.length];
+        }
         const loc = i === 0 ? dayLoc : locNames[(day + i) % locNames.length];
         assignments.push({ staffId: member.id, staffName: member.name, role: member.role, location: loc });
       }
