@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings2, CalendarClock, Users, Bell, Save, MapPin, Plus, Pencil, Trash2, X, CalendarDays, Filter, Eye } from "lucide-react";
+import { CalendarClock, Users, Bell, Save, MapPin, Plus, Pencil, Trash2, X, CalendarDays, Filter, Eye, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, clinicLocations, type Role } from "@/lib/mockData";
 
@@ -38,8 +39,20 @@ type Location = {
   coverageStatus: "full" | "partial" | "gap";
 };
 
+type MobileSection = "availability" | "locations" | "collection" | "submissions" | "notifications" | null;
+
+const mobileSections: { key: MobileSection; icon: typeof CalendarDays; label: string; description: string }[] = [
+  { key: "availability", icon: CalendarDays, label: "Availability", description: "Staff availability overview" },
+  { key: "locations", icon: MapPin, label: "Locations", description: `${locations.length} clinic locations` },
+  { key: "collection", icon: CalendarClock, label: "Collection Window", description: "Deadlines & window status" },
+  { key: "submissions", icon: Users, label: "Submissions", description: `${submittedCount}/${staffSubmissions.length} submitted` },
+  { key: "notifications", icon: Bell, label: "Reminders", description: "Auto-reminder settings" },
+];
+
 const AdminPanel = () => {
   const { toast } = useToast();
+  const isMobile = useIsMobile();
+  const [mobileSection, setMobileSection] = useState<MobileSection>(null);
   const [deadlineDay, setDeadlineDay] = useState("25");
   const [autoReminders, setAutoReminders] = useState(true);
   const [reminderDaysBefore, setReminderDaysBefore] = useState("3");
@@ -122,6 +135,257 @@ const AdminPanel = () => {
     });
   };
 
+  /* ── Mobile: drill-down layout ── */
+  if (isMobile) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pb-6">
+        <AnimatePresence mode="wait">
+          {mobileSection === null ? (
+            <motion.div key="menu" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
+              <div className="px-1">
+                <h1 className="text-xl font-bold tracking-tight">Settings</h1>
+                <p className="text-sm text-muted-foreground mt-0.5">Manage your clinic</p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+                {mobileSections.map(({ key, icon: Icon, label, description }) => (
+                  <button
+                    key={key}
+                    onClick={() => setMobileSection(key)}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-muted/50 transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-secondary/10 flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px] text-secondary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-medium">{label}</p>
+                      <p className="text-[13px] text-muted-foreground">{description}</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div key={mobileSection} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
+              <button onClick={() => { setMobileSection(null); resetForm(); }} className="flex items-center gap-1 text-secondary text-[15px] font-medium px-1 active:opacity-70">
+                <ChevronRight className="w-4 h-4 rotate-180" />
+                Back
+              </button>
+
+              {mobileSection === "availability" && <MobileAvailabilityOverview />}
+
+              {mobileSection === "locations" && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-lg font-semibold">Locations</h2>
+                    <Button size="sm" onClick={openAdd} className="gap-1.5 text-xs h-9">
+                      <Plus className="w-3.5 h-3.5" />
+                      Add
+                    </Button>
+                  </div>
+
+                  <AnimatePresence>
+                    {(isAddingNew || editingLocation) && (
+                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                        <div className="p-4 rounded-2xl border border-primary/30 bg-primary/5 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-semibold">{editingLocation ? "Edit Location" : "New Location"}</p>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={resetForm}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <div className="space-y-3">
+                            <div className="space-y-1.5">
+                              <Label className="text-xs">Name</Label>
+                              <Input placeholder="Clinic name" value={formName} onChange={(e) => setFormName(e.target.value)} />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-xs">Address</Label>
+                              <Input placeholder="Full address" value={formAddress} onChange={(e) => setFormAddress(e.target.value)} />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">Staff</Label>
+                                <Input type="number" placeholder="0" value={formStaffCount} onChange={(e) => setFormStaffCount(e.target.value)} />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">Coverage</Label>
+                                <Select value={formCoverage} onValueChange={(v) => setFormCoverage(v as "full" | "partial" | "gap")}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="full">Full</SelectItem>
+                                    <SelectItem value="partial">Partial</SelectItem>
+                                    <SelectItem value="gap">Gaps</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex gap-2 pt-1">
+                            <Button size="sm" variant="outline" onClick={resetForm} className="flex-1">Cancel</Button>
+                            <Button size="sm" onClick={handleSaveLocation} disabled={!formName.trim() || !formAddress.trim()} className="flex-1 gap-1.5">
+                              <Save className="w-3.5 h-3.5" />
+                              {editingLocation ? "Update" : "Add"}
+                            </Button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+                    {allLocations.map((loc) => (
+                      <div key={loc.id} className="px-4 py-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-medium truncate">{loc.name}</p>
+                            <p className="text-[13px] text-muted-foreground truncate">{loc.address}</p>
+                          </div>
+                          <Badge
+                            className={cn(
+                              "text-[11px] border-0 shrink-0 ml-2",
+                              loc.coverageStatus === "full" && "bg-status-covered/15 text-status-covered",
+                              loc.coverageStatus === "partial" && "bg-status-partial/15 text-status-partial",
+                              loc.coverageStatus === "gap" && "bg-status-gap/15 text-status-gap"
+                            )}
+                          >
+                            {loc.coverageStatus === "full" ? "Full" : loc.coverageStatus === "partial" ? "Partial" : "Gaps"}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[12px] text-muted-foreground">{loc.staffCount} staff</span>
+                          <span className="text-[12px] text-muted-foreground">·</span>
+                          <span className="text-[12px] text-muted-foreground">{loc.shiftsToday} shifts today</span>
+                          <div className="ml-auto flex items-center gap-1">
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(loc)}>
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => handleDeleteLocation(loc.id)}>
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {mobileSection === "collection" && (
+                <div className="space-y-4">
+                  <h2 className="text-lg font-semibold px-1">Collection Window</h2>
+                  <div className="rounded-2xl border border-border bg-card divide-y divide-border">
+                    <div className="flex items-center justify-between px-4 py-3.5">
+                      <div>
+                        <p className="text-[15px] font-medium">Window Status</p>
+                        <p className="text-[13px] text-muted-foreground">{windowOpen ? "Accepting submissions" : "Closed"}</p>
+                      </div>
+                      <Switch checked={windowOpen} onCheckedChange={setWindowOpen} />
+                    </div>
+                    <div className="px-4 py-3.5 space-y-2">
+                      <p className="text-[15px] font-medium">Deadline</p>
+                      <Select value={deadlineDay} onValueChange={setDeadlineDay}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {Array.from({ length: 28 }, (_, i) => (
+                            <SelectItem key={i + 1} value={String(i + 1)}>
+                              {i + 1}{["st", "nd", "rd"][i] || "th"} of each month
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="px-4 py-3.5">
+                      <p className="text-[13px] text-muted-foreground">Collecting for <strong>March 2026</strong></p>
+                    </div>
+                  </div>
+                  <Button onClick={handleSaveSettings} className="w-full gap-2">
+                    <Save className="w-4 h-4" />
+                    Save Settings
+                  </Button>
+                </div>
+              )}
+
+              {mobileSection === "submissions" && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-lg font-semibold">Submissions</h2>
+                    <Button size="sm" variant="outline" onClick={handleSendReminders} className="gap-1.5 text-xs h-9">
+                      <Bell className="w-3.5 h-3.5" />
+                      Remind
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center gap-3 px-1">
+                    <Progress value={(submittedCount / staffSubmissions.length) * 100} className="h-2 flex-1" />
+                    <span className="text-sm font-semibold">{submittedCount}/{staffSubmissions.length}</span>
+                  </div>
+
+                  <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+                    {staffSubmissions.map((staff) => (
+                      <div key={staff.name} className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold shrink-0">
+                            {staff.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-medium truncate">{staff.name}</p>
+                            <p className="text-[12px] text-muted-foreground">{staff.role}</p>
+                          </div>
+                        </div>
+                        {staff.submitted ? (
+                          <Badge className="text-[11px] bg-status-covered/15 text-status-covered border-0 shrink-0">{staff.date}</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[11px] text-status-partial border-status-partial/40 shrink-0">Pending</Badge>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {mobileSection === "notifications" && (
+                <div className="space-y-4">
+                  <h2 className="text-lg font-semibold px-1">Reminders</h2>
+                  <div className="rounded-2xl border border-border bg-card divide-y divide-border">
+                    <div className="flex items-center justify-between px-4 py-3.5">
+                      <div>
+                        <p className="text-[15px] font-medium">Auto Reminders</p>
+                        <p className="text-[13px] text-muted-foreground">Remind staff before deadline</p>
+                      </div>
+                      <Switch checked={autoReminders} onCheckedChange={setAutoReminders} />
+                    </div>
+                    {autoReminders && (
+                      <div className="px-4 py-3.5 space-y-2">
+                        <p className="text-[15px] font-medium">Days Before Deadline</p>
+                        <Select value={reminderDaysBefore} onValueChange={setReminderDaysBefore}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {[1, 2, 3, 5, 7].map((d) => (
+                              <SelectItem key={d} value={String(d)}>
+                                {d} day{d > 1 ? "s" : ""} before
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                  <Button onClick={handleSaveSettings} className="w-full gap-2">
+                    <Save className="w-4 h-4" />
+                    Save Settings
+                  </Button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    );
+  }
+
+  /* ── Desktop: tabbed layout (unchanged) ── */
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div>
@@ -429,8 +693,114 @@ const AdminPanel = () => {
   );
 };
 
-/* ============ Availability Overview ============ */
+/* ============ Mobile Availability Overview ============ */
 const allRoles: Role[] = ["MD", "PA", "NP", "MA", "Front Desk"];
+
+const MobileAvailabilityOverview = () => {
+  const [filterRole, setFilterRole] = useState<string>("all");
+  const [expandedStaff, setExpandedStaff] = useState<string | null>(null);
+
+  const filtered = staffAvailabilities.filter((s) => {
+    if (filterRole !== "all" && s.role !== filterRole) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-3">
+      <h2 className="text-lg font-semibold px-1">Staff Availability</h2>
+
+      {/* Role filter pills */}
+      <div className="flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
+        {["all", ...allRoles].map((r) => (
+          <button
+            key={r}
+            onClick={() => setFilterRole(r)}
+            className={cn(
+              "text-[13px] font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition-colors shrink-0",
+              filterRole === r ? "bg-secondary text-secondary-foreground" : "bg-muted/60 text-muted-foreground"
+            )}
+          >
+            {r === "all" ? "All" : r}
+          </button>
+        ))}
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 px-1 text-[12px] text-muted-foreground">
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-status-covered/40" /> Available</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-destructive/40" /> Blackout</span>
+      </div>
+
+      {/* Staff list */}
+      <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+        {filtered.map((staff) => {
+          const isExpanded = expandedStaff === staff.staffId;
+          return (
+            <div key={staff.staffId}>
+              <button
+                onClick={() => setExpandedStaff(isExpanded ? null : staff.staffId)}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-muted/30 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-[11px] font-semibold shrink-0">
+                  {staff.staffName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-medium truncate">{staff.staffName}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[12px] text-muted-foreground">{staff.role}</span>
+                    {staff.status === "pending" && (
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-status-partial border-status-partial/40">Pending</Badge>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right">
+                    <p className="text-[13px] font-semibold text-status-covered">{staff.available.length}d</p>
+                    {staff.blackout.length > 0 && (
+                      <p className="text-[11px] text-destructive">{staff.blackout.length} off</p>
+                    )}
+                  </div>
+                  <ChevronRight className={cn("w-4 h-4 text-muted-foreground/50 transition-transform", isExpanded && "rotate-90")} />
+                </div>
+              </button>
+
+              <AnimatePresence>
+                {isExpanded && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                    <div className="px-4 pb-3 space-y-2">
+                      <div className="grid grid-cols-3 gap-3 text-center">
+                        <div className="rounded-xl bg-status-covered/10 py-2">
+                          <p className="text-[18px] font-bold text-status-covered">{staff.available.length}</p>
+                          <p className="text-[11px] text-muted-foreground">Available</p>
+                        </div>
+                        <div className="rounded-xl bg-destructive/10 py-2">
+                          <p className="text-[18px] font-bold text-destructive">{staff.blackout.length}</p>
+                          <p className="text-[11px] text-muted-foreground">Blackout</p>
+                        </div>
+                        <div className="rounded-xl bg-muted/50 py-2">
+                          <p className="text-[18px] font-bold text-muted-foreground">{daysInMonth - staff.available.length - staff.blackout.length}</p>
+                          <p className="text-[11px] text-muted-foreground">No Data</p>
+                        </div>
+                      </div>
+                      {staff.notes && (
+                        <p className="text-[12px] text-muted-foreground bg-muted/30 rounded-lg px-3 py-2">{staff.notes}</p>
+                      )}
+                      <p className="text-[11px] text-muted-foreground">
+                        {staff.submittedDate ? `Submitted ${staff.submittedDate}` : "Not yet submitted"}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* ============ Desktop Availability Overview ============ */
 
 const AvailabilityOverview = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
