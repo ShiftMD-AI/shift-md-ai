@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useState } from "react";
+import { ReactNode, createContext, useContext, useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganization } from "@/hooks/useOrganization";
@@ -21,6 +21,7 @@ import NotificationBell from "@/components/NotificationBell";
 import UnifiedChatPanel from "@/components/UnifiedChatPanel";
 import SuperAdminBanner from "@/components/SuperAdminBanner";
 import SuperAdminCommandPalette from "@/components/SuperAdminCommandPalette";
+import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 
 type ViewRole = "admin" | "provider";
 
@@ -60,6 +61,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const { signOut, user, isDemo } = useAuth();
   const { data: orgInfo } = useOrganization();
   const { showTrialWarning, daysRemaining } = useSubscription();
+  const { triggerCapture, capturedEmail, trackDemoAction } = useDemoCapture();
 
   // For demo users: allow toggling. For real users: detect from DB.
   const detectedRole: ViewRole = orgInfo?.role ?? "admin";
@@ -67,6 +69,14 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const effectiveRole = isDemo ? demoRoleOverride : detectedRole;
 
   const tabs = effectiveRole === "admin" ? adminTabs : providerTabs;
+
+  // Track page visits for demo users (for email personalization)
+  useEffect(() => {
+    if (isDemo) {
+      const page = location.pathname === "/" ? "schedule" : location.pathname.replace("/", "");
+      trackDemoAction(`visited_${page}`);
+    }
+  }, [isDemo, location.pathname, trackDemoAction]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -92,15 +102,26 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             <div className="max-w-7xl mx-auto flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Rocket className="w-4 h-4 text-secondary" />
-                <span className="text-sm font-medium">Ready to set up your own clinic?</span>
+                <span className="text-sm font-medium">
+                  {capturedEmail ? "Thanks! Check your email for next steps." : "Ready to set up your own clinic?"}
+                </span>
               </div>
-              <Link
-                to="/login"
-                onClick={() => { signOut(); }}
-                className="flex items-center gap-1 text-sm font-semibold text-secondary hover:text-secondary/80 transition-colors"
-              >
-                Start for real <ChevronRight className="w-4 h-4" />
-              </Link>
+              {capturedEmail ? (
+                <Link
+                  to="/login"
+                  onClick={() => { signOut(); }}
+                  className="flex items-center gap-1 text-sm font-semibold text-secondary hover:text-secondary/80 transition-colors"
+                >
+                  Sign up now <ChevronRight className="w-4 h-4" />
+                </Link>
+              ) : (
+                <button
+                  onClick={() => triggerCapture("start_for_real")}
+                  className="flex items-center gap-1 text-sm font-semibold text-secondary hover:text-secondary/80 transition-colors"
+                >
+                  Start for real <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -162,6 +183,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 <Link
                   to="/my-profile"
                   className="flex items-center gap-2 rounded-full min-w-[44px] min-h-[44px] justify-center"
+                  aria-label="My profile"
+                  title="My profile"
                 >
                   <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[11px] font-bold text-sidebar-foreground">
                     {(user?.email?.[0] || "U").toUpperCase()}

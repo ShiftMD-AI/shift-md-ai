@@ -2,12 +2,18 @@ import { useState } from "react";
 import { Info, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 
 const DemoTimerBanner = () => {
   const { toast } = useToast();
+  const { triggerCapture, capturedEmail } = useDemoCapture();
   const [resetting, setResetting] = useState(false);
 
   const handleReset = async () => {
+    // Capture email before reset if not already captured
+    if (!capturedEmail) {
+      triggerCapture("demo_reset");
+    }
     setResetting(true);
     try {
       await supabase.functions.invoke("reset-demo");

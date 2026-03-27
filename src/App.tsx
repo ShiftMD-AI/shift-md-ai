@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { DemoEmailCaptureProvider } from "@/contexts/DemoEmailCaptureContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useOrganization } from "@/hooks/useOrganization";
 import AppLayout from "@/components/AppLayout";
@@ -105,6 +106,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <DemoEmailCaptureProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -123,6 +125,7 @@ const App = () => (
             <Route path="/onboarding/provider" element={<ProviderOnboarding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </DemoEmailCaptureProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

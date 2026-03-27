@@ -108,7 +108,7 @@ const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStart
                         navigate(item.href);
                       }}
                       className={cn(
-                        "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius)] text-left text-sm transition-colors",
+                        "w-full flex items-center gap-2.5 px-2.5 py-2 min-h-[44px] rounded-[var(--radius)] text-left text-sm transition-colors",
                         item.done ? "text-muted-foreground" : "hover:bg-secondary/10 text-foreground cursor-pointer"
                       )}
                     >

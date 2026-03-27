@@ -42,6 +42,7 @@ import { stripePaymentLinks } from "@/lib/stripePlans";
 import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
+import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 import UsageLimitNudge from "@/components/UsageLimitNudge";
 import { supabase } from "@/integrations/supabase/client";
 import { SELF_ID, MONTHS, getRequired, shiftIcons } from "@/lib/constants";
@@ -62,6 +63,7 @@ const AdminSchedule = () => {
 
   const { toast } = useToast();
   const { isDemo } = useAuth();
+  const { triggerCapture, trackDemoAction } = useDemoCapture();
   const timeSaved = useTimeSaved();
   const { data: staffMembers = [] } = useStaffMembers();
   const { data: leaveRequests = [] } = useLeaveRequests();
@@ -254,6 +256,12 @@ const AdminSchedule = () => {
         });
       } else {
         toast({ title: "Schedule Created", description: `All shifts filled. ~${savedMins} minutes of manual work saved.` });
+      }
+
+      // Demo email capture — highest-intent moment
+      if (isDemo) {
+        trackDemoAction("schedule_generated");
+        setTimeout(() => triggerCapture("schedule_generated"), 1500);
       }
     } catch (err: any) {
       const msg = err?.message || "Something went wrong.";
@@ -456,19 +464,12 @@ const AdminSchedule = () => {
           <motion.div key={`avail-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-4">
             {/* AI Prefill Banner */}
             {aiPrefilled && !availSubmitted && (
-              <div className="flex items-start gap-3 p-3 rounded-[var(--radius)] border border-primary/20 bg-primary/5">
-                <Bot className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">AI-Prefilled Availability</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Pre-populated based on your rotation pattern
-                    {selfStaff?.rotationPattern ? ` (every ${selfStaff.rotationPattern.frequency}th weekend)` : ""}
-                    , blackout dates, and shift preferences. Review and adjust before submitting.
-                  </p>
-                </div>
-                <Badge variant="secondary" className="text-[10px] shrink-0 gap-1">
-                  <Sparkles className="w-3 h-3" />AI Generated
-                </Badge>
+              <div className="flex items-center gap-2.5 p-2.5 rounded-[var(--radius)] border border-primary/20 bg-primary/5">
+                <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                <p className="text-xs text-muted-foreground flex-1">AI pre-filled from your preferences. Review and submit.</p>
+                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setAiPrefilled(false)} aria-label="Dismiss">
+                  <X className="w-3.5 h-3.5" />
+                </Button>
               </div>
             )}
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
 import {
-  Upload, FileSpreadsheet, Check, ChevronRight, ChevronLeft, Stethoscope,
+  Upload, FileSpreadsheet, Check, ChevronRight, ChevronLeft, ChevronDown, Stethoscope,
   GripVertical, UserPlus, CalendarClock, Sparkles, Loader2, Rocket,
   X, Users, ArrowUpDown, Trash2,
 } from "lucide-react";
@@ -354,15 +354,18 @@ const ImportStep = ({
   onAdminRole: (role: Role) => void;
 }) => {
   const [dragging, setDragging] = useState(false);
+  const [parsing, setParsing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleFile = useCallback(
     (file: File) => {
+      setParsing(true);
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target?.result as string;
         const result = parseScheduleCSV(text);
         onImport(result);
+        setParsing(false);
       };
       reader.readAsText(file);
     },
@@ -457,7 +460,7 @@ const ImportStep = ({
         >
           <FileSpreadsheet className="w-4 h-4" />
           <span>Have an existing schedule? Import from CSV</span>
-          <ChevronRight className={cn("w-4 h-4 transition-transform", showCsvImport && "rotate-90")} />
+          <ChevronDown className={cn("w-4 h-4 transition-transform", !showCsvImport && "-rotate-90")} />
         </button>
       )}
 
@@ -478,11 +481,20 @@ const ImportStep = ({
                   dragging ? "border-secondary bg-secondary/5" : "border-border hover:border-secondary/50"
                 )}
               >
-                <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm font-medium">Drop your CSV file here or click to browse</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  We'll auto-detect provider names, roles, and locations
-                </p>
+                {parsing ? (
+                  <>
+                    <Loader2 className="w-8 h-8 mx-auto text-secondary mb-2 animate-spin" />
+                    <p className="text-sm font-medium">Parsing your schedule...</p>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm font-medium">Drop your CSV file here or click to browse</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      We'll auto-detect provider names, roles, and locations
+                    </p>
+                  </>
+                )}
               </div>
               <input
                 ref={fileRef}

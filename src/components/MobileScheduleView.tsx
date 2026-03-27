@@ -45,6 +45,9 @@ const MobileScheduleView = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [calendarExpanded, setCalendarExpanded] = useState(true);
   const [selectedDay, setSelectedDay] = useState(selectedMonth === currentMonth ? today : 1);
+  const [swipeHintShown, setSwipeHintShown] = useState(() => {
+    try { return localStorage.getItem("shiftmd_swipe_hint_seen") === "true"; } catch { return false; }
+  });
 
   useEffect(() => { setSelectedDay(selectedMonth === currentMonth ? today : 1); }, [selectedMonth]);
 
@@ -114,6 +117,10 @@ const MobileScheduleView = ({
     if (Math.abs(info.offset.x) > 50) {
       if (info.offset.x > 0 && selectedDay > 1) setSelectedDay(d => d - 1);
       else if (info.offset.x < 0 && selectedDay < daysInMonth) setSelectedDay(d => d + 1);
+      if (!swipeHintShown) {
+        setSwipeHintShown(true);
+        try { localStorage.setItem("shiftmd_swipe_hint_seen", "true"); } catch {}
+      }
     }
   };
 
@@ -121,7 +128,7 @@ const MobileScheduleView = ({
     <div className="space-y-0">
       {/* Header */}
       <div className="flex items-center justify-between px-1 pb-1">
-        <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.max(0, selectedMonth - 1)); if (navigator.vibrate) navigator.vibrate(10); }} disabled={selectedMonth === 0}>
+        <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.max(0, selectedMonth - 1)); if (navigator.vibrate) navigator.vibrate(5); }} disabled={selectedMonth === 0} aria-label="Previous month">
           <ChevronLeft className="w-5 h-5" />
         </Button>
         {searchOpen ? (
@@ -139,7 +146,7 @@ const MobileScheduleView = ({
           {!searchOpen && (
             <>
               {!(selectedMonth === currentMonth && selectedDay === today) && (
-                <Button variant="ghost" size="sm" className="h-9 px-2 text-[13px] font-semibold text-secondary" onClick={() => { onMonthChange(currentMonth); setSelectedDay(today); if (navigator.vibrate) navigator.vibrate(10); }}>
+                <Button variant="ghost" size="sm" className="h-9 px-2 text-[13px] font-semibold text-secondary" onClick={() => { onMonthChange(currentMonth); setSelectedDay(today); if (navigator.vibrate) navigator.vibrate(5); }}>
                   Today
                 </Button>
               )}
@@ -148,7 +155,7 @@ const MobileScheduleView = ({
               </Button>
             </>
           )}
-          <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.min(11, selectedMonth + 1)); if (navigator.vibrate) navigator.vibrate(10); }} disabled={selectedMonth === 11}>
+          <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.min(11, selectedMonth + 1)); if (navigator.vibrate) navigator.vibrate(5); }} disabled={selectedMonth === 11} aria-label="Next month">
             <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
@@ -160,8 +167,8 @@ const MobileScheduleView = ({
           <motion.div className="absolute top-[2px] bottom-[2px] rounded-[7px] bg-background shadow-sm" initial={false}
             animate={{ left: mobileViewMode === "day" ? 2 : "50%", right: mobileViewMode === "week" ? 2 : "50%" }}
             transition={{ type: "spring", stiffness: 500, damping: 35 }} />
-          <button className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px]", mobileViewMode === "day" ? "text-foreground" : "text-muted-foreground")} onClick={() => { setMobileViewMode("day"); if (navigator.vibrate) navigator.vibrate(10); }}>Day</button>
-          <button className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px]", mobileViewMode === "week" ? "text-foreground" : "text-muted-foreground")} onClick={() => { setMobileViewMode("week"); if (navigator.vibrate) navigator.vibrate(10); }}>Week</button>
+          <button className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px]", mobileViewMode === "day" ? "text-foreground" : "text-muted-foreground")} onClick={() => { setMobileViewMode("day"); if (navigator.vibrate) navigator.vibrate(5); }}>Day</button>
+          <button className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px]", mobileViewMode === "week" ? "text-foreground" : "text-muted-foreground")} onClick={() => { setMobileViewMode("week"); if (navigator.vibrate) navigator.vibrate(5); }}>Week</button>
         </div>
       </div>
 
@@ -174,7 +181,7 @@ const MobileScheduleView = ({
           if (Math.abs(info.offset.x) > 60 && Math.abs(info.offset.x) > Math.abs(info.offset.y) * 1.5) {
             if (info.offset.x > 0 && selectedMonth > 0) onMonthChange(selectedMonth - 1);
             else if (info.offset.x < 0 && selectedMonth < 11) onMonthChange(selectedMonth + 1);
-            if (navigator.vibrate) navigator.vibrate(10);
+            if (navigator.vibrate) navigator.vibrate(5);
           }
         }}
       >
@@ -196,7 +203,7 @@ const MobileScheduleView = ({
                 const weekend = isWeekend(day);
 
                 return (
-                  <button key={di} onClick={() => { setSelectedDay(day); if (navigator.vibrate) navigator.vibrate(6); }}
+                  <button key={di} onClick={() => { setSelectedDay(day); if (navigator.vibrate) navigator.vibrate(3); }}
                     className={cn(
                       "min-h-[44px] flex flex-col items-center justify-center relative",
                       isSelected ? "rounded-full bg-secondary text-secondary-foreground"
@@ -217,7 +224,7 @@ const MobileScheduleView = ({
           ))}
         </motion.div>
 
-        <button onClick={() => setCalendarExpanded(p => !p)} className="w-full flex items-center justify-center py-2 text-muted-foreground min-h-[44px]">
+        <button onClick={() => setCalendarExpanded(p => !p)} className="w-full flex items-center justify-center py-2 text-muted-foreground min-h-[44px]" aria-label={calendarExpanded ? "Collapse calendar" : "Expand calendar"}>
           <motion.div animate={{ rotate: calendarExpanded ? 0 : 180 }} transition={{ type: "spring", stiffness: 500, damping: 30 }}>
             <ChevronUp className="w-4 h-4" />
           </motion.div>
@@ -234,6 +241,18 @@ const MobileScheduleView = ({
           >
             <div className="px-1 pb-1">
               <h3 className="text-[17px] font-semibold">{DAY_NAMES_FULL[dow]}, {monthInfo.short} {selectedDay}</h3>
+              {!swipeHintShown && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-3 h-3" />
+                  Swipe to change day
+                  <ChevronRight className="w-3 h-3" />
+                </motion.p>
+              )}
             </div>
 
             {/* Every shift slot as a timeline row */}

@@ -56,8 +56,9 @@ const TimeSavedCounter = ({ minutes, className }: TimeSavedCounterProps) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
+        title="Time saved vs. manual scheduling"
         className={cn(
-          "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors",
+          "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-default",
           flash ? "bg-secondary/20 text-secondary" : "bg-muted text-muted-foreground",
           className
         )}

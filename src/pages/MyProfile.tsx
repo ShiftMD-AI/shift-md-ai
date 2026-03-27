@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useViewRole } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useProfile } from "@/hooks/useProfile";
@@ -90,12 +91,11 @@ const MyProfile = () => {
   const [portalLoading, setPortalLoading] = useState(false);
   const { toast } = useToast();
 
+  const { triggerCapture } = useDemoCapture();
+
   const handleManageSubscription = async () => {
     if (isDemo) {
-      toast({
-        title: "Demo Mode",
-        description: "Billing management is not available in demo mode. Sign up for a real account to manage your subscription.",
-      });
+      triggerCapture("profile_billing");
       return;
     }
     setPortalLoading(true);

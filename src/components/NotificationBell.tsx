@@ -68,7 +68,7 @@ const NotificationBell = () => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button className="relative text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors p-1">
+        <button className="relative text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors p-1 min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Notifications" title="Notifications">
           <Bell className="w-4.5 h-4.5" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
