@@ -1019,6 +1019,8 @@ const StaffRosterSettingsTab = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLocations, setEditLocations] = useState<string[]>([]);
   const [newLoc, setNewLoc] = useState("");
+  const [editingRateId, setEditingRateId] = useState<string | null>(null);
+  const [editRate, setEditRate] = useState("");
 
   const filtered = staffMembers.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase())
@@ -1070,6 +1072,30 @@ const StaffRosterSettingsTab = () => {
       queryClient.invalidateQueries({ queryKey: ["staff-members"] });
     }
     setEditingId(null);
+  };
+
+  const startEditingRate = (member: any) => {
+    setEditingRateId(member.id);
+    setEditRate(member.hourly_rate?.toString() || "");
+  };
+
+  const saveRate = async (memberId: string) => {
+    const rate = parseFloat(editRate);
+    if (isNaN(rate) || rate < 0) {
+      toast({ title: "Invalid rate", description: "Please enter a valid hourly rate.", variant: "destructive" });
+      return;
+    }
+    const { error } = await supabase
+      .from("staff_members")
+      .update({ hourly_rate: rate } as any)
+      .eq("id", memberId);
+    if (error) {
+      toast({ title: "Error", description: "Failed to save hourly rate.", variant: "destructive" });
+    } else {
+      toast({ title: "Hourly Rate Updated" });
+      queryClient.invalidateQueries({ queryKey: ["staff-members"] });
+    }
+    setEditingRateId(null);
   };
 
   // Collect all known locations for suggestions
@@ -1177,6 +1203,42 @@ const StaffRosterSettingsTab = () => {
                             <span className="text-[10px] text-muted-foreground italic">No locations assigned</span>
                           )}
                         </div>
+                      </div>
+                      {/* Hourly rate */}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {editingRateId === member.id ? (
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs text-muted-foreground">$</span>
+                            <Input
+                              type="number"
+                              value={editRate}
+                              onChange={(e) => setEditRate(e.target.value)}
+                              onKeyDown={(e) => e.key === "Enter" && saveRate(member.id)}
+                              className="h-7 w-16 text-xs text-right"
+                              min={0}
+                              step={0.5}
+                              autoFocus
+                            />
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => saveRate(member.id)}>
+                              <Check className="w-3 h-3 text-secondary" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingRateId(null)}>
+                              <X className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => startEditingRate(member)}
+                            className={cn(
+                              "text-xs font-semibold px-2 py-1 rounded-md border transition-colors",
+                              (member as any).hourly_rate
+                                ? "text-foreground border-border hover:border-secondary"
+                                : "text-muted-foreground border-dashed border-border hover:border-secondary italic"
+                            )}
+                          >
+                            {(member as any).hourly_rate ? `$${(member as any).hourly_rate}/hr` : "Set rate"}
+                          </button>
+                        )}
                       </div>
                       <Button
                         size="sm"
