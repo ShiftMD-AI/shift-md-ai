@@ -91,7 +91,8 @@ const plans: PlanCard[] = [
 ];
 
 /** Annual = 10 months for the price of 12 (2 months free / ~17% savings) */
-const getAnnualMonthly = (monthly: number) => Math.round((monthly * 10) / 12);
+const getAnnualTotal = (monthly: number) => monthly * 10;
+const getAnnualMonthly = (monthly: number) => Math.round(getAnnualTotal(monthly) / 12);
 
 interface PlanSelectionProps {
   trialExpired?: boolean;
@@ -277,7 +278,7 @@ const PlanSelection = ({ trialExpired = false, pastDue = false, canceled = false
                   </div>
                   {isAnnual && (
                     <p className="text-[10px] text-secondary font-medium -mt-2">
-                      ${displayPrice * 12}/yr — 2 months free
+                      ${getAnnualTotal(plan.monthlyPrice)}/yr — 2 months free
                     </p>
                   )}
 
@@ -296,13 +297,22 @@ const PlanSelection = ({ trialExpired = false, pastDue = false, canceled = false
                     size="sm"
                     disabled={selecting !== null}
                     onClick={() => {
-                      handleSelectPlan(plan.tier);
-                      const links = isAnnual ? stripeAnnualPaymentLinks : stripePaymentLinks;
-                      const url = links[plan.tier];
-                      if (url) window.open(url, "_blank");
+                      if (trialExpired || canceled) {
+                        // No trial — go straight to Stripe checkout
+                        const links = isAnnual ? stripeAnnualPaymentLinks : stripePaymentLinks;
+                        const url = links[plan.tier];
+                        if (url) window.open(url, "_blank");
+                      } else {
+                        // New user — start 90-day free trial (no payment yet)
+                        handleSelectPlan(plan.tier);
+                      }
                     }}
                   >
-                    {selecting === plan.tier ? "Starting trial…" : "Start free trial"}
+                    {selecting === plan.tier
+                      ? "Starting trial…"
+                      : trialExpired || canceled
+                        ? "Subscribe now"
+                        : "Start free trial"}
                   </Button>
                 </CardContent>
               </Card>

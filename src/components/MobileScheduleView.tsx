@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Users, Search, X,
+  AlertCircle, CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -245,12 +246,12 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
-  const [justMe, setJustMe] = useState<boolean>(true);
+  const [scheduleToggle, setScheduleToggle] = useState<"my-schedule" | "open-shifts">("my-schedule");
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [calendarExpanded, setCalendarExpanded] = useState(true);
-  const effectiveMode = justMe ? "my-schedule" : "full-schedule";
+  const effectiveMode = scheduleToggle === "my-schedule" ? "my-schedule" : "full-schedule";
 
   const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
 
@@ -318,6 +319,17 @@ const MobileScheduleView = ({
       if (!activeShiftFilters.has(shift)) continue;
       const assignments = schedule[`${day}-${shift}`] || [];
       if (assignments.some(a => a.staffId === selfId)) return true;
+    }
+    return false;
+  };
+
+  const dayHasOpenShift = (day: number) => {
+    for (const shift of shiftTypes) {
+      if (!activeShiftFilters.has(shift)) continue;
+      const key = `${day}-${shift}`;
+      const assignments = schedule[key] || [];
+      const required = getRequired(shift);
+      if (assignments.length < required) return true;
     }
     return false;
   };
@@ -409,17 +421,32 @@ const MobileScheduleView = ({
 
       {/* Compact controls row */}
       <div className="flex items-center justify-between px-2 pb-2">
-        <label className="flex items-center gap-2 cursor-pointer select-none">
-          <Switch
-            checked={!justMe}
-            onCheckedChange={(checked) => setJustMe(!checked)}
-            className="data-[state=checked]:bg-secondary"
-          />
-          <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-            {justMe ? <User className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
-            {justMe ? "Just Me" : "Full Team"}
-          </span>
-        </label>
+        <div className="flex rounded-lg border border-border p-0.5">
+          <button
+            onClick={() => setScheduleToggle("my-schedule")}
+            className={cn(
+              "flex items-center gap-1 text-[11px] font-semibold h-6 px-2.5 rounded-md transition-all",
+              scheduleToggle === "my-schedule"
+                ? "bg-secondary text-secondary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <CalendarDays className="w-3 h-3" />
+            My Schedule
+          </button>
+          <button
+            onClick={() => setScheduleToggle("open-shifts")}
+            className={cn(
+              "flex items-center gap-1 text-[11px] font-semibold h-6 px-2.5 rounded-md transition-all",
+              scheduleToggle === "open-shifts"
+                ? "bg-red-500/10 text-red-600 ring-1 ring-red-500/30 shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <AlertCircle className="w-3 h-3" />
+            Open Shifts
+          </button>
+        </div>
         <div className="flex rounded-lg border border-border p-0.5">
           <Button
             variant={mobileViewMode === "day" ? "default" : "ghost"}
@@ -499,7 +526,11 @@ const MobileScheduleView = ({
                 const isSelected = day === selectedDay;
                 const hasShifts = dayHasShifts(day);
                 const hasMyShift = dayHasMyShift(day);
+                const hasOpen = dayHasOpenShift(day);
                 const weekend = isWeekend(day);
+
+                const isMyMode = scheduleToggle === "my-schedule";
+                const isOpenMode = scheduleToggle === "open-shifts";
 
                 return (
                   <button
@@ -508,29 +539,38 @@ const MobileScheduleView = ({
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded-xl transition-all relative",
                       isSelected
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : isToday
+                        ? isOpenMode
+                          ? "bg-red-500 text-white shadow-sm"
+                          : "bg-secondary text-secondary-foreground shadow-sm"
+                        : isMyMode && hasMyShift
                           ? "bg-secondary/15 text-secondary font-bold"
-                          : weekend
-                            ? "text-muted-foreground"
-                            : "text-foreground",
+                          : isOpenMode && hasOpen
+                            ? "bg-red-500/10 text-red-600 font-bold"
+                            : isToday
+                              ? "bg-secondary/15 text-secondary font-bold"
+                              : weekend
+                                ? "text-muted-foreground"
+                                : "text-foreground",
                       !isSelected && "active:scale-95"
                     )}
                   >
                     <span className={cn(
                       "text-sm",
-                      isSelected ? "font-bold" : isToday ? "font-bold" : "font-medium"
+                      isSelected ? "font-bold" : (isToday || (isMyMode && hasMyShift) || (isOpenMode && hasOpen)) ? "font-bold" : "font-medium"
                     )}>
                       {day}
                     </span>
                     {hasShifts && !isSelected && (
                       <div className={cn(
                         "absolute bottom-1 w-1 h-1 rounded-full",
-                        hasMyShift ? "bg-primary" : "bg-muted-foreground/40"
+                        isOpenMode && hasOpen ? "bg-red-500" : hasMyShift ? "bg-secondary" : "bg-muted-foreground/40"
                       )} />
                     )}
                     {hasShifts && isSelected && (
-                      <div className="absolute bottom-1 w-1 h-1 rounded-full bg-primary-foreground" />
+                      <div className={cn(
+                        "absolute bottom-1 w-1 h-1 rounded-full",
+                        isOpenMode ? "bg-white" : "bg-secondary-foreground"
+                      )} />
                     )}
                   </button>
                 );

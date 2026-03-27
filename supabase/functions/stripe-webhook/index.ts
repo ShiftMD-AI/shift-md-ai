@@ -241,20 +241,22 @@ serve(async (req) => {
         const matchedUser = await findUserByEmail(email);
         if (!matchedUser) break;
 
-        // Also sync add-ons from the subscription
+        // Also sync add-ons + plan tier from the subscription
+        let tier: string | null = null;
         if (invoice.subscription) {
           const sub = await stripe.subscriptions.retrieve(invoice.subscription as string);
-          await processSubscriptionItems(sub, matchedUser.id, "active");
+          tier = await processSubscriptionItems(sub, matchedUser.id, "active");
         }
 
         await supabaseAdmin
           .from("profiles")
           .update({
             subscription_status: "active",
+            ...(tier ? { plan_tier: tier } : {}),
             last_stripe_sync: new Date().toISOString(),
           })
           .eq("user_id", matchedUser.id);
-        logStep("Invoice paid – status set to active", { userId: matchedUser.id });
+        logStep("Invoice paid – status set to active", { userId: matchedUser.id, tier });
         break;
       }
 
