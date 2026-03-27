@@ -22,6 +22,7 @@ export interface StaffMember {
   email: string;
   initials: string;
   onCallEligible: boolean;
+  hourlyRate?: number;
   userId?: string | null;
   locations?: string[];
   rotationPattern?: {
@@ -87,62 +88,70 @@ export interface LeaveRequest {
 export const staffMembers: StaffMember[] = [
   {
     id: "1", name: "Dr. Sarah Chen", role: "MD", type: "FT", monthlyHours: 160,
-    seniority: 5, email: "sarah.chen@clinic.com", initials: "SC", onCallEligible: true,
+    seniority: 5, email: "sarah.chen@clinic.com", initials: "SC", onCallEligible: true, hourlyRate: 125,
     rotationPattern: { frequency: 5, blockFridayBefore: true, blockMondayTuesdayAfter: true },
     leaveBank: { pto: { total: 20, used: 4 }, sick: { total: 10, used: 1 }, cme: { total: 5, used: 2 } },
     availabilityStatus: "submitted", submittedDate: "Feb 20",
   },
   {
     id: "2", name: "Dr. James Adams", role: "MD", type: "FT", monthlyHours: 160,
-    seniority: 8, email: "james.adams@clinic.com", initials: "JA", onCallEligible: true,
+    seniority: 8, email: "james.adams@clinic.com", initials: "JA", onCallEligible: true, hourlyRate: 135,
     rotationPattern: { frequency: 4, blockFridayBefore: false, blockMondayTuesdayAfter: true },
     leaveBank: { pto: { total: 25, used: 10 }, sick: { total: 10, used: 0 }, cme: { total: 5, used: 5 } },
     availabilityStatus: "submitted", submittedDate: "Feb 18",
   },
   {
     id: "3", name: "PA Mike Torres", role: "PA", type: "FT", monthlyHours: 140,
-    seniority: 3, email: "mike.torres@clinic.com", initials: "MT", onCallEligible: true,
+    seniority: 3, email: "mike.torres@clinic.com", initials: "MT", onCallEligible: true, hourlyRate: 75,
     leaveBank: { pto: { total: 15, used: 3 }, sick: { total: 10, used: 2 }, cme: { total: 3, used: 0 } },
     availabilityStatus: "pending",
   },
   {
     id: "4", name: "PA Lisa White", role: "PA", type: "PT", monthlyHours: 80,
-    seniority: 2, email: "lisa.white@clinic.com", initials: "LW", onCallEligible: true,
+    seniority: 2, email: "lisa.white@clinic.com", initials: "LW", onCallEligible: true, hourlyRate: 70,
     leaveBank: { pto: { total: 10, used: 8 }, sick: { total: 5, used: 1 }, cme: { total: 2, used: 1 } },
     availabilityStatus: "submitted", submittedDate: "Feb 22",
   },
   {
     id: "5", name: "NP Andrea Bell", role: "NP", type: "FT", monthlyHours: 160,
-    seniority: 4, email: "andrea.bell@clinic.com", initials: "AB", onCallEligible: true,
+    seniority: 4, email: "andrea.bell@clinic.com", initials: "AB", onCallEligible: true, hourlyRate: 80,
     rotationPattern: { frequency: 3, blockFridayBefore: true, blockMondayTuesdayAfter: false },
     leaveBank: { pto: { total: 18, used: 6 }, sick: { total: 10, used: 3 }, cme: { total: 5, used: 1 } },
     availabilityStatus: "submitted", submittedDate: "Feb 21",
   },
   {
     id: "6", name: "MA Jessica Park", role: "MA", type: "FT", monthlyHours: 160,
-    seniority: 4, email: "jessica.park@clinic.com", initials: "JP", onCallEligible: false,
+    seniority: 4, email: "jessica.park@clinic.com", initials: "JP", onCallEligible: false, hourlyRate: 22,
     leaveBank: { pto: { total: 15, used: 2 }, sick: { total: 10, used: 0 }, cme: { total: 0, used: 0 } },
     availabilityStatus: "submitted", submittedDate: "Feb 19",
   },
   {
     id: "7", name: "MA David Kim", role: "MA", type: "FT", monthlyHours: 160,
-    seniority: 1, email: "david.kim@clinic.com", initials: "DK", onCallEligible: false,
+    seniority: 1, email: "david.kim@clinic.com", initials: "DK", onCallEligible: false, hourlyRate: 20,
     leaveBank: { pto: { total: 15, used: 12 }, sick: { total: 10, used: 4 }, cme: { total: 0, used: 0 } },
     availabilityStatus: "pending",
   },
   {
     id: "8", name: "Rachel Green", role: "Front Desk", type: "FT", monthlyHours: 160,
-    seniority: 6, email: "rachel.green@clinic.com", initials: "RG", onCallEligible: false,
+    seniority: 6, email: "rachel.green@clinic.com", initials: "RG", onCallEligible: false, hourlyRate: 18,
     leaveBank: { pto: { total: 15, used: 5 }, sick: { total: 10, used: 2 }, cme: { total: 0, used: 0 } },
     availabilityStatus: "submitted", submittedDate: "Feb 21",
   },
   {
     id: "9", name: "Tom Harris", role: "Front Desk", type: "PT", monthlyHours: 80,
-    seniority: 1, email: "tom.harris@clinic.com", initials: "TH", onCallEligible: false,
+    seniority: 1, email: "tom.harris@clinic.com", initials: "TH", onCallEligible: false, hourlyRate: 16,
     leaveBank: { pto: { total: 8, used: 7 }, sick: { total: 5, used: 3 }, cme: { total: 0, used: 0 } },
     availabilityStatus: "pending",
   },
 ];
+
+// ---------- Helper: Shift duration in hours ----------
+export const shiftDurationHours: Record<ShiftType, number> = {
+  Morning: 8,
+  Mid: 12,
+  Evening: 8,
+  "On-Call": 8,
+};
 
 // ---------- Helper: Role colors ----------
 export const roleColorMap: Record<Role, string> = {
