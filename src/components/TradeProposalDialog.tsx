@@ -331,11 +331,11 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                 )}
               </div>
 
-              {/* Two-column layout */}
-              <div className="grid grid-cols-[1fr,auto,1fr] gap-3 items-start">
+              {/* Stacked on mobile, side-by-side on desktop */}
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto,1fr] gap-3 items-start">
                 {/* YOUR SIDE */}
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">You Give</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">You Give</p>
                   {myOffers.map((s, i) => (
                     <ShiftCard key={`${s.day}-${s.shift}`} shift={s} onRemove={() => removeMyOffer(i)} onCoverageChange={(c) => updateMyCoverage(i, c)} />
                   ))}
@@ -353,16 +353,16 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                   )}
                 </div>
 
-                {/* Swap icon */}
-                <div className="flex items-center justify-center pt-8">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <ArrowLeftRight className="w-5 h-5 text-muted-foreground" />
+                {/* Swap icon — horizontal on mobile, vertical on desktop */}
+                <div className="flex sm:flex-col items-center justify-center py-1 sm:pt-8">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center">
+                    <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                   </div>
                 </div>
 
                 {/* THEIR SIDE */}
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">You Get</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">You Get</p>
                   {initTheirShifts.map((s, i) => (
                     <ShiftCard key={`${s.day}-${s.shift}-${s.staffId}`} shift={s} onCoverageChange={(c) => updateTheirCoverage(i, c)} onRemove={() => setTheirShifts(prev => prev.filter((_, j) => j !== i))} />
                   ))}
@@ -377,7 +377,7 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
                           {(targetShift ? targetOtherShifts : allOtherShifts).slice(0, 12).map(s => {
                             const SIcon = shiftIcons[s.shift];
                             return (
-                              <button key={`${s.day}-${s.shift}-${s.staffId}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left">
+                              <button key={`${s.day}-${s.shift}-${s.staffId}`} onClick={() => addTheirShift(s)} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-left min-h-[44px]">
                                 <div className={cn("w-4 h-4 rounded flex items-center justify-center", shiftColorMap[s.shift])}><SIcon className="w-2.5 h-2.5" /></div>
                                 <div>
                                   <p className="text-[10px] font-medium">Mar {s.day}</p>
@@ -424,14 +424,14 @@ const TradeProposalDialog = ({ open, onOpenChange, targetShift, schedule }: Trad
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-between pt-1">
-                <p className="text-[10px] text-muted-foreground">
-                  {isMulti ? "Package deal — all or nothing" : "Both agree → admin approves"}
-                </p>
-                <Button onClick={handleSend} className="gap-2" disabled={createSwap.isPending}>
+              <div className="space-y-2 pt-1">
+                <Button onClick={handleSend} className="w-full gap-2 min-h-[44px]" disabled={createSwap.isPending}>
                   <Send className="w-4 h-4" />
                   {createSwap.isPending ? "Sending…" : "Propose Trade"}
                 </Button>
+                <p className="text-[10px] text-muted-foreground text-center">
+                  {isMulti ? "Package deal — all or nothing" : "Both agree → admin approves"}
+                </p>
               </div>
             </motion.div>
           )}
