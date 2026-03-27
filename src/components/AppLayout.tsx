@@ -88,72 +88,71 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         {showTrialWarning && daysRemaining !== null && (
           <TrialWarningBanner daysRemaining={daysRemaining} />
         )}
-        {/* Top Header */}
-        <header className="sticky top-0 z-50 bg-sidebar border-b border-sidebar-border">
+        {/* Top Header — iOS translucent style */}
+        <header
+          className="sticky top-0 z-50 bg-sidebar/80 backdrop-blur-xl backdrop-saturate-150 border-b border-white/10"
+          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        >
           <div className="max-w-7xl mx-auto px-4 md:px-6">
             {/* Top row: Logo + actions */}
-            <div className="flex items-center justify-between h-14">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-sidebar-primary">
-                  <Stethoscope className="w-4 h-4 text-sidebar-primary-foreground" />
+            <div className="flex items-center justify-between h-11 md:h-14">
+              <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-center w-7 h-7 md:w-8 md:h-8 rounded-lg bg-sidebar-primary">
+                  <Stethoscope className="w-3.5 h-3.5 md:w-4 md:h-4 text-sidebar-primary-foreground" />
                 </div>
-                <div>
-                  <h1 className="text-base font-bold text-sidebar-primary-foreground tracking-tight leading-none">
-                    ShiftMD
-                  </h1>
-                  <p className="text-[10px] text-sidebar-foreground/50 leading-none mt-0.5">AI Scheduling</p>
-                </div>
+                <h1 className="text-[15px] md:text-base font-semibold text-sidebar-primary-foreground tracking-tight leading-none">
+                  ShiftMD
+                </h1>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 {/* Role Toggle — only for demo account */}
                 {isDemo && (
                   <div className="flex rounded-lg bg-sidebar-accent/50 p-0.5">
                     <button
                       onClick={() => setDemoRoleOverride("admin")}
                       className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                        "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
                         demoRoleOverride === "admin"
                           ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                           : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
                       )}
                     >
                       <ShieldCheck className="w-3 h-3" />
-                      Admin
+                      <span className="hidden sm:inline">Admin</span>
                     </button>
                     <button
                       onClick={() => setDemoRoleOverride("provider")}
                       className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
+                        "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
                         demoRoleOverride === "provider"
                           ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                           : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
                       )}
                     >
                       <Stethoscope className="w-3 h-3" />
-                      Provider
+                      <span className="hidden sm:inline">Provider</span>
                     </button>
                   </div>
                 )}
 
-                {/* Notification bell + User avatar & sign out */}
+                {/* Notification bell */}
                 <NotificationBell />
-                <div className="hidden sm:flex items-center gap-2">
-                  <Link
-                    to="/my-profile"
-                    className="flex items-center gap-2 rounded-md px-2 py-1 -mx-2 -my-1 hover:bg-sidebar-accent/50 transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[10px] font-bold text-sidebar-foreground">
-                      {(user?.email?.[0] || "U").toUpperCase()}
-                    </div>
-                    <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
-                      {user?.user_metadata?.display_name || user?.email || "User"}
-                    </span>
-                  </Link>
-                  <button onClick={handleSignOut} className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors" title="Sign out">
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </div>
+                {/* Mobile profile avatar — visible on all sizes */}
+                <Link
+                  to="/my-profile"
+                  className="flex items-center gap-2 rounded-full min-w-[44px] min-h-[44px] justify-center"
+                >
+                  <div className="w-7 h-7 rounded-full bg-sidebar-muted flex items-center justify-center text-[11px] font-bold text-sidebar-foreground">
+                    {(user?.email?.[0] || "U").toUpperCase()}
+                  </div>
+                  <span className="text-xs text-sidebar-foreground/70 hidden md:block max-w-[120px] truncate">
+                    {user?.user_metadata?.display_name || user?.email || "User"}
+                  </span>
+                </Link>
+                <button onClick={handleSignOut} className="hidden sm:block text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center" title="Sign out">
+                  <LogOut className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
@@ -178,25 +177,28 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           </div>
         </header>
 
-        {/* Mobile bottom nav */}
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-50 h-14 bg-sidebar border-t border-sidebar-border flex items-center justify-around px-1">
+        {/* Mobile bottom tab bar — iOS style */}
+        <div
+          className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-white/10 bg-sidebar/80 backdrop-blur-xl backdrop-saturate-150 flex items-start justify-around px-1"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)', height: 'calc(49px + env(safe-area-inset-bottom, 0px))' }}
+        >
           {tabs.map((tab) => (
             <Link
               key={tab.href}
               to={tab.href}
               className={cn(
-                "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] transition-colors",
+                "flex flex-col items-center gap-[2px] pt-1.5 min-w-[64px] min-h-[44px] transition-colors",
                 isActive(tab.href) ? "text-sidebar-primary" : "text-sidebar-foreground/50"
               )}
             >
-              <tab.icon className="w-4.5 h-4.5" />
-              <span>{tab.label}</span>
+              <tab.icon className="w-[22px] h-[22px]" />
+              <span className="text-[10px] leading-tight">{tab.label}</span>
             </Link>
           ))}
         </div>
 
         {/* Main content */}
-        <main className="flex-1 mb-14 md:mb-0 overflow-auto">
+        <main className="flex-1 md:mb-0 overflow-auto" style={{ marginBottom: 'calc(49px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="p-4 md:p-8 max-w-7xl mx-auto">{children}</div>
         </main>
 

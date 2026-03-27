@@ -191,14 +191,14 @@ function LongPressStaffRow({
       <div className="flex-1 min-w-0">
         <p className={cn("text-sm font-semibold truncate", isSelf && "text-primary")}>
           {a.staffName}
-          {isSelf && <span className="text-[10px] font-normal text-primary/70 ml-1">(You)</span>}
+          {isSelf && <span className="text-[11px] font-normal text-primary/70 ml-1">(You)</span>}
         </p>
         <p className="text-[11px] text-muted-foreground">{a.role}</p>
       </div>
       {canTrade && !showHint && <Repeat2 className="w-4 h-4 text-muted-foreground/40 shrink-0" />}
       <AnimatePresence>
         {showHint && canTrade && !pressing && (
-          <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="text-[10px] font-medium text-primary shrink-0 flex items-center gap-1">
+          <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="text-[11px] font-medium text-primary shrink-0 flex items-center gap-1">
             <Repeat2 className="w-3 h-3" />Hold to trade
           </motion.span>
         )}
@@ -315,61 +315,96 @@ const MobileScheduleView = ({
 
   return (
     <div className="space-y-0">
-      {/* Month Header */}
-      <div className="flex items-center justify-between px-1 pb-1.5">
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.max(0, selectedMonth - 1))} disabled={selectedMonth === 0}>
+      {/* Month Header — iOS navigation bar style */}
+      <div className="flex items-center justify-between px-1 pb-1">
+        <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.max(0, selectedMonth - 1)); if (navigator.vibrate) navigator.vibrate(10); }} disabled={selectedMonth === 0}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
         {searchOpen ? (
           <div className="relative flex-1 mx-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <Input placeholder="Search provider..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-8 pl-9 pr-8 text-sm rounded-full" autoFocus />
-            <Button type="button" variant="ghost" size="icon" onClick={() => { setSearchQuery(""); setSearchOpen(false); }} className="absolute right-0.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full" aria-label="Close search">
-              <X className="w-3.5 h-3.5" />
+            <Input placeholder="Search provider..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 pl-9 pr-8 text-sm rounded-full" autoFocus />
+            <Button type="button" variant="ghost" size="icon" onClick={() => { setSearchQuery(""); setSearchOpen(false); }} className="absolute right-0.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full" aria-label="Close search">
+              <X className="w-4 h-4" />
             </Button>
           </div>
         ) : (
-          <h2 className="text-lg font-bold tracking-tight">{monthInfo.label} 2026</h2>
+          <h2 className="text-[17px] font-semibold tracking-tight">{monthInfo.label} 2026</h2>
         )}
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0">
           {!searchOpen && (
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSearchOpen(true)} aria-label="Search providers">
-              <Search className="w-4 h-4" />
-            </Button>
+            <>
+              {/* Today button */}
+              {!(selectedMonth === currentMonth && selectedDay === today) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2.5 text-xs font-semibold text-secondary"
+                  onClick={() => { onMonthChange(currentMonth); setSelectedDay(today); if (navigator.vibrate) navigator.vibrate(10); }}
+                >
+                  Today
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setSearchOpen(true)} aria-label="Search providers">
+                <Search className="w-[18px] h-[18px]" />
+              </Button>
+            </>
           )}
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onMonthChange(Math.min(11, selectedMonth + 1))} disabled={selectedMonth === 11}>
+          <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => { onMonthChange(Math.min(11, selectedMonth + 1)); if (navigator.vibrate) navigator.vibrate(10); }} disabled={selectedMonth === 11}>
             <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
       </div>
 
-      {/* Controls row — Day/Week toggle only */}
-      <div className="flex items-center justify-end px-2 pb-2">
-        <div className="flex rounded-lg border border-border p-0.5">
-          <Button variant={mobileViewMode === "day" ? "default" : "ghost"} size="sm" className="text-[11px] h-6 px-2.5" onClick={() => setMobileViewMode("day")}>Day</Button>
-          <Button variant={mobileViewMode === "week" ? "default" : "ghost"} size="sm" className="text-[11px] h-6 px-2.5" onClick={() => setMobileViewMode("week")}>Week</Button>
+      {/* iOS Segmented Control — Day / Week */}
+      <div className="flex items-center justify-end px-3 pb-2">
+        <div className="relative flex rounded-[9px] bg-muted/60 p-[2px]">
+          {/* Sliding pill indicator */}
+          <motion.div
+            className="absolute top-[2px] bottom-[2px] rounded-[7px] bg-background shadow-sm"
+            initial={false}
+            animate={{ left: mobileViewMode === "day" ? 2 : "50%", right: mobileViewMode === "week" ? 2 : "50%" }}
+            transition={{ type: "spring", stiffness: 500, damping: 35 }}
+          />
+          <button
+            className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px] transition-colors", mobileViewMode === "day" ? "text-foreground" : "text-muted-foreground")}
+            onClick={() => { setMobileViewMode("day"); if (navigator.vibrate) navigator.vibrate(10); }}
+          >
+            Day
+          </button>
+          <button
+            className={cn("relative z-10 text-[13px] font-medium h-8 px-4 rounded-[7px] transition-colors", mobileViewMode === "week" ? "text-foreground" : "text-muted-foreground")}
+            onClick={() => { setMobileViewMode("week"); if (navigator.vibrate) navigator.vibrate(10); }}
+          >
+            Week
+          </button>
         </div>
       </div>
 
       {/* Collapsible Calendar */}
       <motion.div
-        className="bg-card rounded-xl border border-border overflow-hidden"
+        className="bg-card rounded-2xl border border-border overflow-hidden mx-1"
         onPanEnd={(_, info) => {
           if (Math.abs(info.offset.y) > 30 && Math.abs(info.offset.y) > Math.abs(info.offset.x)) {
             if (info.offset.y < 0) setCalendarExpanded(false);
             else setCalendarExpanded(true);
           }
+          // Month swipe — horizontal
+          if (Math.abs(info.offset.x) > 60 && Math.abs(info.offset.x) > Math.abs(info.offset.y) * 1.5) {
+            if (info.offset.x > 0 && selectedMonth > 0) { onMonthChange(selectedMonth - 1); if (navigator.vibrate) navigator.vibrate(10); }
+            else if (info.offset.x < 0 && selectedMonth < 11) { onMonthChange(selectedMonth + 1); if (navigator.vibrate) navigator.vibrate(10); }
+          }
         }}
       >
         {/* Day name headers */}
-        <div className="grid grid-cols-7 px-2 pt-2">
+        <div className="grid grid-cols-7 px-1 pt-2">
           {DAY_NAMES_SHORT.map((d, i) => (
-            <div key={i} className="text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider py-1">{d}</div>
+            <div key={i} className="text-center text-[11px] font-medium text-muted-foreground py-1">{d}</div>
           ))}
         </div>
 
         {/* Calendar grid */}
-        <motion.div className="px-2 overflow-hidden" initial={false} animate={{ height: calendarExpanded ? "auto" : undefined }} transition={{ duration: 0.25, ease: "easeInOut" }}>
+        <motion.div className="px-1 overflow-hidden" initial={false} animate={{ height: calendarExpanded ? "auto" : undefined }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
           {(calendarExpanded ? weeks : [weeks[selectedWeekIndex] || weeks[0]]).map((week, wi) => (
             <div key={calendarExpanded ? wi : `collapsed-${wi}`} className="grid grid-cols-7 gap-0.5">
               {week.map((day, di) => {
@@ -384,10 +419,9 @@ const MobileScheduleView = ({
                 return (
                   <button
                     key={di}
-                    onClick={() => setSelectedDay(day)}
+                    onClick={() => { setSelectedDay(day); if (navigator.vibrate) navigator.vibrate(6); }}
                     className={cn(
-                      "h-11 flex flex-col items-center justify-center transition-all relative",
-                      // Apple Calendar: circle for selected/today, clean for rest
+                      "min-h-[44px] flex flex-col items-center justify-center transition-all relative",
                       isSelected
                         ? "rounded-full bg-secondary text-secondary-foreground"
                         : isToday
@@ -395,7 +429,7 @@ const MobileScheduleView = ({
                           : weekend
                             ? "text-muted-foreground/60"
                             : "text-foreground",
-                      !isSelected && "active:scale-90"
+                      !isSelected && "active:scale-[0.97]"
                     )}
                   >
                     <span className={cn(
@@ -427,8 +461,8 @@ const MobileScheduleView = ({
         </motion.div>
 
         {/* Collapse handle */}
-        <button onClick={() => setCalendarExpanded(prev => !prev)} className="w-full flex items-center justify-center py-1.5 text-muted-foreground hover:text-foreground transition-colors" aria-label={calendarExpanded ? "Collapse calendar" : "Expand calendar"}>
-          <motion.div animate={{ rotate: calendarExpanded ? 0 : 180 }} transition={{ duration: 0.2 }}>
+        <button onClick={() => setCalendarExpanded(prev => !prev)} className="w-full flex items-center justify-center py-2 text-muted-foreground hover:text-foreground transition-colors min-h-[44px]" aria-label={calendarExpanded ? "Collapse calendar" : "Expand calendar"}>
+          <motion.div animate={{ rotate: calendarExpanded ? 0 : 180 }} transition={{ type: "spring", stiffness: 500, damping: 30 }}>
             <ChevronUp className="w-4 h-4" />
           </motion.div>
         </button>
@@ -456,7 +490,7 @@ const MobileScheduleView = ({
               <p className={cn("text-xs font-bold", showOpenShifts ? "text-red-600" : "text-foreground")}>
                 Open Shifts
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 {showOpenShifts ? "Showing available shifts below" : "Tap to see pickup opportunities"}
               </p>
             </div>
@@ -525,12 +559,12 @@ const MobileScheduleView = ({
                               <Icon className="w-3 h-3" />
                             </div>
                             <span className="text-xs font-bold">{shift}</span>
-                            <span className="text-[10px] text-muted-foreground">{shiftTimeLabel(shift)}</span>
-                            {isOpen && <Badge variant="destructive" className="text-[8px] h-4 ml-auto">Open</Badge>}
+                            <span className="text-[11px] text-muted-foreground">{shiftTimeLabel(shift)}</span>
+                            {isOpen && <Badge variant="destructive" className="text-[11px] h-4 ml-auto">Open</Badge>}
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {assignments.map((a, i) => (
-                              <span key={i} className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded", a.staffId === selfId ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role])}>
+                              <span key={i} className={cn("text-[11px] font-medium px-1.5 py-0.5 rounded", a.staffId === selfId ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role])}>
                                 {a.staffName.split(" ").pop()}{a.staffId === selfId ? " (You)" : ""}
                               </span>
                             ))}
@@ -552,15 +586,15 @@ const MobileScheduleView = ({
                             </div>
                             <div>
                               <span className="text-xs font-bold text-red-600">{shift}</span>
-                              <span className="text-[10px] text-red-500/60 ml-1.5">{openSlots} open</span>
+                              <span className="text-[11px] text-red-500/60 ml-1.5">{openSlots} open</span>
                             </div>
                             {value && (
-                              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
                                 ~{value}
                               </span>
                             )}
                           </div>
-                          <button onClick={() => onShiftClick?.(day, shift, selfId, "", "MD" as Role)} className="text-[10px] font-bold text-white bg-red-500 px-2.5 py-1 rounded-full hover:bg-red-600 active:scale-95 transition-all">
+                          <button onClick={() => onShiftClick?.(day, shift, selfId, "", "MD" as Role)} className="text-[11px] font-semibold text-secondary-foreground bg-secondary px-2.5 py-1 rounded-full hover:bg-secondary/90 active:scale-[0.97] transition-all">
                             Pick Up
                           </button>
                         </div>
@@ -579,13 +613,13 @@ const MobileScheduleView = ({
         <AnimatePresence mode="wait">
           <motion.div
             key={selectedDay}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ type: "spring", stiffness: 500, damping: 35 }}
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.1}
+            dragElastic={0.3}
             onDragEnd={handleDragEnd}
             className="pt-4 space-y-3 touch-pan-y"
           >
@@ -640,23 +674,23 @@ const MobileScheduleView = ({
                             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                               <Clock className="w-3 h-3" />
                               {shiftTimeLabelFull(shift)}
-                              <span className="text-[10px] opacity-60">({shiftDurationHours[shift]}h)</span>
+                              <span className="text-[11px] opacity-60">({shiftDurationHours[shift]}h)</span>
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {isPremium && (
-                            <Badge variant="secondary" className="text-[9px] h-5 gap-0.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                            <Badge variant="secondary" className="text-[11px] h-5 gap-0.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
                               <DollarSign className="w-2.5 h-2.5" />Incentive
                             </Badge>
                           )}
                           {isOnTradeBlock && !isPremium && (
-                            <Badge variant="secondary" className="text-[9px] h-5 gap-0.5">
+                            <Badge variant="secondary" className="text-[11px] h-5 gap-0.5">
                               <Repeat2 className="w-2.5 h-2.5" />Tradeable
                             </Badge>
                           )}
                           {isOpen && (
-                            <Badge variant="destructive" className="text-[9px] h-5">
+                            <Badge variant="destructive" className="text-[11px] h-5">
                               {required - assignments.length} open
                             </Badge>
                           )}
@@ -685,12 +719,12 @@ const MobileScheduleView = ({
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: 0.05 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 30, delay: 0.05 }}
                     className="space-y-2.5"
                   >
                     <div className="flex items-center gap-2 px-1 pt-1">
                       <div className="h-px flex-1 bg-red-500/20" />
-                      <span className="text-[10px] font-bold text-red-500 uppercase tracking-wider flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-red-500 uppercase tracking-wider flex items-center gap-1">
                         <AlertCircle className="w-3 h-3" />
                         Available to Pick Up
                       </span>
@@ -745,12 +779,12 @@ const MobileScheduleView = ({
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                   <Clock className="w-3 h-3" />
                                   {shiftTimeLabelFull(shift)}
-                                  <span className="text-[10px] opacity-60">({shiftDurationHours[shift]}h)</span>
+                                  <span className="text-[11px] opacity-60">({shiftDurationHours[shift]}h)</span>
                                 </div>
                               </div>
                             </div>
                             <Badge className={cn(
-                              "text-[10px] h-5.5 px-2",
+                              "text-[11px] h-5.5 px-2",
                               isBlocked
                                 ? "bg-muted text-muted-foreground border-muted hover:bg-muted"
                                 : "bg-red-500 text-white border-red-500 hover:bg-red-500"
@@ -785,7 +819,7 @@ const MobileScheduleView = ({
                               <DollarSign className="w-4 h-4 text-emerald-600" />
                               <div>
                                 <p className="text-sm font-bold text-emerald-700">~{value}</p>
-                                <p className="text-[10px] text-emerald-600/70">
+                                <p className="text-[11px] text-emerald-600/70">
                                   {isPartial ? `${availHours}h available` : "Full shift"}{isPremium ? " (incl. 25% premium)" : ""}
                                 </p>
                               </div>
@@ -795,10 +829,10 @@ const MobileScheduleView = ({
                           {/* Currently staffed */}
                           {!isBlocked && assignments.length > 0 && (
                             <div className="mb-3">
-                              <p className="text-[10px] text-muted-foreground mb-1.5 font-medium">Currently staffed:</p>
+                              <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Currently staffed:</p>
                               <div className="flex flex-wrap gap-1">
                                 {assignments.map((a, i) => (
-                                  <span key={i} className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded", a.staffId === selfId ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role])}>
+                                  <span key={i} className={cn("text-[11px] font-medium px-1.5 py-0.5 rounded", a.staffId === selfId ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role])}>
                                     {a.staffName.split(" ").pop()}{a.staffId === selfId ? " (You)" : ""}
                                   </span>
                                 ))}
@@ -810,7 +844,7 @@ const MobileScheduleView = ({
                           {!isBlocked && !alreadyOnShift && (
                             <button
                               onClick={() => onShiftClick?.(selectedDay, shift, selfId, "", "MD" as Role)}
-                              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600 active:scale-[0.98] transition-all shadow-sm"
+                              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/90 active:scale-[0.97] transition-all shadow-sm"
                             >
                               <HandHelping className="w-4 h-4" />
                               {isPartial && availability
