@@ -15,17 +15,24 @@ const logStep = (step: string, details?: unknown) => {
 
 // Map Stripe price IDs → plan_tier values stored in DB.
 const PRICE_TO_TIER: Record<string, string> = {
-  "price_1T7f1ZDVSOvzkSzuvprGqfnS": "small",       // Small Clinic - $49/mo
-  "price_1T7f3gDVSOvzkSzu90wWy0Py": "growing",      // Growing Clinic - $79/mo
-  "price_1T7f4lDVSOvzkSzuw09c2nyf": "mid",           // Mid Size - $119/mo
-  "price_1T7f6UDVSOvzkSzudaJVck5O": "large",         // Large Group - $169/mo
-  "price_1T7f7YDVSOvzkSzurT2mkqrW": "enterprise",    // Enterprise - $219/mo
+  // Monthly prices (live)
+  "price_1TFHBdD7YDZy2J7KZFyXJvMp": "small",       // Small Clinic - $49/mo
+  "price_1TFHBcD7YDZy2J7KTUcEtpJW": "growing",      // Growing Clinic - $79/mo
+  "price_1TFHBdD7YDZy2J7KUXPnD5st": "mid",           // Mid Size - $119/mo
+  "price_1TFHBdD7YDZy2J7KHleg7w0x": "large",         // Large Group - $169/mo
+  "price_1TFHBgD7YDZy2J7KF7hvwOdj": "enterprise",    // Enterprise - $219/mo
+  // Annual prices (10 months for 12 — ~17% savings)
+  "price_1TFRVyD7YDZy2J7K8H7cvVyt": "small",       // Small Clinic - $490/yr
+  "price_1TFRVzD7YDZy2J7K8xMVae6l": "growing",      // Growing Clinic - $790/yr
+  "price_1TFRW0D7YDZy2J7KxMTJSi94": "mid",           // Mid Size - $1,190/yr
+  "price_1TFRW1D7YDZy2J7KGvNYHFKc": "large",         // Large Group - $1,690/yr
+  "price_1TFRW2D7YDZy2J7KpJCCjB7n": "enterprise",    // Enterprise - $2,190/yr
 };
 
-// Add-on price IDs
+// Add-on price IDs (live)
 const ADDON_PRICES: Record<string, string> = {
-  "price_1T85SYDVSOvzkSzu1wQfXwTn": "add_user",      // Additional Staff - $12/mo
-  "price_1T7f8RDVSOvzkSzuJeeelUWq": "add_location",  // Additional Location - $99/mo
+  "price_1TFHBhD7YDZy2J7KknwCunpk": "add_user",      // Additional Staff - $12/mo
+  "price_1TFHBeD7YDZy2J7KjImpKVnt": "add_location",  // Additional Location - $99/mo
 };
 
 serve(async (req) => {
