@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Toggle } from "@/components/ui/toggle";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
@@ -323,6 +322,9 @@ const MobileScheduleView = ({
     return false;
   };
 
+  // Get assignments for selected day
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
+
   const dayHasOpenShift = (day: number) => {
     for (const shift of shiftTypes) {
       if (!activeShiftFilters.has(shift)) continue;
@@ -333,9 +335,6 @@ const MobileScheduleView = ({
     }
     return false;
   };
-
-  // Get assignments for selected day
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
 
   const selectedDayAssignments = useMemo(() => {
     const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
