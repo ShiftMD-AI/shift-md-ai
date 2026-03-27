@@ -5,7 +5,7 @@ import { useViewRole } from "@/components/AppLayout";
 import ProviderCalendarView from "@/components/ProviderCalendarView";
 import PublishScheduleDialog from "@/components/PublishScheduleDialog";
 import {
-  ChevronLeft, ChevronRight, Sparkles, Phone, Sun, Moon, Sunset, Filter, Download, User, Loader2,
+  ChevronLeft, ChevronRight, Sparkles, Filter, Download, User, Loader2,
   CalendarCheck, Trash2, Save, Bot, Send, Bell, AlertCircle, MapPin, Globe, UserPlus, X, PenLine, Lock, ArrowUpRight,
 } from "lucide-react";
 import ScheduleExportButton from "@/components/ScheduleExportButton";
@@ -43,30 +43,8 @@ import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import UsageLimitNudge from "@/components/UsageLimitNudge";
 import { supabase } from "@/integrations/supabase/client";
+import { SELF_ID, MONTHS, getRequired, shiftIcons } from "@/lib/constants";
 
-const shiftIcons: Record<ShiftType, typeof Sun> = {
-  Morning: Sun,
-  Mid: Sunset,
-  Evening: Moon,
-  "On-Call": Phone,
-};
-
-const SELF_ID = "1";
-
-const MONTHS = [
-  { label: "January", short: "Jan", days: 31 },
-  { label: "February", short: "Feb", days: 28 },
-  { label: "March", short: "Mar", days: 31 },
-  { label: "April", short: "Apr", days: 30 },
-  { label: "May", short: "May", days: 31 },
-  { label: "June", short: "Jun", days: 30 },
-  { label: "July", short: "Jul", days: 31 },
-  { label: "August", short: "Aug", days: 31 },
-  { label: "September", short: "Sep", days: 30 },
-  { label: "October", short: "Oct", days: 31 },
-  { label: "November", short: "Nov", days: 30 },
-  { label: "December", short: "Dec", days: 31 },
-];
 
 const NOW = new Date();
 const CURRENT_MONTH = NOW.getMonth(); // 0-indexed
@@ -239,8 +217,6 @@ const AdminSchedule = () => {
   const [availNotes, setAvailNotes] = useState("");
   const [availSubmitted, setAvailSubmitted] = useState(false);
   const [aiPrefilled, setAiPrefilled] = useState(true);
-
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
 
   const handleGenerate = async (_prompt: string, _isPublic: boolean) => {
     try {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeftRight, ArrowRight, X, Plus, Send, Check, Repeat2,
-  Sun, Moon, Sunset, Phone, User, Calendar, MessageSquare, Layers,
+  User, Calendar, MessageSquare, Layers,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -16,20 +16,17 @@ import { useToast } from "@/hooks/use-toast";
 import { useCreateSwap } from "@/hooks/useShiftSwaps";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { SELF_ID, shiftIcons } from "@/lib/constants";
 import {
   staffMembers, shiftTypes, shiftColorMap, roleColorMap, roleBadgeMap,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 
-const shiftIcons: Record<ShiftType, typeof Sun> = {
-  Morning: Sun, Mid: Sunset, Evening: Moon, "On-Call": Phone,
-};
 
 const shiftTimes: Record<ShiftType, string> = {
   Morning: "8AM–4PM", Mid: "12PM–12AM", Evening: "4PM–12AM", "On-Call": "10PM–6AM",
 };
 
-const SELF_ID = "1";
 const selfStaff = staffMembers.find((s) => s.id === SELF_ID)!;
 
 export interface TradeShift {

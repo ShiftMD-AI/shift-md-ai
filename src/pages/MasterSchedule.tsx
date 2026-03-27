@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Users, Filter, Sun, Moon, Sunset, Phone, Repeat2, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users, Filter, Repeat2, User } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileScheduleView from "@/components/MobileScheduleView";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,12 +19,8 @@ import {
   defaultTeamRules,
   type ShiftType, type Role,
 } from "@/lib/mockData";
+import { SELF_ID, shiftIcons } from "@/lib/constants";
 
-const SELF_ID = "1";
-
-const shiftIcons: Record<ShiftType, typeof Sun> = {
-  Morning: Sun, Mid: Sunset, Evening: Moon, "On-Call": Phone,
-};
 
 interface TradeTarget {
   day: number;

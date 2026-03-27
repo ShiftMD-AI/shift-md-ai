@@ -4,8 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { swapRequests, buildMockSchedule, shiftTypes, type ShiftType } from "@/lib/mockData";
 import CalendarSyncCard from "@/components/CalendarSyncCard";
-
-const SELF_ID = "1";
+import { SELF_ID } from "@/lib/constants";
 
 interface ActionItem {
   icon: typeof Clock;

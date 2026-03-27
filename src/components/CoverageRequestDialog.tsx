@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Sun, Moon, Sunset, Phone, Clock, Check, AlertTriangle, Info } from "lucide-react";
+import { Clock, Check, AlertTriangle, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,25 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { shiftIcons, shiftTimeFull } from "@/lib/constants";
 import {
   type ShiftType, type ShiftAssignment,
-  shiftTypes, shiftDurationHours, shiftHourRanges,
+  shiftTypes, shiftDurationHours,
   getAvailableHours, formatHour, staffMembers,
 } from "@/lib/mockData";
-
-const shiftIcons: Record<ShiftType, typeof Sun> = {
-  Morning: Sun,
-  Mid: Sunset,
-  Evening: Moon,
-  "On-Call": Phone,
-};
-
-const shiftTimes: Record<ShiftType, string> = {
-  Morning: "8:00 AM – 4:00 PM",
-  Mid: "12:00 PM – 12:00 AM",
-  Evening: "4:00 PM – 12:00 AM",
-  "On-Call": "10:00 PM – 6:00 AM",
-};
 
 interface CoverageRequestDialogProps {
   open: boolean;
@@ -150,7 +137,7 @@ const CoverageRequestDialog = ({
             </div>
             <div>
               <p className="text-sm font-semibold">{month} {day} — {shift} Shift</p>
-              <p className="text-xs text-muted-foreground">{shiftTimes[shift]}</p>
+              <p className="text-xs text-muted-foreground">{shiftTimeFull(shift)}</p>
               {location && <p className="text-xs text-muted-foreground">{location}</p>}
               <Badge variant="outline" className="text-[10px] mt-1 text-destructive border-destructive/30">
                 {needed} more needed ({currentStaffed}/{required} filled)
@@ -217,7 +204,7 @@ const CoverageRequestDialog = ({
                   <div>
                     <p className="text-sm font-bold">Full Shift</p>
                     <p className="text-[11px] text-muted-foreground">
-                      {shiftTimes[shift]} ({shiftDurationHours[shift]}h)
+                      {shiftTimeFull(shift)} ({shiftDurationHours[shift]}h)
                     </p>
                   </div>
                 </div>

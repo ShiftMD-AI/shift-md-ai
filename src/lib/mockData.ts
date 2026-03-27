@@ -1,85 +1,19 @@
 // ============================================================
-// ShiftMD — Shared types & mock data
+// ShiftMD — Mock data & schedule utilities
+// Types are defined in ./types.ts; re-exported here for backward compatibility
 // ============================================================
 
-// ---------- Enums / Literals ----------
-export type Role = "MD" | "PA" | "NP" | "MA" | "Front Desk";
-export type EmploymentType = "FT" | "PT";
-export type ShiftType = "Morning" | "Mid" | "Evening" | "On-Call";
-export type LeaveType = "PTO" | "Sick" | "CME";
-export type PayPeriodCadence = "biweekly" | "9-day" | "monthly";
+// Core types re-exported from types.ts for backward compatibility
+export type {
+  Role, EmploymentType, ShiftType, LeaveType, PayPeriodCadence, RotationFrequency,
+  StaffMember, ShiftAssignment, ScheduleCell, PayPeriod, OnCallSummary, LeaveRequest,
+  MonthInfo,
+} from "@/lib/types";
 
-export type RotationFrequency = 2 | 3 | 4 | 5 | "custom";
-
-// ---------- Staff ----------
-export interface StaffMember {
-  id: string;
-  name: string;
-  role: Role;
-  type: EmploymentType;
-  monthlyHours: number;
-  seniority: number;
-  email: string;
-  initials: string;
-  onCallEligible: boolean;
-  hourlyRate?: number;
-  userId?: string | null;
-  locations?: string[];
-  rotationPattern?: {
-    frequency: RotationFrequency;
-    blockFridayBefore: boolean;
-    blockMondayTuesdayAfter: boolean;
-  };
-  leaveBank: {
-    pto: { total: number; used: number };
-    sick: { total: number; used: number };
-    cme: { total: number; used: number };
-  };
-  availabilityStatus: "submitted" | "pending";
-  submittedDate?: string;
-}
-
-// ---------- Schedule ----------
-export interface ShiftAssignment {
-  staffId: string;
-  staffName: string;
-  role: Role;
-  location?: string;
-}
-
-export interface ScheduleCell {
-  day: number;
-  shift: ShiftType;
-  assignments: ShiftAssignment[];
-  required: number;
-}
-
-// ---------- Pay Periods ----------
-export interface PayPeriod {
-  id: string;
-  startDay: number;
-  endDay: number;
-  index: number; // 0-based for alternating shading
-}
-
-// ---------- On-Call Tracking ----------
-export interface OnCallSummary {
-  staffId: string;
-  staffName: string;
-  thisPayPeriod: number;
-  yearToDate: number;
-}
-
-// ---------- Leave Request ----------
-export interface LeaveRequest {
-  id: string;
-  staffId: string;
-  staffName: string;
-  leaveType: LeaveType;
-  startDay: number;
-  endDay: number;
-  status: "approved" | "pending" | "denied";
-}
+import type {
+  Role, ShiftType, LeaveType, PayPeriodCadence,
+  StaffMember, ShiftAssignment, PayPeriod, OnCallSummary, LeaveRequest,
+} from "@/lib/types";
 
 // ============================================================
 // MOCK DATA

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, ChevronUp, Sun, Moon, Sunset, Phone, DollarSign, Search, X,
+  ChevronLeft, ChevronRight, ChevronUp, DollarSign, Search, X,
   AlertCircle, HandHelping, Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,35 +13,10 @@ import {
   getAvailableHours, formatHour,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
-
-const MONTHS = [
-  { label: "January", short: "Jan", days: 31 },
-  { label: "February", short: "Feb", days: 28 },
-  { label: "March", short: "Mar", days: 31 },
-  { label: "April", short: "Apr", days: 30 },
-  { label: "May", short: "May", days: 31 },
-  { label: "June", short: "Jun", days: 30 },
-  { label: "July", short: "Jul", days: 31 },
-  { label: "August", short: "Aug", days: 31 },
-  { label: "September", short: "Sep", days: 30 },
-  { label: "October", short: "Oct", days: 31 },
-  { label: "November", short: "Nov", days: 30 },
-  { label: "December", short: "Dec", days: 31 },
-];
-
-const DAY_NAMES_SHORT = ["S", "M", "T", "W", "T", "F", "S"];
-const DAY_NAMES_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const shiftIcons: Record<ShiftType, typeof Sun> = { Morning: Sun, Mid: Sunset, Evening: Moon, "On-Call": Phone };
-const shiftTimeLabel = (s: ShiftType) => ({ Morning: "8a – 4p", Mid: "12p – 12a", Evening: "4p – 12a", "On-Call": "10p – 6a" }[s]);
-const shiftTimeFull = (s: ShiftType) => ({ Morning: "8:00 AM – 4:00 PM", Mid: "12:00 PM – 12:00 AM", Evening: "4:00 PM – 12:00 AM", "On-Call": "10:00 PM – 6:00 AM" }[s]);
-
-const shiftColor: Record<ShiftType, { bg: string; icon: string; accent: string; text: string }> = {
-  Morning: { bg: "bg-amber-500/8", icon: "text-amber-500 bg-amber-500/15", accent: "border-l-amber-400", text: "text-amber-600" },
-  Mid: { bg: "bg-sky-500/8", icon: "text-sky-500 bg-sky-500/15", accent: "border-l-sky-400", text: "text-sky-600" },
-  Evening: { bg: "bg-indigo-500/8", icon: "text-indigo-500 bg-indigo-500/15", accent: "border-l-indigo-400", text: "text-indigo-600" },
-  "On-Call": { bg: "bg-rose-500/8", icon: "text-rose-500 bg-rose-500/15", accent: "border-l-rose-400", text: "text-rose-600" },
-};
+import {
+  getRequired, shiftIcons, MONTHS, DAY_NAMES_SHORT, DAY_NAMES_FULL,
+  shiftTimeLabel, shiftTimeFull, shiftColor,
+} from "@/lib/constants";
 
 interface MobileScheduleViewProps {
   selectedMonth: number;
@@ -89,7 +64,6 @@ const MobileScheduleView = ({
   }, [calendarCells]);
 
   const selectedWeekIndex = useMemo(() => weeks.findIndex(w => w.includes(selectedDay)), [weeks, selectedDay]);
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
 
   const dayHasMyShift = (day: number) => {
     for (const s of shiftTypes) { if ((schedule[`${day}-${s}`] || []).some(a => a.staffId === selfId)) return true; }

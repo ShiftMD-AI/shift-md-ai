@@ -20,23 +20,7 @@ import ScheduleFilters, { type ScheduleFilterState, defaultFilters, hasActiveFil
 import { useIsMobile } from "@/hooks/use-mobile";
 import MobileScheduleView from "@/components/MobileScheduleView";
 import ProviderActionItems from "@/components/ProviderActionItems";
-
-const SELF_ID = "1";
-
-const MONTHS = [
-  { label: "January", short: "Jan", days: 31 },
-  { label: "February", short: "Feb", days: 28 },
-  { label: "March", short: "Mar", days: 31 },
-  { label: "April", short: "Apr", days: 30 },
-  { label: "May", short: "May", days: 31 },
-  { label: "June", short: "Jun", days: 30 },
-  { label: "July", short: "Jul", days: 31 },
-  { label: "August", short: "Aug", days: 31 },
-  { label: "September", short: "Sep", days: 30 },
-  { label: "October", short: "Oct", days: 31 },
-  { label: "November", short: "Nov", days: 30 },
-  { label: "December", short: "Dec", days: 31 },
-];
+import { SELF_ID, MONTHS, getRequired } from "@/lib/constants";
 
 const NOW = new Date();
 const CURRENT_MONTH = NOW.getMonth(); // 0-indexed
@@ -219,8 +203,6 @@ const ProviderCalendarView = () => {
   }, [calendarCells]);
 
   // Get all assignments for a day, with open shift filtering
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
-
   const getDayAssignments = (day: number) => {
     const all: { shift: ShiftType; assignment: ShiftAssignment }[] = [];
     const shiftsToShow = filters.shiftTypes.length > 0 ? filters.shiftTypes : shiftTypes;

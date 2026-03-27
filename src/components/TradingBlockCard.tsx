@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ShoppingBag, Sun, Moon, Sunset, Phone, Calendar, ArrowLeftRight,
+  ShoppingBag, Calendar, ArrowLeftRight,
   MessageSquare, ChevronDown, ChevronUp, Send, Check, Tag, Plus, X, Flame, Layers,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,17 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useViewRole } from "@/components/AppLayout";
+import { SELF_ID, shiftIcons } from "@/lib/constants";
 import {
   tradingBlock, shiftColorMap, roleBadgeMap, shiftTypes,
   staffMembers, type TradingBlockItem, type TradingBlockOffer, type ShiftType, type ShiftAssignment,
 } from "@/lib/mockData";
 
-const SELF_ID = "1";
 const selfStaff = staffMembers.find((s) => s.id === SELF_ID)!;
 
-const shiftIcons: Record<ShiftType, typeof Sun> = {
-  Morning: Sun, Mid: Sunset, Evening: Moon, "On-Call": Phone,
-};
 
 const acceptLabels = {
   anything: "Open to anything",

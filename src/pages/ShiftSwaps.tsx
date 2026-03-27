@@ -16,10 +16,9 @@ import { useShiftSwaps, useUpdateSwapStatus } from "@/hooks/useShiftSwaps";
 import TradingBlockCard from "@/components/TradingBlockCard";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { SELF_ID } from "@/lib/constants";
 
 const mockSchedule = buildMockSchedule();
-
-const SELF_ID = "1";
 
 const statusConfig: Record<SwapStatus, { label: string; shortLabel: string; color: string; icon: typeof Clock }> = {
   proposed:      { label: "Open Proposal",    shortLabel: "Open",     color: "bg-shift-morning/15 text-shift-morning", icon: Send },

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useViewRole } from "@/components/AppLayout";
+import { SELF_ID } from "@/lib/constants";
 import {
   staffMembers, buildMockSchedule, buildOnCallSummaries,
   generatePayPeriods, daysInMonth, recentActivity, leaveRequests,
@@ -24,7 +25,6 @@ const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { st
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 // Provider-specific data (Dr. Sarah Chen)
-const SELF_ID = "1";
 const self = staffMembers.find((s) => s.id === SELF_ID)!;
 const selfOnCall = onCallSummaries.find((o) => o.staffId === SELF_ID);
 
