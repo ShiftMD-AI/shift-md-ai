@@ -1,17 +1,16 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, User, Users, Search, X,
-  AlertCircle, CalendarDays,
+  ChevronLeft, ChevronRight, ChevronUp, Sun, Moon, Sunset, Phone, Repeat2, DollarSign, Search, X,
+  AlertCircle, HandHelping,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import {
   shiftTypes, getDayOfWeek, isWeekend,
-  roleColorMap, shiftColorMap,
+  roleColorMap,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 
@@ -245,12 +244,11 @@ const MobileScheduleView = ({
   const today = 6; // March 6, 2026
   const currentMonth = 2;
 
-  const [scheduleToggle, setScheduleToggle] = useState<"my-schedule" | "open-shifts">("my-schedule");
+  const [showOpenShifts, setShowOpenShifts] = useState(false);
   const [mobileViewMode, setMobileViewMode] = useState<"day" | "week">(initialViewMode);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [calendarExpanded, setCalendarExpanded] = useState(true);
-  const effectiveMode = scheduleToggle === "my-schedule" ? "my-schedule" : "full-schedule";
 
   const [activeShiftFilters, setActiveShiftFilters] = useState<Set<ShiftType>>(new Set(shiftTypes));
 
@@ -298,21 +296,9 @@ const MobileScheduleView = ({
     return weeks.findIndex(week => week.includes(selectedDay));
   }, [weeks, selectedDay]);
 
-  // Check if a day has shifts
-  const dayHasShifts = (day: number) => {
-    for (const shift of shiftTypes) {
-      if (!activeShiftFilters.has(shift)) continue;
-      const key = `${day}-${shift}`;
-      const assignments = schedule[key] || [];
-      if (effectiveMode === "my-schedule") {
-        if (assignments.some(a => a.staffId === selfId)) return true;
-      } else {
-        if (assignments.length > 0) return true;
-      }
-    }
-    return false;
-  };
+  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
 
+  // Check if a day has MY shifts
   const dayHasMyShift = (day: number) => {
     for (const shift of shiftTypes) {
       if (!activeShiftFilters.has(shift)) continue;
@@ -322,45 +308,56 @@ const MobileScheduleView = ({
     return false;
   };
 
-  // Get assignments for selected day
-  const getRequired = (shift: ShiftType) => (shift === "Mid" ? 2 : shift === "On-Call" ? 1 : 3);
-
+  // Check if a day has open (understaffed) shifts
   const dayHasOpenShift = (day: number) => {
     for (const shift of shiftTypes) {
       if (!activeShiftFilters.has(shift)) continue;
-      const key = `${day}-${shift}`;
-      const assignments = schedule[key] || [];
+      const assignments = schedule[`${day}-${shift}`] || [];
       const required = getRequired(shift);
       if (assignments.length < required) return true;
     }
     return false;
   };
 
-  const selectedDayAssignments = useMemo(() => {
+  // My shifts for the selected day (always shown)
+  const myDayShifts = useMemo(() => {
     const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
+    for (const shift of shiftTypes) {
+      if (!activeShiftFilters.has(shift)) continue;
+      const key = `${selectedDay}-${shift}`;
+      const allAssignments = schedule[key] || [];
+      const required = getRequired(shift);
+      const myAssignments = allAssignments.filter(a => a.staffId === selfId);
+      if (myAssignments.length === 0) continue;
+      result.push({ shift, assignments: myAssignments, required, isOpen: allAssignments.length < required });
+    }
+    return result;
+  }, [selectedDay, schedule, selfId, activeShiftFilters]);
+
+  // Open shifts for the selected day (shown when layer is on)
+  const openDayShifts = useMemo(() => {
+    const result: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; openSlots: number }[] = [];
     const query = searchQuery.toLowerCase().trim();
     for (const shift of shiftTypes) {
       if (!activeShiftFilters.has(shift)) continue;
       const key = `${selectedDay}-${shift}`;
-      const assignments = schedule[key] || [];
+      const allAssignments = schedule[key] || [];
       const required = getRequired(shift);
-      let filtered = effectiveMode === "my-schedule"
-        ? assignments.filter(a => a.staffId === selfId)
-        : assignments;
-      // Apply search filter
+      const openSlots = required - allAssignments.length;
+      if (openSlots <= 0) continue;
+      let filtered = allAssignments;
       if (query) {
         filtered = filtered.filter(a =>
           a.staffName.toLowerCase().includes(query) ||
           a.role.toLowerCase().includes(query) ||
           shift.toLowerCase().includes(query)
         );
+        if (filtered.length === 0 && !shift.toLowerCase().includes(query)) continue;
       }
-      if (effectiveMode === "my-schedule" && filtered.length === 0 && !query) continue;
-      if (query && filtered.length === 0) continue;
-      result.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
+      result.push({ shift, assignments: filtered, required, openSlots });
     }
     return result;
-  }, [selectedDay, schedule, effectiveMode, selfId, activeShiftFilters, searchQuery]);
+  }, [selectedDay, schedule, selfId, activeShiftFilters, searchQuery]);
 
   const dow = getDayOfWeek(selectedDay);
 
@@ -418,34 +415,24 @@ const MobileScheduleView = ({
         </div>
       </div>
 
-      {/* Compact controls row */}
+      {/* Controls row */}
       <div className="flex items-center justify-between px-2 pb-2">
-        <div className="flex rounded-lg border border-border p-0.5">
-          <button
-            onClick={() => setScheduleToggle("my-schedule")}
-            className={cn(
-              "flex items-center gap-1 text-[11px] font-semibold h-6 px-2.5 rounded-md transition-all",
-              scheduleToggle === "my-schedule"
-                ? "bg-secondary text-secondary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <CalendarDays className="w-3 h-3" />
-            My Schedule
-          </button>
-          <button
-            onClick={() => setScheduleToggle("open-shifts")}
-            className={cn(
-              "flex items-center gap-1 text-[11px] font-semibold h-6 px-2.5 rounded-md transition-all",
-              scheduleToggle === "open-shifts"
-                ? "bg-red-500/10 text-red-600 ring-1 ring-red-500/30 shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <AlertCircle className="w-3 h-3" />
-            Open Shifts
-          </button>
-        </div>
+        {/* Open Shifts layer toggle */}
+        <button
+          onClick={() => setShowOpenShifts(prev => !prev)}
+          className={cn(
+            "flex items-center gap-1.5 text-[11px] font-semibold h-7 px-3 rounded-full transition-all border",
+            showOpenShifts
+              ? "bg-red-500/10 text-red-600 border-red-500/30 ring-1 ring-red-500/20"
+              : "bg-muted/40 text-muted-foreground border-border hover:text-foreground hover:border-red-500/30"
+          )}
+        >
+          <AlertCircle className="w-3 h-3" />
+          Open Shifts
+          {showOpenShifts && (
+            <X className="w-2.5 h-2.5 ml-0.5 opacity-60" />
+          )}
+        </button>
         <div className="flex rounded-lg border border-border p-0.5">
           <Button
             variant={mobileViewMode === "day" ? "default" : "ghost"}
@@ -489,6 +476,24 @@ const MobileScheduleView = ({
         })}
       </div>
 
+      {/* Calendar legend */}
+      <div className="flex items-center justify-center gap-4 pb-1.5 px-2">
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-sm bg-secondary/20 ring-1 ring-secondary/30" />
+          <span className="text-[10px] text-muted-foreground">Your shifts</span>
+        </div>
+        {showOpenShifts && (
+          <motion.div
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-1.5"
+          >
+            <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
+            <span className="text-[10px] text-muted-foreground">Open shifts</span>
+          </motion.div>
+        )}
+      </div>
+
       {/* Collapsible Calendar */}
       <motion.div
         className="bg-card rounded-xl border border-border overflow-hidden"
@@ -523,13 +528,9 @@ const MobileScheduleView = ({
                 }
                 const isToday = day === today && selectedMonth === currentMonth;
                 const isSelected = day === selectedDay;
-                const hasShifts = dayHasShifts(day);
                 const hasMyShift = dayHasMyShift(day);
-                const hasOpen = dayHasOpenShift(day);
+                const hasOpen = showOpenShifts && dayHasOpenShift(day);
                 const weekend = isWeekend(day);
-
-                const isMyMode = scheduleToggle === "my-schedule";
-                const isOpenMode = scheduleToggle === "open-shifts";
 
                 return (
                   <button
@@ -538,38 +539,43 @@ const MobileScheduleView = ({
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded-xl transition-all relative",
                       isSelected
-                        ? isOpenMode
-                          ? "bg-red-500 text-white shadow-sm"
-                          : "bg-secondary text-secondary-foreground shadow-sm"
-                        : isMyMode && hasMyShift
-                          ? "bg-secondary/15 text-secondary font-bold"
-                          : isOpenMode && hasOpen
-                            ? "bg-red-500/10 text-red-600 font-bold"
-                            : isToday
-                              ? "bg-secondary/15 text-secondary font-bold"
-                              : weekend
-                                ? "text-muted-foreground"
-                                : "text-foreground",
+                        ? "bg-secondary text-secondary-foreground shadow-sm"
+                        : hasMyShift
+                          ? "bg-secondary/15 text-secondary"
+                          : isToday
+                            ? "bg-muted/60 text-foreground"
+                            : weekend
+                              ? "text-muted-foreground"
+                              : "text-foreground",
                       !isSelected && "active:scale-95"
                     )}
                   >
                     <span className={cn(
                       "text-sm",
-                      isSelected ? "font-bold" : (isToday || (isMyMode && hasMyShift) || (isOpenMode && hasOpen)) ? "font-bold" : "font-medium"
+                      isSelected || hasMyShift || isToday ? "font-bold" : "font-medium"
                     )}>
                       {day}
                     </span>
-                    {hasShifts && !isSelected && (
-                      <div className={cn(
-                        "absolute bottom-1 w-1 h-1 rounded-full",
-                        isOpenMode && hasOpen ? "bg-red-500" : hasMyShift ? "bg-secondary" : "bg-muted-foreground/40"
-                      )} />
+                    {/* Dual indicator dots */}
+                    {!isSelected && (hasMyShift || hasOpen) && (
+                      <div className="absolute bottom-1 flex items-center gap-0.5">
+                        {hasMyShift && (
+                          <div className="w-1 h-1 rounded-full bg-secondary" />
+                        )}
+                        {hasOpen && (
+                          <div className="w-1 h-1 rounded-full bg-red-500" />
+                        )}
+                      </div>
                     )}
-                    {hasShifts && isSelected && (
-                      <div className={cn(
-                        "absolute bottom-1 w-1 h-1 rounded-full",
-                        isOpenMode ? "bg-white" : "bg-secondary-foreground"
-                      )} />
+                    {isSelected && (hasMyShift || hasOpen) && (
+                      <div className="absolute bottom-1 flex items-center gap-0.5">
+                        {hasMyShift && (
+                          <div className="w-1 h-1 rounded-full bg-secondary-foreground" />
+                        )}
+                        {hasOpen && (
+                          <div className="w-1 h-1 rounded-full bg-red-300" />
+                        )}
+                      </div>
                     )}
                   </button>
                 );
@@ -601,21 +607,29 @@ const MobileScheduleView = ({
               Week of {monthInfo.short} {weeks[selectedWeekIndex]?.find(d => d !== null) ?? 1}
             </h3>
           </div>
-          {(weeks[selectedWeekIndex] || []).map((day, di) => {
+          {(weeks[selectedWeekIndex] || []).map((day) => {
             if (day === null) return null;
             const dayDow = getDayOfWeek(day);
-            const dayAssignments: { shift: ShiftType; assignments: ShiftAssignment[]; required: number; isOpen: boolean }[] = [];
+
+            // My shifts for this day
+            const myShifts: { shift: ShiftType; assignments: ShiftAssignment[]; isOpen: boolean }[] = [];
+            const openShifts: { shift: ShiftType; openSlots: number; assignments: ShiftAssignment[] }[] = [];
+
             for (const shift of shiftTypes) {
               if (!activeShiftFilters.has(shift)) continue;
               const key = `${day}-${shift}`;
               const assignments = schedule[key] || [];
               const required = getRequired(shift);
-              const filtered = effectiveMode === "my-schedule"
-                ? assignments.filter(a => a.staffId === selfId)
-                : assignments;
-              if (effectiveMode === "my-schedule" && filtered.length === 0) continue;
-              dayAssignments.push({ shift, assignments: filtered, required, isOpen: assignments.length < required });
+              const myAssignments = assignments.filter(a => a.staffId === selfId);
+              if (myAssignments.length > 0) {
+                myShifts.push({ shift, assignments: myAssignments, isOpen: assignments.length < required });
+              }
+              if (showOpenShifts && assignments.length < required) {
+                openShifts.push({ shift, openSlots: required - assignments.length, assignments });
+              }
             }
+
+            const hasContent = myShifts.length > 0 || openShifts.length > 0;
 
             return (
               <div key={day} className="space-y-1.5">
@@ -630,45 +644,72 @@ const MobileScheduleView = ({
                     {DAY_NAMES_FULL[dayDow]}, {monthInfo.short} {day}
                   </button>
                   <span className="text-[11px] text-muted-foreground">
-                    {dayAssignments.length === 0 ? "Off" : `${dayAssignments.length} shift${dayAssignments.length !== 1 ? "s" : ""}`}
+                    {myShifts.length === 0 && openShifts.length === 0 ? "Off" : `${myShifts.length} shift${myShifts.length !== 1 ? "s" : ""}`}
                   </span>
                 </div>
-                {dayAssignments.length === 0 ? (
+
+                {!hasContent ? (
                   <div className="rounded-lg bg-muted/20 border border-border/50 px-3 py-2 text-xs text-muted-foreground">
                     No shifts
                   </div>
                 ) : (
-                  dayAssignments.map(({ shift, assignments, isOpen }) => {
-                    const Icon = shiftIcons[shift];
-                    return (
-                      <div key={shift} className={cn("rounded-lg border px-3 py-2", shiftBgColor[shift])}>
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className={cn("w-5 h-5 rounded flex items-center justify-center", shiftIconColor[shift])}>
-                            <Icon className="w-3 h-3" />
+                  <>
+                    {myShifts.map(({ shift, assignments, isOpen }) => {
+                      const Icon = shiftIcons[shift];
+                      return (
+                        <div key={shift} className={cn("rounded-lg border px-3 py-2", shiftBgColor[shift])}>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className={cn("w-5 h-5 rounded flex items-center justify-center", shiftIconColor[shift])}>
+                              <Icon className="w-3 h-3" />
+                            </div>
+                            <span className="text-xs font-bold">{shift}</span>
+                            <span className="text-[10px] text-muted-foreground">{shiftTimeLabel(shift)}</span>
+                            {isOpen && <Badge variant="destructive" className="text-[8px] h-4 ml-auto">Open</Badge>}
                           </div>
-                          <span className="text-xs font-bold">{shift}</span>
-                          <span className="text-[10px] text-muted-foreground">{shiftTimeLabel(shift)}</span>
-                          {isOpen && <Badge variant="destructive" className="text-[8px] h-4 ml-auto">Open</Badge>}
+                          <div className="flex flex-wrap gap-1">
+                            {assignments.map((a, i) => {
+                              const isSelf = a.staffId === selfId;
+                              return (
+                                <span
+                                  key={i}
+                                  className={cn(
+                                    "text-[10px] font-medium px-1.5 py-0.5 rounded",
+                                    isSelf ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role]
+                                  )}
+                                >
+                                  {a.staffName.split(" ").pop()}{isSelf ? " (You)" : ""}
+                                </span>
+                              );
+                            })}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {assignments.map((a, i) => {
-                            const isSelf = a.staffId === selfId;
-                            return (
-                              <span
-                                key={i}
-                                className={cn(
-                                  "text-[10px] font-medium px-1.5 py-0.5 rounded",
-                                  isSelf ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role]
-                                )}
+                      );
+                    })}
+                    {openShifts.length > 0 && (
+                      <div className="space-y-1">
+                        {openShifts.map(({ shift, openSlots }) => {
+                          const Icon = shiftIcons[shift];
+                          return (
+                            <div key={`open-${shift}`} className="rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <div className="w-5 h-5 rounded flex items-center justify-center bg-red-500/15 text-red-500">
+                                  <Icon className="w-3 h-3" />
+                                </div>
+                                <span className="text-xs font-semibold text-red-600">{shift}</span>
+                                <span className="text-[10px] text-red-500/70">{openSlots} open</span>
+                              </div>
+                              <button
+                                onClick={() => onShiftClick?.(day, shift, selfId, "", "MD" as Role)}
+                                className="text-[10px] font-bold text-red-600 bg-red-500/10 px-2 py-0.5 rounded-full hover:bg-red-500/20 transition-colors"
                               >
-                                {a.staffName.split(" ").pop()}{isSelf ? " (You)" : ""}
-                              </span>
-                            );
-                          })}
-                        </div>
+                                Pick Up
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })
+                    )}
+                  </>
                 )}
               </div>
             );
@@ -697,17 +738,17 @@ const MobileScheduleView = ({
                 {DAY_NAMES_FULL[dow]}, {monthInfo.short} {selectedDay}
               </h3>
               <p className="text-xs text-muted-foreground">
-                {selectedDayAssignments.length === 0
+                {myDayShifts.length === 0 && (!showOpenShifts || openDayShifts.length === 0)
                   ? "No shifts scheduled"
-                  : effectiveMode === "my-schedule"
-                    ? `${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
-                    : `${selectedDayAssignments.reduce((sum, s) => sum + s.assignments.length, 0)} staff across ${selectedDayAssignments.length} shift${selectedDayAssignments.length !== 1 ? "s" : ""}`
+                  : myDayShifts.length > 0
+                    ? `${myDayShifts.length} shift${myDayShifts.length !== 1 ? "s" : ""}`
+                    : "No shifts — open shifts available"
                 }
               </p>
             </div>
 
-            {/* Shift Cards */}
-            {selectedDayAssignments.length === 0 ? (
+            {/* My Shifts */}
+            {myDayShifts.length === 0 && (!showOpenShifts || openDayShifts.length === 0) ? (
               <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
                 <Sun className="w-8 h-8 mb-2 opacity-30" />
                 <p className="text-sm font-medium">Day off</p>
@@ -715,7 +756,8 @@ const MobileScheduleView = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {selectedDayAssignments.map(({ shift, assignments, required, isOpen }) => {
+                {/* My shift cards */}
+                {myDayShifts.map(({ shift, assignments, required, isOpen }) => {
                   const Icon = shiftIcons[shift];
                   const key = `${selectedDay}-${shift}`;
                   const isOnTradeBlock = tradeBlockKeys.has(key);
@@ -763,14 +805,12 @@ const MobileScheduleView = ({
                       <div className="space-y-1.5">
                         {assignments.map((a, i) => {
                           const isSelf = a.staffId === selfId;
-                          const canTrade = !isSelf && effectiveMode === "full-schedule";
-
                           return (
                             <LongPressStaffRow
                               key={i}
                               assignment={a}
                               isSelf={isSelf}
-                              canTrade={canTrade}
+                              canTrade={false}
                               selfId={selfId}
                               onTrade={() => onShiftClick?.(selectedDay, shift, a.staffId, a.staffName, a.role)}
                             />
@@ -780,6 +820,89 @@ const MobileScheduleView = ({
                     </div>
                   );
                 })}
+
+                {/* Open Shifts Section — layered below my shifts */}
+                {showOpenShifts && openDayShifts.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: 0.05 }}
+                    className="space-y-2"
+                  >
+                    <div className="flex items-center gap-2 px-1 pt-1">
+                      <div className="h-px flex-1 bg-red-500/15" />
+                      <span className="text-[10px] font-bold text-red-500/70 uppercase tracking-wider flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        Available to Pick Up
+                      </span>
+                      <div className="h-px flex-1 bg-red-500/15" />
+                    </div>
+
+                    {openDayShifts.map(({ shift, assignments, openSlots }) => {
+                      const Icon = shiftIcons[shift];
+                      const key = `${selectedDay}-${shift}`;
+                      const isPremium = premiumKeys.has(key);
+                      const alreadyOnShift = assignments.some(a => a.staffId === selfId);
+
+                      return (
+                        <div
+                          key={`open-${shift}`}
+                          className="rounded-xl border border-red-500/20 bg-red-500/[0.04] p-3.5 transition-colors"
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-500/10 text-red-500">
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-red-600">{shift}</p>
+                                <p className="text-[11px] text-muted-foreground">{shiftTimeLabel(shift)}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {isPremium && (
+                                <Badge variant="secondary" className="text-[9px] h-5 gap-0.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                                  <DollarSign className="w-2.5 h-2.5" />Incentive
+                                </Badge>
+                              )}
+                              <Badge className="text-[9px] h-5 bg-red-500/10 text-red-600 border-red-500/20 hover:bg-red-500/10">
+                                {openSlots} open
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {/* Currently staffed */}
+                          {assignments.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mb-2.5">
+                              {assignments.map((a, i) => (
+                                <span
+                                  key={i}
+                                  className={cn(
+                                    "text-[10px] font-medium px-1.5 py-0.5 rounded",
+                                    a.staffId === selfId ? "bg-primary/15 text-primary font-bold" : roleColorMap[a.role]
+                                  )}
+                                >
+                                  {a.staffName.split(" ").pop()}{a.staffId === selfId ? " (You)" : ""}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Pick Up CTA */}
+                          {!alreadyOnShift && (
+                            <button
+                              onClick={() => onShiftClick?.(selectedDay, shift, selfId, "", "MD" as Role)}
+                              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg bg-red-500/10 text-red-600 text-xs font-bold hover:bg-red-500/20 active:scale-[0.98] transition-all"
+                            >
+                              <HandHelping className="w-3.5 h-3.5" />
+                              Pick Up This Shift
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </motion.div>
+                )}
               </div>
             )}
           </motion.div>
