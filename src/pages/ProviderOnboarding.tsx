@@ -1,29 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Stethoscope, ChevronRight, ChevronLeft, Check, Eye, EyeOff,
-  Bell, BellRing, Mail, Clock, CalendarX, Repeat, Sun, Sunset, Moon, Phone, Loader2,
+  CalendarX, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-
-type ShiftPref = "prefer" | "neutral" | "avoid";
-
-const CLINIC_SHIFTS = [
-  { name: "Morning", time: "6AM–2PM", icon: Sun, color: "bg-shift-morning" },
-  { name: "Mid", time: "10AM–6PM", icon: Sunset, color: "bg-shift-mid" },
-  { name: "Evening", time: "2PM–10PM", icon: Moon, color: "bg-shift-evening" },
-  { name: "On-Call", time: "10PM–6AM", icon: Phone, color: "bg-shift-oncall" },
-];
+import { useOnboardingEvents } from "@/hooks/useOnboardingEvents";
 
 const roleColorDot: Record<string, string> = {
   MD: "bg-role-md",
@@ -47,6 +37,7 @@ interface InviteData {
 const ProviderOnboarding = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { trackEvent } = useOnboardingEvents();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get("token");
 
@@ -59,13 +50,6 @@ const ProviderOnboarding = () => {
   // Form state
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [prefs, setPrefs] = useState<Record<string, ShiftPref>>(
-    Object.fromEntries(CLINIC_SHIFTS.map((s) => [s.name, "neutral"]))
-  );
-  const [blackoutDays, setBlackoutDays] = useState<Set<number>>(new Set());
-  const [hasRotation, setHasRotation] = useState(false);
-  const [rotationText, setRotationText] = useState("");
-  const [notifications, setNotifications] = useState({ publish: true, changes: true, reminder: true });
 
   // Validate invite token on mount
   useEffect(() => {
@@ -121,11 +105,7 @@ const ProviderOnboarding = () => {
         body: {
           action: "complete",
           staff_id: inviteData.staff_id,
-          preferences: {
-            shifts: prefs,
-            blackoutDays: Array.from(blackoutDays),
-            rotation: hasRotation ? rotationText : null,
-          },
+          preferences: {},
         },
       });
 
@@ -134,6 +114,7 @@ const ProviderOnboarding = () => {
         // Don't throw — account was created, link may have worked
       }
 
+      trackEvent("provider_onboarding_completed", { clinic: inviteData.clinic_name });
       toast({ title: "Account created!", description: "Please check your email to verify your account." });
     } catch (err: any) {
       toast({ title: "Error", description: err?.message || "Something went wrong", variant: "destructive" });
@@ -301,154 +282,6 @@ const ProviderOnboarding = () => {
                 </div>
               )}
 
-              {step === 1 && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-xl font-bold">Shift preferences</h2>
-                    <p className="text-muted-foreground mt-1 text-sm">
-                      We'll do our best to honor your preferences. The AI uses these every month automatically.
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    {CLINIC_SHIFTS.map((s) => {
-                      const Icon = s.icon;
-                      const pref = prefs[s.name];
-                      return (
-                        <Card key={s.name}>
-                          <CardContent className="p-4">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center text-white", s.color)}>
-                                <Icon className="w-4 h-4" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-semibold">{s.name}</p>
-                                <p className="text-xs text-muted-foreground">{s.time}</p>
-                              </div>
-                            </div>
-                            <div className="grid grid-cols-3 gap-2">
-                              {(["prefer", "neutral", "avoid"] as ShiftPref[]).map((p) => (
-                                <button
-                                  key={p}
-                                  onClick={() => setPrefs({ ...prefs, [s.name]: p })}
-                                  className={cn(
-                                    "py-2 rounded-[var(--radius)] text-xs font-semibold capitalize border-2 transition-all",
-                                    pref === p && p === "prefer" && "border-secondary bg-secondary/10 text-secondary",
-                                    pref === p && p === "neutral" && "border-border bg-muted text-foreground",
-                                    pref === p && p === "avoid" && "border-destructive/50 bg-destructive/5 text-destructive",
-                                    pref !== p && "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted"
-                                  )}
-                                >
-                                  {p}
-                                </button>
-                              ))}
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {step === 2 && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-xl font-bold">Blackout dates</h2>
-                    <p className="text-muted-foreground mt-1 text-sm">
-                      Tap dates you <span className="font-semibold text-destructive">cannot</span> work. These are hard constraints — the AI will never schedule you on these days.
-                    </p>
-                  </div>
-                  {[{ label: "March 2026", offset: 0, days: 31 }, { label: "April 2026", offset: 100, days: 30 }].map((month) => (
-                    <div key={month.label}>
-                      <p className="text-sm font-semibold mb-2">{month.label}</p>
-                      <div className="grid grid-cols-7 gap-1.5">
-                        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-                          <div key={i} className="text-center text-[10px] text-muted-foreground font-medium py-1">{d}</div>
-                        ))}
-                        {Array.from({ length: month.days }, (_, i) => {
-                          const day = month.offset + i + 1;
-                          const selected = blackoutDays.has(day);
-                          return (
-                            <button
-                              key={day}
-                              onClick={() => {
-                                const next = new Set(blackoutDays);
-                                selected ? next.delete(day) : next.add(day);
-                                setBlackoutDays(next);
-                              }}
-                              className={cn(
-                                "aspect-square rounded-[var(--radius)] text-sm font-medium transition-all flex items-center justify-center",
-                                selected
-                                  ? "bg-destructive text-destructive-foreground"
-                                  : "bg-muted/50 hover:bg-muted text-foreground"
-                              )}
-                            >
-                              {i + 1}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                  {blackoutDays.size > 0 && (
-                    <p className="text-xs text-muted-foreground">{blackoutDays.size} day{blackoutDays.size !== 1 ? "s" : ""} blocked</p>
-                  )}
-                </div>
-              )}
-
-              {step === 3 && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-xl font-bold">Recurring pattern</h2>
-                    <p className="text-muted-foreground mt-1 text-sm">Do you have a recurring schedule rotation?</p>
-                  </div>
-                  <div className="flex items-center gap-3 p-4 rounded-[var(--radius)] bg-muted/50 border border-border">
-                    <Repeat className="w-5 h-5 text-secondary" />
-                    <Label className="flex-1 text-sm">I have a recurring pattern</Label>
-                    <Switch checked={hasRotation} onCheckedChange={setHasRotation} />
-                  </div>
-                  {hasRotation && (
-                    <div>
-                      <Label>Describe your rotation</Label>
-                      <Textarea
-                        value={rotationText}
-                        onChange={(e) => setRotationText(e.target.value)}
-                        placeholder='e.g. "I work every 5th weekend with the Friday before and Monday after off"'
-                        className="mt-1.5 min-h-[100px]"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1.5">Your admin will see this when reviewing the AI-generated schedule.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {step === 4 && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-xl font-bold">Notifications</h2>
-                    <p className="text-muted-foreground mt-1 text-sm">Choose how you want to be notified about schedule updates.</p>
-                  </div>
-                  <div className="space-y-3">
-                    {[
-                      { key: "publish" as const, icon: Mail, label: "Email when schedule publishes", desc: "Get notified when a new schedule is posted" },
-                      { key: "changes" as const, icon: BellRing, label: "Push notification on changes", desc: "Alerts when your shifts are modified" },
-                      { key: "reminder" as const, icon: Clock, label: "48hr shift reminder", desc: "Reminder before each shift starts" },
-                    ].map((n) => (
-                      <div key={n.key} className="flex items-center gap-3 p-4 rounded-[var(--radius)] bg-card border border-border">
-                        <n.icon className="w-5 h-5 text-secondary shrink-0" />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium">{n.label}</p>
-                          <p className="text-xs text-muted-foreground">{n.desc}</p>
-                        </div>
-                        <Switch
-                          checked={notifications[n.key]}
-                          onCheckedChange={(v) => setNotifications({ ...notifications, [n.key]: v })}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </motion.div>
           </AnimatePresence>
         </div>

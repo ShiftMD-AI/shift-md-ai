@@ -13,6 +13,8 @@ import {
   Stethoscope,
   ShieldCheck,
   LogOut,
+  Rocket,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NotificationBell from "@/components/NotificationBell";
@@ -84,6 +86,24 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         <SuperAdminCommandPalette />
         {/* Demo timer banner */}
         {isDemo && <DemoTimerBanner />}
+        {/* Demo-to-real conversion CTA */}
+        {isDemo && (
+          <div className="bg-secondary/10 border-b border-secondary/20 px-4 py-2">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Rocket className="w-4 h-4 text-secondary" />
+                <span className="text-sm font-medium">Ready to set up your own clinic?</span>
+              </div>
+              <Link
+                to="/login"
+                onClick={() => { signOut(); }}
+                className="flex items-center gap-1 text-sm font-semibold text-secondary hover:text-secondary/80 transition-colors"
+              >
+                Start for real <ChevronRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        )}
         {/* Trial warning banner */}
         {showTrialWarning && daysRemaining !== null && (
           <TrialWarningBanner daysRemaining={daysRemaining} />

@@ -348,7 +348,17 @@ const ShiftSwaps = () => {
         {/* Pending Admin Approval */}
         <TabsContent value="pending" className="space-y-3 mt-4">
           {pendingAdminSwaps.length === 0 ? (
-            <Card><CardContent className="p-8 text-center text-muted-foreground text-sm">No swaps awaiting approval</CardContent></Card>
+            <Card>
+              <CardContent className="p-8 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-muted mx-auto flex items-center justify-center">
+                  <ShieldCheck className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">No swaps awaiting approval</p>
+                  <p className="text-xs text-muted-foreground mt-1">When team members request shift swaps, they'll appear here for your review.</p>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
             pendingAdminSwaps.map((swap) => (
               <SwapCard key={swap.id} swap={swap} isAdmin={isAdmin} onAction={handleAction} />
@@ -359,7 +369,17 @@ const ShiftSwaps = () => {
         {/* Approved */}
         <TabsContent value="approved" className="space-y-3 mt-4">
           {approvedSwaps.length === 0 && deniedSwaps.length === 0 ? (
-            <Card><CardContent className="p-8 text-center text-muted-foreground text-sm">No completed swaps yet</CardContent></Card>
+            <Card>
+              <CardContent className="p-8 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-muted mx-auto flex items-center justify-center">
+                  <ArrowLeftRight className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">No completed swaps yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Approved and denied swap requests will show up here.</p>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
             <>
               {approvedSwaps.map((swap) => (

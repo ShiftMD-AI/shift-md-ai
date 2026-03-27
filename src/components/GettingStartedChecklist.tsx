@@ -75,10 +75,15 @@ const GettingStartedChecklist = ({ onOpenGenerate, onOpenPublish }: GettingStart
       <Card className="border-secondary/30 bg-secondary/5">
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <Rocket className="w-4 h-4 text-secondary" />
-              <h3 className="text-sm font-bold">Getting Started</h3>
-              <span className="text-xs text-muted-foreground">{doneCount}/{items.length}</span>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold">{allDone ? "All set!" : "Getting Started"}</h3>
+                <span className="text-xs text-muted-foreground">{doneCount}/{items.length}</span>
+              </div>
+              <div className="h-1.5 w-20 rounded-full bg-secondary/20 overflow-hidden">
+                <div className="h-full bg-secondary transition-all duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+              </div>
             </div>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCollapsed(!collapsed)}>

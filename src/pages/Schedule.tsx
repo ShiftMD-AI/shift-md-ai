@@ -41,6 +41,7 @@ import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { stripePaymentLinks } from "@/lib/stripePlans";
 import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import UsageLimitNudge from "@/components/UsageLimitNudge";
 import { supabase } from "@/integrations/supabase/client";
 import { SELF_ID, MONTHS, getRequired, shiftIcons } from "@/lib/constants";
@@ -322,7 +323,13 @@ const AdminSchedule = () => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-      {/* Getting Started Checklist — moved to Settings page */}
+      {/* Getting Started Checklist — shown for admins until dismissed */}
+      {isAdmin && !isDemo && (
+        <GettingStartedChecklist
+          onOpenGenerate={() => setGenerateOpen(true)}
+          onOpenPublish={() => setPublishOpen(true)}
+        />
+      )}
 
       {/* Smart Import — only show when no schedule and no staff, replaces empty state */}
       {isAdmin && isCurrent && !isDraft && staffMembers.length === 0 && !isDemo && (

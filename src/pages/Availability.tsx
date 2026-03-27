@@ -379,7 +379,15 @@ const Availability = () => {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <CardContent className="pt-3 space-y-3">
                 {dbSubmissions.length === 0 && !dbLoading && (
-                  <p className="text-sm text-muted-foreground text-center py-4">No submissions yet for this month.</p>
+                  <div className="py-6 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-muted mx-auto flex items-center justify-center">
+                      <CalendarCheck className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">No submissions yet</p>
+                      <p className="text-xs text-muted-foreground mt-1">Once your team submits their availability for this month, their preferences will appear here.</p>
+                    </div>
+                  </div>
                 )}
 
                 {dbSubmissions.length > 0 && (

@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { parseScheduleCSV, type ParsedPerson, type ParsedScheduleResult } from "@/lib/csvScheduleParser";
 import type { Role } from "@/lib/mockData";
+import { useOnboardingEvents } from "@/hooks/useOnboardingEvents";
 
 // ── Types ──
 interface OnboardingState {
@@ -67,6 +68,7 @@ const AdminOnboarding = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { trackEvent } = useOnboardingEvents();
   const [state, setState] = useState<OnboardingState>(getInitialState);
   const [launching, setLaunching] = useState(false);
   const step = state.currentStep;
@@ -74,6 +76,11 @@ const AdminOnboarding = () => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+
+  // Track onboarding start
+  useEffect(() => {
+    trackEvent("onboarding_started");
+  }, [trackEvent]);
 
   const update = (patch: Partial<OnboardingState>) => setState((s) => ({ ...s, ...patch }));
   const next = () => update({ currentStep: Math.min(step + 1, 1) });
@@ -175,6 +182,13 @@ const AdminOnboarding = () => {
 
       localStorage.removeItem(STORAGE_KEY);
       const shiftCount = csvShifts.length;
+
+      // Track onboarding completion for email sequence triggers
+      trackEvent("onboarding_completed", { clinic_name: clinicName, staff_count: selected.length });
+      if (selected.length > 0) {
+        trackEvent("first_staff_added", { count: selected.length });
+      }
+
       toast({
         title: "Setup complete!",
         description: shiftCount > 0
@@ -365,12 +379,14 @@ const ImportStep = ({
     [handleFile]
   );
 
+  const [showCsvImport, setShowCsvImport] = useState(!!csvResult);
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Welcome to ShiftMD!</h2>
         <p className="text-muted-foreground mt-1">
-          Let's get your clinic set up. First, give us your clinic name, then optionally import your existing schedule.
+          Let's get your clinic set up. Enter your clinic name and we'll have you scheduling in minutes.
         </p>
       </div>
 
@@ -397,75 +413,124 @@ const ImportStep = ({
         </div>
       </div>
 
-      <div>
-        <Label>Import your old schedule (optional)</Label>
-        <p className="text-xs text-muted-foreground mt-0.5 mb-3">
-          Upload a CSV file. We'll auto-detect provider names, roles, and locations.
-        </p>
+      {/* Sample schedule preview */}
+      <Card className="border-secondary/20 bg-secondary/5 overflow-hidden">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-secondary" />
+            <p className="text-sm font-semibold">Here's what your schedule will look like</p>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5 text-[10px]">
+            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day) => (
+              <div key={day} className="text-center font-semibold text-muted-foreground">{day}</div>
+            ))}
+            {[
+              { name: "Dr. Smith", color: "bg-role-md" },
+              { name: "J. Doe, PA", color: "bg-role-pa" },
+              { name: "K. Lee, NP", color: "bg-role-np" },
+            ].map((person) => (
+              ["Morning", "Mid", "Morning", "Evening", "Morning"].map((shift, i) => (
+                <div
+                  key={`${person.name}-${i}`}
+                  className={cn(
+                    "rounded px-1.5 py-1 text-center truncate",
+                    i % 3 === 0 ? "bg-shift-morning/20 text-shift-morning" :
+                    i % 3 === 1 ? "bg-shift-mid/20 text-shift-mid" :
+                    "bg-shift-evening/20 text-shift-evening"
+                  )}
+                >
+                  {shift}
+                </div>
+              ))
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">AI generates optimized schedules based on your team's availability and preferences.</p>
+        </CardContent>
+      </Card>
 
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          onClick={() => fileRef.current?.click()}
-          className={cn(
-            "border-2 border-dashed rounded-[var(--radius)] p-10 text-center cursor-pointer transition-colors",
-            dragging ? "border-secondary bg-secondary/5" : "border-border hover:border-secondary/50"
-          )}
+      {/* CSV Import — collapsible secondary option */}
+      {!csvResult && (
+        <button
+          type="button"
+          onClick={() => setShowCsvImport(!showCsvImport)}
+          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          <Upload className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-          <p className="text-sm font-medium">Drop your CSV file here or click to browse</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Supports both "rows = providers" and "one row per shift" formats
-          </p>
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleFile(file);
-          }}
-        />
-      </div>
+          <FileSpreadsheet className="w-4 h-4" />
+          <span>Have an existing schedule? Import from CSV</span>
+          <ChevronRight className={cn("w-4 h-4 transition-transform", showCsvImport && "rotate-90")} />
+        </button>
+      )}
 
-      {csvResult && (
-        <Card className="border-secondary/30 bg-secondary/5">
-          <CardContent className="p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-secondary" />
-              <p className="text-sm font-semibold text-secondary">Schedule imported successfully</p>
-            </div>
-            <div className="grid grid-cols-4 gap-3 text-xs text-muted-foreground">
-              <div>
-                <span className="font-semibold text-foreground text-lg">{csvResult.people.length}</span>
-                <br />people
+      {(showCsvImport || csvResult) && (
+        <div>
+          {!csvResult && (
+            <>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                onClick={() => fileRef.current?.click()}
+                className={cn(
+                  "border-2 border-dashed rounded-[var(--radius)] p-6 text-center cursor-pointer transition-colors",
+                  dragging ? "border-secondary bg-secondary/5" : "border-border hover:border-secondary/50"
+                )}
+              >
+                <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                <p className="text-sm font-medium">Drop your CSV file here or click to browse</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  We'll auto-detect provider names, roles, and locations
+                </p>
               </div>
-              <div>
-                <span className="font-semibold text-foreground text-lg">{csvResult.shifts.length}</span>
-                <br />shifts
-              </div>
-              <div>
-                <span className="font-semibold text-foreground text-lg">{csvResult.locations.length}</span>
-                <br />locations
-              </div>
-              <div>
-                <span className="font-semibold text-foreground text-lg">{csvResult.rowCount}</span>
-                <br />rows
-              </div>
-            </div>
-            {csvResult.shifts.length > 0 && csvResult.detectedMonth && (
-              <p className="text-xs text-secondary font-medium">
-                Schedule data found for {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][csvResult.detectedMonth - 1]} {csvResult.detectedYear} — will be imported automatically
-              </p>
-            )}
-          </CardContent>
-        </Card>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFile(file);
+                }}
+              />
+            </>
+          )}
+
+          {csvResult && (
+            <Card className="border-secondary/30 bg-secondary/5">
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-secondary" />
+                  <p className="text-sm font-semibold text-secondary">Schedule imported successfully</p>
+                </div>
+                <div className="grid grid-cols-4 gap-3 text-xs text-muted-foreground">
+                  <div>
+                    <span className="font-semibold text-foreground text-lg">{csvResult.people.length}</span>
+                    <br />people
+                  </div>
+                  <div>
+                    <span className="font-semibold text-foreground text-lg">{csvResult.shifts.length}</span>
+                    <br />shifts
+                  </div>
+                  <div>
+                    <span className="font-semibold text-foreground text-lg">{csvResult.locations.length}</span>
+                    <br />locations
+                  </div>
+                  <div>
+                    <span className="font-semibold text-foreground text-lg">{csvResult.rowCount}</span>
+                    <br />rows
+                  </div>
+                </div>
+                {csvResult.shifts.length > 0 && csvResult.detectedMonth && (
+                  <p className="text-xs text-secondary font-medium">
+                    Schedule data found for {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][csvResult.detectedMonth - 1]} {csvResult.detectedYear} — will be imported automatically
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   );
@@ -507,30 +572,34 @@ const ReviewInviteStep = ({
         <div>
           <h2 className="text-2xl font-bold">Add your team</h2>
           <p className="text-muted-foreground mt-1">
-            No schedule was imported. Add your team members manually.
+            Add the people you schedule. You can always add more later.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name" className="flex-1" onKeyDown={(e) => e.key === "Enter" && addManual()} />
-          <Select value={newRole} onValueChange={(v) => setNewRole(v as Role)}>
-            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
-                <SelectItem key={r} value={r}>{r}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={addManual} disabled={!newName.trim()} className="bg-secondary text-secondary-foreground">
-            Add
-          </Button>
-        </div>
-        {people.length > 0 && (
-          <div className="space-y-2">
-            {people.map((p) => (
-              <PersonRow key={p.id} person={p} onToggle={() => toggle(p.id)} onRoleChange={(r) => updateRole(p.id, r)} onRemove={() => remove(p.id)} />
-            ))}
-          </div>
-        )}
+        <Card className="border-dashed">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+              <UserPlus className="w-4 h-4" />
+              <span className="font-medium">Add a team member</span>
+            </div>
+            <div className="flex gap-2">
+              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Jane Smith" className="flex-1" onKeyDown={(e) => e.key === "Enter" && addManual()} />
+              <Select value={newRole} onValueChange={(v) => setNewRole(v as Role)}>
+                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button onClick={addManual} disabled={!newName.trim()} className="bg-secondary text-secondary-foreground">
+                Add
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Tip: You can skip this step and add team members from the Staff page after setup.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
