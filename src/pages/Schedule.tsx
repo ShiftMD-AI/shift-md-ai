@@ -440,27 +440,6 @@ const AdminSchedule = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {showScheduleGrid && (isCurrent || isPast || (isFuture && isDraft)) && (
-            <>
-              <div className="flex rounded-lg border border-border p-0.5">
-                <Button variant={viewMode === "week" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("week")}>Week</Button>
-                <Button variant={viewMode === "month" ? "default" : "ghost"} size="sm" className="text-xs h-8" onClick={() => setViewMode("month")}>Month</Button>
-              </div>
-              {viewMode === "week" && (
-                <div className="flex items-center gap-1 border border-border rounded-lg">
-                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.max(0, viewWeek - 1))} disabled={viewWeek === 0}>
-                    <ChevronLeft className="w-4 h-4" />
-                  </Button>
-                  <span className="text-sm font-medium px-2 min-w-[6rem] text-center">
-                    {monthInfo.short} {weekStart}–{weekEnd}
-                  </span>
-                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewWeek(Math.min(totalWeeks - 1, viewWeek + 1))} disabled={viewWeek >= totalWeeks - 1}>
-                    <ChevronRight className="w-4 h-4" />
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
           {isAdmin && (isCurrent || isFuture) && (
             <>
               {isDraft && <ScheduleExportButton monthLabel={monthInfo.label} year={CURRENT_YEAR} printTargetId="schedule-grid" schedule={schedule} daysInMonth={daysInMonth} />}

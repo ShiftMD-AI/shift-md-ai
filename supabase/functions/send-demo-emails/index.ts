@@ -54,7 +54,7 @@ function getWelcomeEmail(context: string, actions: string[]): EmailTemplate {
       <li><strong>AI schedule generation</strong> — saves hours of manual work every month</li>
       <li><strong>Automated availability collection</strong> — no more spreadsheets or texts</li>
       <li><strong>Shift swap management</strong> — staff handle trades, you just approve</li>
-      <li><strong>14-day free trial</strong> — no credit card required</li>
+      <li><strong>90-day free trial</strong> — cancel anytime</li>
     </ul>
 
     <div style="text-align:center;margin:28px 0;">
@@ -116,7 +116,7 @@ function getFeatureRecapEmail(): EmailTemplate {
 
     <div style="text-align:center;margin:28px 0;">
       <a href="https://app.shiftmd.co/login?utm_source=email&utm_medium=drip&utm_campaign=demo_feature_recap" style="display:inline-block;background:#2563eb;color:white;font-size:15px;font-weight:600;padding:12px 32px;border-radius:8px;text-decoration:none;">
-        Start free trial — 14 days, no card
+        Start your 90-day free trial
       </a>
     </div>
 
@@ -160,7 +160,7 @@ function getSocialProofEmail(): EmailTemplate {
 
     <div style="text-align:center;margin:28px 0;">
       <a href="https://app.shiftmd.co/login?utm_source=email&utm_medium=drip&utm_campaign=demo_social_proof" style="display:inline-block;background:#2563eb;color:white;font-size:15px;font-weight:600;padding:12px 32px;border-radius:8px;text-decoration:none;">
-        Try it free for 14 days
+        Start your 90-day free trial
       </a>
     </div>
 

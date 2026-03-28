@@ -32,7 +32,7 @@ const contextCopy: Record<CaptureContext, { headline: string; subtext: string }>
   },
   time_in_demo: {
     headline: "Enjoying ShiftMD?",
-    subtext: "You've been exploring for a few minutes. Enter your email to get a free trial — no credit card required.",
+    subtext: "You've been exploring for a few minutes. Enter your email to start your 90-day free trial.",
   },
   availability_submitted: {
     headline: "Nice — availability submitted!",
@@ -66,7 +66,7 @@ const DemoEmailCapture = ({ open, context, onSubmit, onDismiss }: DemoEmailCaptu
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
+      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden [&>button:last-child]:hidden">
         <AnimatePresence mode="wait">
           {!submitted ? (
             <motion.div
@@ -129,7 +129,7 @@ const DemoEmailCapture = ({ open, context, onSubmit, onDismiss }: DemoEmailCaptu
                   <ArrowRight className="w-4 h-4" />
                 </Button>
                 <p className="text-[11px] text-center text-muted-foreground">
-                  No credit card required. 14-day free trial.
+                  90-day free trial. Cancel anytime.
                 </p>
               </form>
             </motion.div>

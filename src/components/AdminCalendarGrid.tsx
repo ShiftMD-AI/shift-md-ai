@@ -209,11 +209,12 @@ export default function AdminCalendarGrid({
             <div
               key={d}
               className={cn(
-                "text-center py-2 text-xs font-semibold uppercase tracking-wider",
+                "text-center py-1.5 sm:py-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider",
                 i === 0 || i === 6 ? "text-destructive/60" : "text-muted-foreground"
               )}
             >
-              {d}
+              <span className="sm:hidden">{d[0]}</span>
+              <span className="hidden sm:inline">{d}</span>
             </div>
           ))}
         </div>
@@ -223,7 +224,7 @@ export default function AdminCalendarGrid({
           <div key={wi} className="grid grid-cols-7 border-b border-border last:border-0">
             {week.map((day, di) => {
               if (day === null) {
-                return <div key={`empty-${di}`} className="bg-muted/20 min-h-[8rem]" />;
+                return <div key={`empty-${di}`} className="bg-muted/20 min-h-[3rem] sm:min-h-[8rem]" />;
               }
 
               const dayData = getDayData(day);
@@ -231,15 +232,25 @@ export default function AdminCalendarGrid({
               const weekend = di === 0 || di === 6;
               const isToday = day === today && isCurrentMonth;
 
-              // All assignments for the day across all shifts
-              const allAssignments = shiftTypes.flatMap((s) => dayData[s].map((a) => ({ ...a, shift: s })));
+              // Totals for mobile compact view
+              let totalAssigned = 0;
+              let totalRequired = 0;
+              let hasOpen = false;
+              for (const shift of shiftTypes) {
+                const a = dayData[shift].length;
+                const r = getRequired(shift);
+                totalAssigned += a;
+                totalRequired += r;
+                if (a < r) hasOpen = true;
+              }
 
               return (
                 <div
                   key={day}
                   onClick={() => setSelectedDay(selectedDay === day ? null : day)}
                   className={cn(
-                    "min-h-[8rem] border-r border-border/50 last:border-0 p-1 cursor-pointer transition-colors relative group",
+                    "border-r border-border/50 last:border-0 p-0.5 sm:p-1 cursor-pointer transition-colors relative",
+                    "min-h-[3rem] sm:min-h-[8rem]",
                     weekend && "bg-muted/15",
                     isToday && "ring-2 ring-inset ring-secondary/40",
                     selectedDay === day && "bg-secondary/5",
@@ -247,22 +258,37 @@ export default function AdminCalendarGrid({
                   )}
                 >
                   {/* Day header */}
-                  <div className="flex items-center justify-between px-0.5 mb-1">
+                  <div className="flex items-center justify-between px-0.5 mb-0.5 sm:mb-1">
                     <span className={cn(
-                      "text-xs font-bold",
+                      "text-[11px] sm:text-xs font-bold",
                       isToday ? "text-secondary" : weekend ? "text-destructive/60" : "text-foreground"
                     )}>
                       {day}
                     </span>
-                    <div className={cn("w-2 h-2 rounded-full shrink-0", HEALTH_COLORS[health])} title={
-                      health === "green" ? "All shifts covered" :
-                      health === "yellow" ? "Minimum met, no buffer" :
-                      "Coverage gap"
-                    } />
+                    <div className={cn("w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0", HEALTH_COLORS[health])} />
                   </div>
 
-                  {/* Shift rows */}
-                  <div className="space-y-0.5">
+                  {/* ── MOBILE: compact counts ── */}
+                  <div className="sm:hidden">
+                    <div className="text-center">
+                      <span className={cn(
+                        "text-[10px] font-bold",
+                        hasOpen ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
+                      )}>
+                        {totalAssigned}/{totalRequired}
+                      </span>
+                    </div>
+                    {hasOpen && (
+                      <div className="text-center mt-0.5">
+                        <span className="text-[8px] font-bold text-destructive/70 border border-dashed border-destructive/30 rounded px-1">
+                          OPEN
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ── DESKTOP: full shift rows ── */}
+                  <div className="hidden sm:block space-y-0.5">
                     {shiftTypes.map((shift) => {
                       const assignments = dayData[shift];
                       const required = getRequired(shift);
@@ -273,23 +299,18 @@ export default function AdminCalendarGrid({
 
                       return (
                         <div key={shift} className="flex items-start gap-0.5">
-                          {/* Shift label */}
                           <span className={cn(
                             "text-[9px] font-bold w-5 shrink-0 text-center rounded py-px leading-tight",
                             sl.color
                           )}>
                             {sl.short}
                           </span>
-
-                          {/* Staff or OPEN */}
                           <div className="flex-1 min-w-0">
                             {isEmpty && required > 0 ? (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  if (isDraft && !isPast) {
-                                    setQuickFillTarget({ day, shift });
-                                  }
+                                  if (isDraft && !isPast) setQuickFillTarget({ day, shift });
                                 }}
                                 className="w-full border border-dashed border-destructive/40 rounded px-1 py-px text-[8px] font-bold text-destructive/70 hover:bg-destructive/5 transition-colors text-center"
                               >
@@ -350,9 +371,9 @@ export default function AdminCalendarGrid({
         ))}
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 mt-3 px-1 flex-wrap">
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+      {/* Legend — compact on mobile */}
+      <div className="flex items-center gap-2 sm:gap-4 mt-2 sm:mt-3 px-1 flex-wrap text-[9px] sm:text-[10px] text-muted-foreground">
+        <div className="hidden sm:flex items-center gap-3">
           <span className="font-semibold uppercase tracking-wider">Shifts:</span>
           {shiftTypes.map((s) => (
             <span key={s} className={cn("font-bold px-1.5 py-0.5 rounded", SHIFT_LABELS[s].color)}>
@@ -360,7 +381,7 @@ export default function AdminCalendarGrid({
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground ml-auto">
+        <div className="hidden sm:flex items-center gap-3 ml-auto">
           <span className="font-semibold uppercase tracking-wider">Roles:</span>
           {(["provider", "ma", "frontdesk"] as RoleGroup[]).map((rg) => (
             <span key={rg} className={cn("font-bold px-1.5 py-0.5 rounded", ROLE_GROUP_COLORS[rg].bg, ROLE_GROUP_COLORS[rg].text)}>
@@ -368,12 +389,12 @@ export default function AdminCalendarGrid({
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-          <span className="font-semibold uppercase tracking-wider">Health:</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Covered</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400" /> Min met</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Gap</span>
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500" /> Covered</span>
+          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400" /> Min</span>
+          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500" /> Gap</span>
         </div>
+        <span className="sm:hidden text-[9px]">Tap a day for details</span>
       </div>
 
       {/* Daily Detail Sidebar */}

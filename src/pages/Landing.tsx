@@ -74,7 +74,7 @@ const Landing = () => {
             </Button>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            90-day free trial. No credit card required.
+            90-day free trial. Cancel anytime.
           </p>
         </motion.div>
       </section>
@@ -255,7 +255,7 @@ const Landing = () => {
               Simple, transparent pricing
             </h3>
             <p className="text-muted-foreground text-sm md:text-base mb-8 max-w-xl mx-auto">
-              Plans based on your clinic size. Start with a 90-day free trial — no credit card required.
+              Plans based on your clinic size. Start with a 90-day free trial.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <div className="rounded-xl border border-border bg-card px-6 py-5 text-center">
