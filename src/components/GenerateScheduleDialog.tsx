@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Loader2, CheckCircle2, Globe, Lock, ScrollText } from "lucide-react";
 import {
@@ -37,9 +37,10 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   onGenerate: (prompt: string, isPublic: boolean) => void;
   mode?: "admin" | "provider";
+  skipPrompt?: boolean;
 }
 
-export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate, mode = "admin" }: Props) {
+export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate, mode = "admin", skipPrompt = false }: Props) {
   const [prompt, setPrompt] = useState("");
   const [isPublic, setIsPublic] = useState(mode === "provider");
   const [phase, setPhase] = useState<Phase>("prompt");
@@ -50,6 +51,18 @@ export default function GenerateScheduleDialog({ open, onOpenChange, onGenerate,
 
   const EXAMPLE_PROMPTS = mode === "admin" ? ADMIN_PROMPTS : PROVIDER_PROMPTS;
   const isProvider = mode === "provider";
+  const autoStarted = useRef(false);
+
+  // Auto-start generation when skipPrompt is true (admin first-generation)
+  useEffect(() => {
+    if (open && skipPrompt && mode === "admin" && !autoStarted.current) {
+      autoStarted.current = true;
+      handleGenerate();
+    }
+    if (!open) {
+      autoStarted.current = false;
+    }
+  }, [open, skipPrompt]);
 
   const ADMIN_STEPS = [
     "Analyzing provider availability…",

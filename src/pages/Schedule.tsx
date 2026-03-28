@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useViewRole } from "@/components/AppLayout";
@@ -44,6 +44,8 @@ import UpgradePrompt from "@/components/UpgradePrompt";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 import UsageLimitNudge from "@/components/UsageLimitNudge";
+import ScheduleFeedbackBar from "@/components/ScheduleFeedbackBar";
+import { useAddPreference } from "@/hooks/useSchedulePreferences";
 import { supabase } from "@/integrations/supabase/client";
 import { SELF_ID, MONTHS, getRequired, shiftIcons } from "@/lib/constants";
 
@@ -69,6 +71,10 @@ const AdminSchedule = () => {
   const { data: leaveRequests = [] } = useLeaveRequests();
   const planLimits = usePlanLimits();
   const { generate: aiGenerate, isGenerating } = useGenerateSchedule();
+  const addPreference = useAddPreference();
+  const feedbackInputRef = useRef<HTMLInputElement>(null);
+  const [showFeedbackBar, setShowFeedbackBar] = useState(false);
+  const [wasAiGenerated, setWasAiGenerated] = useState(false);
   const selfStaff = staffMembers.find((s) => s.id === SELF_ID) ?? staffMembers[0];
 
   // AI usage for nudge banners
@@ -162,17 +168,40 @@ const AdminSchedule = () => {
       });
     });
     setHasUnsavedChanges(true);
+    // Learn from manual edits
+    if (!isDemo && wasAiGenerated) {
+      addPreference.mutate({
+        preference_type: "staff_shift_preference",
+        description: `${staff.name} prefers ${assignTarget.shift} shifts on ${dayNames[getDayOfWeek(assignTarget.day)]}s`,
+        source: "manual_edit",
+        staff_member_id: staff.id,
+        shift: assignTarget.shift,
+        day_of_week: getDayOfWeek(assignTarget.day),
+      });
+    }
     toast({ title: "Staff Assigned", description: `${staff.name} assigned to ${assignTarget.shift} on ${monthInfo.short} ${assignTarget.day}.` });
     setAssignDialogOpen(false);
   };
 
   const handleRemoveAssignment = (day: number, shift: ShiftType, staffId: string) => {
     const key = `${day}-${shift}`;
+    const removed = schedule[key]?.find((a) => a.staffId === staffId);
     setSchedule((prev) => ({
       ...prev,
       [key]: (prev[key] || []).filter((a) => a.staffId !== staffId),
     }));
     setHasUnsavedChanges(true);
+    // Learn from manual edits
+    if (!isDemo && wasAiGenerated && removed) {
+      addPreference.mutate({
+        preference_type: "staff_shift_avoidance",
+        description: `${removed.staffName} should avoid ${shift} shifts on ${dayNames[getDayOfWeek(day)]}s`,
+        source: "manual_edit",
+        staff_member_id: staffId,
+        shift: shift,
+        day_of_week: getDayOfWeek(day),
+      });
+    }
     toast({ title: "Assignment Removed", description: `Staff removed from ${shift} on ${monthInfo.short} ${day}.` });
   };
 
@@ -222,12 +251,24 @@ const AdminSchedule = () => {
   const [aiPrefilled, setAiPrefilled] = useState(true);
 
   const handleGenerate = async (_prompt: string, _isPublic: boolean) => {
+    // Save feedback as a preference for the learning model
+    if (!isDemo && _prompt?.trim()) {
+      addPreference.mutate({
+        preference_type: "feedback",
+        description: _prompt.trim(),
+        source: "feedback",
+      });
+    }
+
     try {
-      const newSchedule = await aiGenerate(selectedMonth + 1, CURRENT_YEAR, _prompt || undefined);
+      const currentSched = isDraft ? schedule : undefined;
+      const newSchedule = await aiGenerate(selectedMonth + 1, CURRENT_YEAR, _prompt || undefined, currentSched);
       setSchedule(newSchedule);
       setScheduleKey((k) => k + 1);
       setIsDraft(true);
       setHasUnsavedChanges(true);
+      setWasAiGenerated(true);
+      setShowFeedbackBar(true);
 
       // Compute coverage gaps
       const gaps: CoverageGap[] = [];
@@ -426,9 +467,21 @@ const AdminSchedule = () => {
                   Save Draft
                 </Button>
               )}
-              <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                <Sparkles className="w-4 h-4" />{isDraft ? "Re-Generate" : "AI Generate"}
-              </Button>
+              {/* Hide toolbar generate button when the empty state card is already showing its own CTA */}
+              {!(isCurrent && !isDraft && staffMembers.length > 0 && Object.keys(schedule).length === 0 && !isDemo) && (
+                isDraft ? (
+                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => {
+                    setShowFeedbackBar(true);
+                    setTimeout(() => feedbackInputRef.current?.focus(), 100);
+                  }}>
+                    <Sparkles className="w-4 h-4" />Re-Generate
+                  </Button>
+                ) : (
+                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
+                    <Sparkles className="w-4 h-4" />AI Generate
+                  </Button>
+                )
+              )}
             </>
           )}
           {!isAdmin && (isCurrent || isFuture) && (
@@ -457,6 +510,16 @@ const AdminSchedule = () => {
           </Badge>
         )}
       </div>
+
+      {/* Feedback bar — shown after AI generation */}
+      {isAdmin && isDraft && wasAiGenerated && showFeedbackBar && (
+        <ScheduleFeedbackBar
+          ref={feedbackInputRef}
+          onRegenerate={(feedback) => handleGenerate(feedback, false)}
+          isGenerating={isGenerating}
+          onDismiss={() => setShowFeedbackBar(false)}
+        />
+      )}
 
       {/* ── FUTURE MONTH: Availability Submission (Provider) ── */}
       {showAvailability && (
@@ -891,7 +954,10 @@ const AdminSchedule = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button variant="outline" className="gap-2" onClick={() => setGenerateOpen(true)}>
+                    <Button variant="outline" className="gap-2" onClick={() => {
+                      setShowFeedbackBar(true);
+                      setTimeout(() => feedbackInputRef.current?.focus(), 100);
+                    }}>
                       <Sparkles className="w-4 h-4" />Re-Generate
                     </Button>
                     <Button size="lg" className="gap-2" onClick={() => setPublishOpen(true)}>
@@ -900,7 +966,7 @@ const AdminSchedule = () => {
                   </div>
                 </CardContent>
               </Card>
-              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" />
+              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" skipPrompt />
               <PublishScheduleDialog
                 open={publishOpen}
                 onOpenChange={setPublishOpen}

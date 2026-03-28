@@ -35,7 +35,7 @@ serve(async (req) => {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
     if (authErr || !user) throw new Error("Unauthorized");
 
-    const { month, year, customPrompt } = await req.json();
+    const { month, year, customPrompt, currentSchedule } = await req.json();
 
     // Get org
     const { data: orgId } = await supabase.rpc("get_user_org_id", { _user_id: user.id });
@@ -71,17 +71,19 @@ serve(async (req) => {
     }
 
     // Fetch all data in parallel
-    const [staffRes, availRes, leaveRes, rulesRes] = await Promise.all([
+    const [staffRes, availRes, leaveRes, rulesRes, prefsRes] = await Promise.all([
       supabase.from("staff_members").select("*").eq("organization_id", orgId).eq("is_active", true),
       supabase.from("provider_availability").select("*").eq("month", month).eq("year", year),
       supabase.from("leave_requests").select("*").eq("organization_id", orgId).eq("month", month).eq("year", year).eq("status", "approved"),
       supabase.from("team_rules").select("*").eq("organization_id", orgId).eq("active", true).order("sort_order"),
+      supabase.from("schedule_preferences").select("*").eq("organization_id", orgId).eq("active", true).order("created_at", { ascending: false }).limit(50),
     ]);
 
     const staff = staffRes.data || [];
     const availability = availRes.data || [];
     const leaves = leaveRes.data || [];
     const rules = rulesRes.data || [];
+    const preferences = prefsRes.data || [];
 
     if (staff.length === 0) throw new Error("No active staff members found");
 
@@ -146,7 +148,11 @@ SOFT CONSTRAINTS:
 3. Honor provider availability preferences when possible
 4. Senior staff get slight preference for preferred shifts
 
+${preferences.length > 0 ? `LEARNED PREFERENCES (from past admin edits and feedback — follow these when possible):\n${preferences.map((p: any) => `- [${p.source}] ${p.description}`).join("\n")}` : ""}
+
 ${customPrompt ? `ADDITIONAL ADMIN INSTRUCTIONS:\n${customPrompt}` : ""}
+
+${currentSchedule ? `CURRENT SCHEDULE (admin wants adjustments — use as starting point and apply the instructions above):\n${Object.entries(currentSchedule).slice(0, 100).map(([key, assignments]: [string, any[]]) => `${key}: ${assignments.map((a: any) => `${a.staffName}(${a.role})`).join(", ")}`).join("\n")}` : ""}
 
 Generate assignments for ALL ${daysInMonth} days × 4 shifts. Use actual staff IDs from the list above.`;
 

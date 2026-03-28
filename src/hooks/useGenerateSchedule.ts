@@ -13,7 +13,8 @@ export function useGenerateSchedule() {
   const generate = async (
     month: number,
     year: number,
-    customPrompt?: string
+    customPrompt?: string,
+    currentSchedule?: ScheduleMap
   ): Promise<ScheduleMap> => {
     setError(null);
 
@@ -24,7 +25,7 @@ export function useGenerateSchedule() {
     setIsGenerating(true);
     try {
       const { data, error: fnError } = await supabase.functions.invoke("generate-schedule", {
-        body: { month, year, customPrompt },
+        body: { month, year, customPrompt, currentSchedule },
       });
 
       if (fnError) {
