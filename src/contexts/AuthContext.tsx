@@ -43,17 +43,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsDemo(session?.user?.email === DEMO_EMAIL);
         setLoading(false);
       } else {
-        // Auto-login as demo user when no session exists (for preview)
-        supabase.auth.signInWithPassword({
-          email: DEMO_EMAIL,
-          password: "demo1234",
-        }).then(({ data, error }) => {
-          if (error) {
-            console.warn("Demo auto-login failed:", error.message);
-            setLoading(false);
-          }
-          // onAuthStateChange will handle setting state on success
-        });
+        // Only auto-login as demo on protected routes, not the landing page
+        const isPublicRoute = ["/", "/login", "/reset-password"].includes(window.location.pathname);
+        if (isPublicRoute) {
+          setLoading(false);
+        } else {
+          supabase.auth.signInWithPassword({
+            email: DEMO_EMAIL,
+            password: "demo1234",
+          }).then(({ data, error }) => {
+            if (error) {
+              console.warn("Demo auto-login failed:", error.message);
+              setLoading(false);
+            }
+            // onAuthStateChange will handle setting state on success
+          });
+        }
       }
     });
 

@@ -39,14 +39,14 @@ interface NavTab {
 }
 
 const adminTabs: NavTab[] = [
-  { href: "/", icon: Calendar, label: "Schedule" },
+  { href: "/dashboard", icon: Calendar, label: "Schedule" },
   { href: "/availability", icon: CalendarCheck, label: "Availability" },
   { href: "/swaps", icon: ShieldCheck, label: "Approvals" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 const providerTabs: NavTab[] = [
-  { href: "/", icon: Calendar, label: "My Schedule" },
+  { href: "/dashboard", icon: Calendar, label: "My Schedule" },
   { href: "/availability", icon: CalendarCheck, label: "My Availability" },
   { href: "/swaps", icon: ArrowLeftRight, label: "Shift Trades" },
 ];

@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { stripePaymentLinks, stripeAnnualPaymentLinks } from "@/lib/stripePlans";
+import { trackEvent } from "@/lib/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -144,8 +145,9 @@ const PlanSelection = ({ trialExpired = false, pastDue = false, canceled = false
       return;
     }
 
+    trackEvent("plan_selected", { tier, billing: isAnnual ? "annual" : "monthly" });
     toast({ title: "Welcome to ShiftMD!", description: "Your 90-day free trial has started." });
-    navigate("/");
+    navigate("/dashboard");
   };
 
   return (

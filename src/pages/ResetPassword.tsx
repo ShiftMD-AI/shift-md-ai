@@ -50,7 +50,7 @@ const ResetPassword = () => {
       toast({ title: "Reset failed", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Password updated", description: "You can now sign in with your new password." });
-      navigate("/");
+      navigate("/dashboard");
     }
     setLoading(false);
   };

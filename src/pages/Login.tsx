@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { trackEvent } from "@/lib/analytics";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ const Login = () => {
       if (error) {
         toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
       } else {
+        trackEvent("signup_started");
         toast({ title: "Check your email", description: "We sent you a verification link. Please confirm your email to continue." });
       }
     } else {
@@ -36,7 +38,7 @@ const Login = () => {
       if (error) {
         toast({ title: "Login failed", description: error.message, variant: "destructive" });
       } else {
-        navigate("/");
+        navigate("/dashboard");
       }
     }
     setLoading(false);
@@ -51,7 +53,8 @@ const Login = () => {
     if (error) {
       toast({ title: "Demo login failed", description: error.message, variant: "destructive" });
     } else {
-      navigate("/");
+      trackEvent("demo_started");
+      navigate("/dashboard");
     }
     setLoading(false);
   };

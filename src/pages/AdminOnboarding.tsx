@@ -195,7 +195,7 @@ const AdminOnboarding = () => {
           ? `${clinicName} is ready. ${shiftCount} shift assignments imported.`
           : `${clinicName} is ready.`,
       });
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       console.error("Launch failed:", err);
       toast({ title: "Setup failed", description: err?.message || "Something went wrong.", variant: "destructive" });

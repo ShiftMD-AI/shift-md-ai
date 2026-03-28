@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/analytics";
 
 const STORAGE_KEY = "shiftmd_demo_email";
 const DISMISS_KEY = "shiftmd_demo_email_dismissed";
@@ -98,6 +99,7 @@ export function useDemoEmailCapture(): UseDemoEmailCaptureReturn {
     localStorage.setItem(STORAGE_KEY, trimmed);
     setCapturedEmail(trimmed);
     setShowCapture(false);
+    trackEvent("email_captured", { context: captureContext || "unknown" });
 
     // Store in Supabase for the edge function to pick up
     try {

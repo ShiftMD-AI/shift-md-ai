@@ -8,6 +8,7 @@ import { DemoEmailCaptureProvider } from "@/contexts/DemoEmailCaptureContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useOrganization } from "@/hooks/useOrganization";
 import AppLayout from "@/components/AppLayout";
+import Landing from "@/pages/Landing";
 import Schedule from "@/pages/Schedule";
 import MasterSchedule from "@/pages/MasterSchedule";
 import Availability from "@/pages/Availability";
@@ -89,7 +90,7 @@ const PlanGate = () => {
 
   // If they already have access, send them to dashboard
   if (status === "demo" || status === "active" || status === "trialing") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -108,10 +109,11 @@ const App = () => (
         <AuthProvider>
           <DemoEmailCaptureProvider>
           <Routes>
+            <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/plans" element={<PlanGate />} />
-            <Route path="/" element={wrap(Schedule)} />
+            <Route path="/dashboard" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
             <Route path="/staff" element={wrap(StaffRoster)} />

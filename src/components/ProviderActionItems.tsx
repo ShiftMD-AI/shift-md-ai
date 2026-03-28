@@ -64,7 +64,7 @@ const ProviderActionItems = () => {
       icon: Clock,
       label: `${upcomingShifts} shift${upcomingShifts !== 1 ? "s" : ""} in the next 7 days`,
       description: "View your upcoming schedule",
-      href: "/",
+      href: "/dashboard",
       urgent: false,
     });
   }

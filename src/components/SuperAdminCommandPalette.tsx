@@ -55,7 +55,7 @@ const SuperAdminCommandPalette = () => {
     sessionStorage.setItem("sa_impersonate_org", orgId);
     setOpen(false);
     setSearch("");
-    navigate("/");
+    navigate("/dashboard");
     window.location.reload();
   };
 

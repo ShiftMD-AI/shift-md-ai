@@ -77,7 +77,7 @@ const SuperAdminDashboard = () => {
   }
 
   if (!isSuperAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   // Derived stats
@@ -95,7 +95,7 @@ const SuperAdminDashboard = () => {
     // Store impersonation in sessionStorage (not localStorage to avoid persistence)
     sessionStorage.setItem("sa_impersonate_org", orgId);
     toast.success(`Impersonating ${orgMap[orgId] || orgId}`);
-    navigate("/");
+    navigate("/dashboard");
   };
 
   const handleAddSuperAdmin = async () => {
@@ -170,7 +170,7 @@ const SuperAdminDashboard = () => {
               </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/")}>
+          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
             Back to App
           </Button>
         </div>

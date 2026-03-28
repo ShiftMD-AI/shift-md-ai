@@ -1604,7 +1604,7 @@ const GeneralSettingsTab = () => {
   return (
     <div className="space-y-4">
       {/* Getting Started Checklist */}
-      <GettingStartedChecklist onOpenGenerate={() => navigate("/")} onOpenPublish={() => navigate("/")} />
+      <GettingStartedChecklist onOpenGenerate={() => navigate("/dashboard")} onOpenPublish={() => navigate("/dashboard")} />
 
       <Card>
         <CardHeader className="pb-3">
