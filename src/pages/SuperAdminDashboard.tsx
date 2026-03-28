@@ -45,6 +45,8 @@ import {
   Trash2,
   LogIn,
   BarChart3,
+  RotateCcw,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Navigate } from "react-router-dom";
@@ -144,6 +146,51 @@ const SuperAdminDashboard = () => {
     queryClient.invalidateQueries({ queryKey: ["super-admin-list"] });
   };
 
+  const [resettingDemo, setResettingDemo] = useState(false);
+
+  const handleResetMyDemo = async () => {
+    setResettingDemo(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("seed-admin-user");
+      if (error) throw error;
+      toast.success("Demo data reset. Refreshing...");
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err: any) {
+      toast.error(err?.message || "Reset failed");
+    } finally {
+      setResettingDemo(false);
+    }
+  };
+
+  const handleAddSuperAdminByEmail = async () => {
+    const email = newAdminEmail.trim().toLowerCase();
+    if (!email) return;
+
+    // Use service-level query to find user by email in profiles
+    const { data: allProfiles } = await supabase.from("profiles").select("user_id, display_name");
+    // Also check super_admins for existing
+    const existing = superAdmins.find((sa: any) => sa.email?.toLowerCase() === email);
+    if (existing) {
+      toast.error("Already a super admin");
+      return;
+    }
+
+    // Try to find the user - for now use display_name match or direct insert
+    const { error } = await supabase.from("super_admins").insert({
+      user_id: allProfiles?.find((p) => p.display_name?.toLowerCase() === email)?.user_id || null,
+      email,
+    });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success(`Added ${email} as super admin`);
+    setNewAdminEmail("");
+    queryClient.invalidateQueries({ queryKey: ["super-admin-list"] });
+  };
+
   const tabs = [
     { key: "overview" as const, label: "Overview", icon: BarChart3 },
     { key: "orgs" as const, label: "Organizations", icon: Building2 },
@@ -170,9 +217,21 @@ const SuperAdminDashboard = () => {
               </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
-            Back to App
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={handleResetMyDemo}
+              disabled={resettingDemo}
+            >
+              {resettingDemo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+              Reset Demo Data
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
+              Back to App
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -477,15 +536,19 @@ const SuperAdminDashboard = () => {
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <Input
-                  placeholder="User display name to add..."
+                  placeholder="Email address..."
                   value={newAdminEmail}
                   onChange={(e) => setNewAdminEmail(e.target.value)}
                   className="max-w-sm"
+                  onKeyDown={(e) => e.key === "Enter" && handleAddSuperAdminByEmail()}
                 />
-                <Button onClick={handleAddSuperAdmin} size="sm">
+                <Button onClick={handleAddSuperAdminByEmail} size="sm">
                   <Plus className="w-4 h-4 mr-1" /> Add
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Add team members by email. They'll get super admin access after signing up.
+              </p>
               <Table>
                 <TableHeader>
                   <TableRow>

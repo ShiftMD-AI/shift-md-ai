@@ -52,7 +52,15 @@ serve(async (req) => {
     const { data: orgId } = await supabase.rpc("get_user_org_id", { _user_id: user.id });
     if (!orgId) throw new Error("No organization found");
 
-    // --- Rate limiting ---
+    // --- Rate limiting (skip for super admins) ---
+    const { data: superAdminRow } = await supabase
+      .from("super_admins")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const isSuperAdmin = !!superAdminRow;
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("plan_tier")
@@ -72,7 +80,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const currentCount = usageRow?.count ?? 0;
-    if (currentCount >= maxGenerations) {
+    if (!isSuperAdmin && currentCount >= maxGenerations) {
       return new Response(
         JSON.stringify({
           error: `Monthly limit reached (${maxGenerations} schedule generations for your ${tier} plan). Resets next month.`,
