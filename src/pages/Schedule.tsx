@@ -22,7 +22,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 // useViewRole imported above
-import GenerateScheduleDialog from "@/components/GenerateScheduleDialog";
 import ProviderRequestsCard from "@/components/ProviderRequestsCard";
 import SmartImportCard from "@/components/SmartImportCard";
 import EmptyScheduleCard from "@/components/EmptyScheduleCard";
@@ -39,7 +38,7 @@ import { useLeaveRequests } from "@/hooks/useLeaveRequests";
 import { useScheduleAssignments, useSaveSchedule } from "@/hooks/useScheduleAssignments";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { stripePaymentLinks } from "@/lib/stripePlans";
-import { useGenerateSchedule } from "@/hooks/useGenerateSchedule";
+import { useGenerateSchedule, DemoLimitError } from "@/hooks/useGenerateSchedule";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
 import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
@@ -111,7 +110,6 @@ const AdminSchedule = () => {
   const [showLocationUpgrade, setShowLocationUpgrade] = useState(false);
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [viewWeek, setViewWeek] = useState(0);
-  const [generateOpen, setGenerateOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [showAiUpgrade, setShowAiUpgrade] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -305,6 +303,10 @@ const AdminSchedule = () => {
         setTimeout(() => triggerCapture("schedule_generated"), 1500);
       }
     } catch (err: any) {
+      if (err instanceof DemoLimitError) {
+        triggerCapture("start_for_real");
+        return;
+      }
       const msg = err?.message || "Something went wrong.";
       if (msg.includes("limit") || msg.includes("Limit")) {
         setShowAiUpgrade(true);
@@ -375,7 +377,7 @@ const AdminSchedule = () => {
       {/* Getting Started Checklist — shown for admins until dismissed */}
       {isAdmin && !isDemo && (
         <GettingStartedChecklist
-          onOpenGenerate={() => setGenerateOpen(true)}
+          onOpenGenerate={() => handleGenerate("", false)}
           onOpenPublish={() => setPublishOpen(true)}
         />
       )}
@@ -411,7 +413,7 @@ const AdminSchedule = () => {
 
       {/* Empty state — staff exists but no schedule */}
       {isAdmin && isCurrent && !isDraft && staffMembers.length > 0 && Object.keys(schedule).length === 0 && !isDemo && (
-        <EmptyScheduleCard hasStaff onGenerate={() => setGenerateOpen(true)} onImportClick={() => {}} />
+        <EmptyScheduleCard hasStaff onGenerate={() => handleGenerate("", false)} onImportClick={() => {}} />
       )}
 
       {/* Header — always stable */}
@@ -477,8 +479,9 @@ const AdminSchedule = () => {
                     <Sparkles className="w-4 h-4" />Re-Generate
                   </Button>
                 ) : (
-                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" onClick={() => setGenerateOpen(true)}>
-                    <Sparkles className="w-4 h-4" />AI Generate
+                  <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-2" disabled={isGenerating} onClick={() => handleGenerate("", false)}>
+                    {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    {isGenerating ? "Generating…" : "AI Generate"}
                   </Button>
                 )
               )}
@@ -1152,7 +1155,6 @@ const AdminSchedule = () => {
       <UpgradePrompt open={showAiUpgrade} onOpenChange={setShowAiUpgrade} type="ai_generations" />
 
       {/* Dialogs — rendered outside conditional blocks so they're always available */}
-      <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" skipPrompt />
       <PublishScheduleDialog
         open={publishOpen}
         onOpenChange={setPublishOpen}

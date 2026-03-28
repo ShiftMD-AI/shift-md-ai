@@ -5,6 +5,35 @@ import { buildMockSchedule, type ShiftAssignment } from "@/lib/mockData";
 
 type ScheduleMap = Record<string, ShiftAssignment[]>;
 
+const DEMO_GEN_KEY = "shiftmd_demo_gens";
+const DEMO_DAILY_LIMIT = 2;
+
+function getDemoGenCount(): { count: number; date: string } {
+  try {
+    const stored = localStorage.getItem(DEMO_GEN_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      const today = new Date().toISOString().slice(0, 10);
+      if (parsed.date === today) return parsed;
+    }
+  } catch {}
+  return { count: 0, date: new Date().toISOString().slice(0, 10) };
+}
+
+function incrementDemoGenCount() {
+  const today = new Date().toISOString().slice(0, 10);
+  const current = getDemoGenCount();
+  const newCount = current.date === today ? current.count + 1 : 1;
+  localStorage.setItem(DEMO_GEN_KEY, JSON.stringify({ count: newCount, date: today }));
+}
+
+export class DemoLimitError extends Error {
+  constructor() {
+    super("demo_limit_reached");
+    this.name = "DemoLimitError";
+  }
+}
+
 export function useGenerateSchedule() {
   const { isDemo } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -19,6 +48,11 @@ export function useGenerateSchedule() {
     setError(null);
 
     if (isDemo) {
+      const { count } = getDemoGenCount();
+      if (count >= DEMO_DAILY_LIMIT) {
+        throw new DemoLimitError();
+      }
+      incrementDemoGenCount();
       return buildMockSchedule();
     }
 

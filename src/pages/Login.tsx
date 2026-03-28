@@ -14,7 +14,8 @@ import { trackEvent } from "@/lib/analytics";
 const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [isSignUp, setIsSignUp] = useState(false);
+  const params = new URLSearchParams(window.location.search);
+  const [isSignUp, setIsSignUp] = useState(params.get("signup") === "1");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

@@ -34,8 +34,8 @@ const Landing = () => {
             <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>
               Sign In
             </Button>
-            <Button size="sm" onClick={() => navigate("/login")}>
-              Start Free Trial
+            <Button size="sm" onClick={() => navigate("/plans")}>
+              Get Started
             </Button>
           </div>
         </div>
@@ -59,8 +59,8 @@ const Landing = () => {
             ShiftMD uses AI to generate fair provider schedules in seconds. Your MDs, PAs, and NPs submit availability on their phones. You just approve.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button size="lg" className="gap-2 w-full sm:w-auto" onClick={() => navigate("/login")}>
-              Start Free Trial
+            <Button size="lg" className="gap-2 w-full sm:w-auto" onClick={() => navigate("/plans")}>
+              View Plans & Get Started
               <ArrowRight className="w-4 h-4" />
             </Button>
             <Button
@@ -274,7 +274,7 @@ const Landing = () => {
                 <p className="text-xs text-muted-foreground mt-1">for 41+ providers</p>
               </div>
             </div>
-            <Button variant="outline" size="sm" className="mt-6" onClick={() => navigate("/login")}>
+            <Button variant="outline" size="sm" className="mt-6" onClick={() => navigate("/plans")}>
               View all plans
             </Button>
           </motion.div>
@@ -295,8 +295,8 @@ const Landing = () => {
             Join clinics across Arizona that switched to AI scheduling. Your first 90 days are free.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button size="lg" className="gap-2 w-full sm:w-auto" onClick={() => navigate("/login")}>
-              Start Free Trial
+            <Button size="lg" className="gap-2 w-full sm:w-auto" onClick={() => navigate("/plans")}>
+              View Plans & Get Started
               <ArrowRight className="w-4 h-4" />
             </Button>
             <Button

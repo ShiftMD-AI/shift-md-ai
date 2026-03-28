@@ -16,6 +16,12 @@ import {
   type PublicationScope,
   type SchedulePublication,
 } from "@/hooks/useSchedulePublication";
+import { useScheduleAssignments } from "@/hooks/useScheduleAssignments";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { useTeamRules } from "@/hooks/useTeamRules";
+import { useSchedulePreferences } from "@/hooks/useSchedulePreferences";
+import { shiftTypes } from "@/lib/mockData";
+import { getRequired } from "@/lib/constants";
 
 const allRoles: Role[] = ["MD", "PA", "NP", "MA", "Front Desk"];
 const employmentTypes = [
@@ -52,10 +58,42 @@ const PublishScheduleDialog = ({
 }: PublishScheduleDialogProps) => {
   const { publications, loading, publish, unpublish, unpublishAll, isGloballyPublished } =
     useSchedulePublications(month, year);
+  const { data: assignments } = useScheduleAssignments(month, year);
+  const { data: realStaff = [] } = useStaffMembers();
+  const { data: teamRules = [] } = useTeamRules();
+  const { data: prefs = [] } = useSchedulePreferences();
 
   const [selectedScope, setSelectedScope] = useState<PublicationScope>("global");
   const [selectedValue, setSelectedValue] = useState<string>("");
   const [publishing, setPublishing] = useState(false);
+
+  // Compute schedule summary for the email
+  const computeSummary = () => {
+    const totalAssignments = assignments
+      ? Object.values(assignments).reduce((sum, arr) => sum + arr.length, 0)
+      : 0;
+    const uniqueStaff = assignments
+      ? new Set(Object.values(assignments).flatMap(arr => arr.map(a => a.staffId)))
+      : new Set();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    let openShifts = 0;
+    for (let day = 1; day <= daysInMonth; day++) {
+      for (const shift of shiftTypes) {
+        const key = `${day}-${shift}`;
+        const assigned = assignments?.[key]?.length || 0;
+        const required = getRequired(shift);
+        if (assigned < required) openShifts += (required - assigned);
+      }
+    }
+    return {
+      totalAssignments,
+      providersScheduled: uniqueStaff.size,
+      availabilityCount: realStaff.filter(s => s.availabilityStatus === "submitted").length,
+      rulesCount: teamRules.filter((r: any) => r.active).length,
+      preferencesCount: prefs?.length || 0,
+      openShifts,
+    };
+  };
 
   const handlePublish = async () => {
     setPublishing(true);
@@ -64,7 +102,8 @@ const PublishScheduleDialog = ({
       setPublishing(false);
       return;
     }
-    await publish(selectedScope, value);
+    const summary = computeSummary();
+    await publish(selectedScope, value, summary);
     setSelectedValue("");
     setPublishing(false);
   };

@@ -44,7 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
       } else {
         // Only auto-login as demo on protected routes, not the landing page
-        const isPublicRoute = ["/", "/login", "/reset-password"].includes(window.location.pathname);
+        const isPublicRoute = ["/", "/login", "/reset-password", "/plans"].includes(window.location.pathname);
         if (isPublicRoute) {
           setLoading(false);
         } else {

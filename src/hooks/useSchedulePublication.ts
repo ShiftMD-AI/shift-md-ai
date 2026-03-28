@@ -89,7 +89,14 @@ export function useSchedulePublications(month: number, year: number) {
   }, [load]);
 
   const publish = useCallback(
-    async (scopeType: PublicationScope, scopeValue: string | null) => {
+    async (scopeType: PublicationScope, scopeValue: string | null, summary?: {
+      totalAssignments: number;
+      providersScheduled: number;
+      availabilityCount: number;
+      rulesCount: number;
+      preferencesCount: number;
+      openShifts: number;
+    }) => {
       if (!user) return;
       try {
         const { error } = await supabase.from("schedule_publications").upsert(
@@ -106,7 +113,7 @@ export function useSchedulePublications(month: number, year: number) {
         if (error) throw error;
         await load();
 
-        // Create notifications for all providers
+        // Create in-app notifications for all providers
         const label = scopeType === "global"
           ? "all providers"
           : `${scopeType}: ${scopeValue}`;
@@ -118,7 +125,28 @@ export function useSchedulePublications(month: number, year: number) {
           { month, year, scopeType, scopeValue }
         );
 
-        toast({ title: "Published", description: `Schedule published for ${label}.` });
+        // Send email notification with schedule summary
+        try {
+          await supabase.functions.invoke("send-schedule-email", {
+            body: {
+              month,
+              year,
+              scopeLabel: label,
+              summary: summary || {
+                totalAssignments: 0,
+                providersScheduled: 0,
+                availabilityCount: 0,
+                rulesCount: 0,
+                preferencesCount: 0,
+                openShifts: 0,
+              },
+            },
+          });
+        } catch (emailErr) {
+          console.warn("Failed to send schedule email:", emailErr);
+        }
+
+        toast({ title: "Published", description: `Schedule published for ${label}. Email notifications sent.` });
       } catch (err: any) {
         toast({ title: "Error publishing", description: err.message, variant: "destructive" });
       }

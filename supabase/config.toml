@@ -1,4 +1,4 @@
-project_id = "hphrjqcvbpuvvfuhassa"
+project_id = "nnwytayqvpgrikrlefcz"
 
 [functions.stripe-webhook]
 verify_jwt = false

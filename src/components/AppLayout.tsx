@@ -21,6 +21,7 @@ import NotificationBell from "@/components/NotificationBell";
 import UnifiedChatPanel from "@/components/UnifiedChatPanel";
 import SuperAdminBanner from "@/components/SuperAdminBanner";
 import SuperAdminCommandPalette from "@/components/SuperAdminCommandPalette";
+import OnboardingWalkthrough from "@/components/OnboardingWalkthrough";
 import { useDemoCapture } from "@/contexts/DemoEmailCaptureContext";
 
 type ViewRole = "admin" | "provider";
@@ -94,6 +95,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         {/* Super Admin banner */}
         <SuperAdminBanner />
         <SuperAdminCommandPalette />
+        {/* Onboarding walkthrough for new signups */}
+        <OnboardingWalkthrough />
         {/* Demo timer banner */}
         {isDemo && <DemoTimerBanner />}
         {/* Demo-to-real conversion CTA */}

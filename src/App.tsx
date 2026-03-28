@@ -74,32 +74,6 @@ const wrap = (Page: React.ComponentType) => (
   <ProtectedRoute><AppLayout><Page /></AppLayout></ProtectedRoute>
 );
 
-const PlanGate = () => {
-  const { session, loading } = useAuth();
-  const { status } = useSubscription();
-
-  if (loading || status === "loading") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  if (!session) return <Navigate to="/login" replace />;
-
-  // If they already have access, send them to dashboard
-  if (status === "demo" || status === "active" || status === "trialing") {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const expired = params.get("expired") === "1";
-  const pastDue = params.get("past_due") === "1";
-  const canceled = params.get("canceled") === "1";
-  return <PlanSelection trialExpired={expired} pastDue={pastDue} canceled={canceled} />;
-};
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -112,7 +86,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/plans" element={<PlanGate />} />
+            <Route path="/plans" element={<PlanSelection />} />
             <Route path="/dashboard" element={wrap(Schedule)} />
             <Route path="/team" element={wrap(MasterSchedule)} />
             <Route path="/availability" element={wrap(Availability)} />
