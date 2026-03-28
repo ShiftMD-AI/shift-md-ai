@@ -16,7 +16,7 @@ import TradingBlockCard from "@/components/TradingBlockCard";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames, daysInMonth,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
-  defaultTeamRules,
+  defaultTeamRules, roleLabelMap,
   type ShiftType, type Role,
 } from "@/lib/mockData";
 import { SELF_ID, shiftIcons } from "@/lib/constants";
@@ -184,7 +184,7 @@ const MasterSchedule = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
-                  <SelectItem value="MD">MD</SelectItem>
+                  <SelectItem value="MD">MD/DO</SelectItem>
                   <SelectItem value="PA">PA</SelectItem>
                   <SelectItem value="NP">NP</SelectItem>
                   <SelectItem value="MA">MA</SelectItem>

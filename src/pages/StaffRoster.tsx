@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { roleBadgeMap } from "@/lib/mockData";
+import { roleBadgeMap, roleLabelMap } from "@/lib/mockData";
 import { useStaffMembers, useAddStaffMember } from "@/hooks/useStaffMembers";
 import { useStaffProfiles } from "@/hooks/useStaffProfiles";
 import { useState, useRef, useCallback } from "react";
@@ -362,7 +362,7 @@ const StaffRoster = () => {
                     <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
-                        <SelectItem key={r} value={r}>{r}</SelectItem>
+                        <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

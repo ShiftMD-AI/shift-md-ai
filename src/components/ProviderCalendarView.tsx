@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   staffMembers, buildMockSchedule, shiftTypes, dayNames,
   getDayOfWeek, isWeekend, roleColorMap, shiftColorMap,
-  tradingBlock,
+  tradingBlock, roleLabelMap,
   type ShiftType, type ShiftAssignment, type Role,
 } from "@/lib/mockData";
 import TradeProposalDialog from "@/components/TradeProposalDialog";
@@ -528,7 +528,7 @@ const ProviderCalendarView = () => {
           {(["MD", "PA", "NP", "MA", "Front Desk"] as const).map((role) => (
             <div key={role} className="flex items-center gap-1">
               <div className={cn("w-2.5 h-2.5 rounded-sm", roleColorMap[role])} />
-              <span>{role}</span>
+              <span>{roleLabelMap[role]}</span>
             </div>
           ))}
         </div>

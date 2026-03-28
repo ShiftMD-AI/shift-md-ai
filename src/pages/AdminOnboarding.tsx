@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { parseScheduleCSV, type ParsedPerson, type ParsedScheduleResult } from "@/lib/csvScheduleParser";
-import type { Role } from "@/lib/mockData";
+import { roleLabelMap, type Role } from "@/lib/mockData";
 import { useOnboardingEvents } from "@/hooks/useOnboardingEvents";
 
 // ── Types ──
@@ -409,7 +409,7 @@ const ImportStep = ({
             <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
             <SelectContent>
               {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
-                <SelectItem key={r} value={r}>{r}</SelectItem>
+                <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -599,7 +599,7 @@ const ReviewInviteStep = ({
                 <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                    <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -659,7 +659,7 @@ const ReviewInviteStep = ({
           <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(["MD", "PA", "NP", "MA", "Front Desk"] as Role[]).map((r) => (
-              <SelectItem key={r} value={r}>{r}</SelectItem>
+              <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -698,7 +698,7 @@ const PersonRow = ({
       <SelectTrigger className="w-[110px] h-8 text-xs"><SelectValue /></SelectTrigger>
       <SelectContent>
         {(["MD", "PA", "NP", "MA", "Front Desk", "Unknown"] as ParsedPerson["role"][]).map((r) => (
-          <SelectItem key={r} value={r}>{r}</SelectItem>
+          <SelectItem key={r} value={r}>{r === "Unknown" ? "Unknown" : roleLabelMap[r as Role]}</SelectItem>
         ))}
       </SelectContent>
     </Select>

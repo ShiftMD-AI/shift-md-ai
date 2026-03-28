@@ -156,6 +156,15 @@ export function formatHour(h: number): string {
 }
 
 // ---------- Helper: Role colors ----------
+/** Display labels for roles — use this for all UI text */
+export const roleLabelMap: Record<Role, string> = {
+  MD: "MD/DO",
+  PA: "PA",
+  NP: "NP",
+  MA: "MA",
+  "Front Desk": "Front Desk",
+};
+
 export const roleColorMap: Record<Role, string> = {
   MD: "text-role-md bg-role-md/10",
   PA: "text-role-pa bg-role-pa/10",

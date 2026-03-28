@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, type Role } from "@/lib/mockData";
+import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, roleLabelMap, type Role } from "@/lib/mockData";
 import { useAllAvailability, type AvailabilitySubmission } from "@/hooks/useProviderAvailability";
 
 const allRoles: Role[] = ["MD", "PA", "NP", "MA", "Front Desk"];
@@ -229,7 +229,7 @@ const Availability = () => {
                       <SelectTrigger className="w-28 sm:w-32 h-8 text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Roles</SelectItem>
-                        {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                        {allRoles.map((r) => <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <Select value={filterStatus} onValueChange={setFilterStatus}>

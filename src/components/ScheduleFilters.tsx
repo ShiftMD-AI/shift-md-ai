@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import {
-  shiftTypes, clinicLocations, tradingBlock,
+  shiftTypes, clinicLocations, tradingBlock, roleLabelMap,
   type ShiftType, type Role,
 } from "@/lib/mockData";
 
@@ -161,7 +161,7 @@ const ScheduleFilters = ({ filters, onChange }: Props) => {
                         : "bg-background text-foreground border-border hover:bg-muted"
                     )}
                   >
-                    {r}
+                    {roleLabelMap[r]}
                   </button>
                 ))}
               </div>

@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { clinicLocations, staffMembers, type Role } from "@/lib/mockData";
+import { clinicLocations, staffMembers, roleLabelMap, type Role } from "@/lib/mockData";
 import {
   useSchedulePublications,
   type PublicationScope,
@@ -133,7 +133,7 @@ const PublishScheduleDialog = ({
             </SelectTrigger>
             <SelectContent>
               {allRoles.map((r) => (
-                <SelectItem key={r} value={r}>{r}</SelectItem>
+                <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>
               ))}
             </SelectContent>
           </Select>

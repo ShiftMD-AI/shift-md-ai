@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, clinicLocations, type Role } from "@/lib/mockData";
+import { staffAvailabilities, dayNames, getDayOfWeek, daysInMonth, clinicLocations, roleLabelMap, type Role } from "@/lib/mockData";
 
 const locations = clinicLocations;
 
@@ -720,7 +720,7 @@ const MobileAvailabilityOverview = () => {
               filterRole === r ? "bg-secondary text-secondary-foreground" : "bg-muted/60 text-muted-foreground"
             )}
           >
-            {r === "all" ? "All" : r}
+            {r === "all" ? "All" : roleLabelMap[r as Role] || r}
           </button>
         ))}
       </div>
@@ -826,7 +826,7 @@ const AvailabilityOverview = () => {
               <SelectTrigger className="w-36"><SelectValue placeholder="Role" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                {allRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                {allRoles.map((r) => <SelectItem key={r} value={r}>{roleLabelMap[r]}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
