@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarCheck, ArrowLeftRight, Clock, ChevronRight } from "lucide-react";
+import { CalendarCheck, ArrowLeftRight, Clock, ChevronRight, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { swapRequests, buildMockSchedule, shiftTypes, type ShiftType } from "@/lib/mockData";
 import CalendarSyncCard from "@/components/CalendarSyncCard";
 import { SELF_ID } from "@/lib/constants";
+
+const DISMISS_KEY = "shiftmd_provider_todos_dismissed";
 
 interface ActionItem {
   icon: typeof Clock;
@@ -15,6 +18,7 @@ interface ActionItem {
 }
 
 const ProviderActionItems = () => {
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISS_KEY) === "true");
   const schedule = buildMockSchedule();
 
   // Count pending swap requests for this user
@@ -69,12 +73,24 @@ const ProviderActionItems = () => {
     });
   }
 
+  if (dismissed) {
+    return <CalendarSyncCard compact />;
+  }
+
   return (
     <div className="space-y-3">
     <CalendarSyncCard compact />
     <Card className="border-primary/10 bg-primary/[0.02]">
       <CardContent className="p-3 space-y-1.5">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">To Do</p>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">To Do</p>
+          <button
+            onClick={() => { localStorage.setItem(DISMISS_KEY, "true"); setDismissed(true); }}
+            className="text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
         {items.map((item, i) => {
           const Icon = item.icon;
           return (
