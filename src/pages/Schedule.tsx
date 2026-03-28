@@ -748,159 +748,216 @@ const AdminSchedule = () => {
             </motion.div>
           )}
 
-          {/* Schedule Grid — show for current, past, or generated draft */}
+          {/* Schedule Grid — Intrigma-style staff-centric calendar */}
           {(isCurrent || isPast || (isFuture && isAdmin && isDraft)) && (
             <motion.div key={`${scheduleKey}-${selectedMonth}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-              <Card className={cn("overflow-hidden", isGenerating && "opacity-40 pointer-events-none")}>
-                <CardContent className="p-0">
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse">
-                      <thead>
-                        <tr className="border-b border-border">
-                          <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider p-3 w-24 sticky left-0 bg-card z-10">
-                            Shift
-                          </th>
-                          {visibleDays.map((day) => {
-                            const dow = getDayOfWeek(day);
-                            const weekend = isWeekend(day);
-                            return (
-                              <th
-                                key={day}
-                                className={cn(
-                                  "text-center text-xs font-medium p-2",
-                                  viewMode === "month" ? "min-w-[3.5rem]" : "min-w-[7rem]",
-                                  weekend ? "text-destructive/70" : "text-muted-foreground"
-                                )}
-                              >
-                                <div>{viewMode === "month" ? dayNames[dow].slice(0, 1) : dayNames[dow]}</div>
-                                <div className={cn("font-bold mt-0.5", viewMode === "month" ? "text-sm" : "text-base")}>{day}</div>
-                              </th>
-                            );
-                          })}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shiftTypes.map((shift) => {
-                          const Icon = shiftIcons[shift];
+              <div className={cn("overflow-hidden rounded-lg border border-border bg-card", isGenerating && "opacity-40 pointer-events-none")}>
+                <div className="overflow-x-auto" id="schedule-grid">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-muted/50">
+                        <th className="text-left font-semibold text-muted-foreground p-2 pl-3 w-40 sticky left-0 bg-muted/50 z-10 border-r border-border">
+                          Provider
+                        </th>
+                        {visibleDays.map((day) => {
+                          const dow = getDayOfWeek(day);
+                          const weekend = isWeekend(day);
+                          const today = day === new Date().getDate() && isCurrent;
                           return (
-                            <tr key={shift} className="border-b border-border/50 last:border-0">
-                              <td className="p-3 sticky left-0 bg-card z-10">
-                                <div className="flex items-center gap-2">
-                                  <div className={cn("w-7 h-7 rounded-md flex items-center justify-center", shiftColorMap[shift])}>
-                                    <Icon className="w-3.5 h-3.5" />
-                                  </div>
-                                  <div>
-                                    <p className="text-xs font-semibold">{shift}</p>
-                                    <p className="text-[10px] text-muted-foreground">
-                                      {shift === "Morning" ? "8A–4P" : shift === "Mid" ? "12P–12A" : shift === "Evening" ? "4P–12A" : "10P–6A"}
-                                    </p>
-                                  </div>
-                                </div>
+                            <th
+                              key={day}
+                              className={cn(
+                                "text-center font-medium p-1 border-l border-border/50",
+                                viewMode === "month" ? "min-w-[2.8rem]" : "min-w-[5.5rem]",
+                                weekend && "bg-muted/80",
+                                today && "bg-secondary/10"
+                              )}
+                            >
+                              <div className={cn("text-[10px] uppercase tracking-wider", weekend ? "text-destructive/60" : "text-muted-foreground")}>
+                                {viewMode === "month" ? dayNames[dow].slice(0, 2) : dayNames[dow].slice(0, 3)}
+                              </div>
+                              <div className={cn(
+                                "font-bold",
+                                viewMode === "month" ? "text-xs" : "text-sm",
+                                today ? "text-secondary" : weekend ? "text-destructive/70" : "text-foreground"
+                              )}>
+                                {day}
+                              </div>
+                            </th>
+                          );
+                        })}
+                        <th className="text-center font-semibold text-muted-foreground p-2 min-w-[3rem] border-l border-border">
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {/* Group by role */}
+                      {(() => {
+                        const filteredStaff = staffMembers.filter((s) => {
+                          if (justMe) return s.id === SELF_ID;
+                          if (filterRole !== "all") return s.role === filterRole;
+                          return true;
+                        });
+                        const roles = ["MD", "PA", "NP", "MA", "Front Desk"] as const;
+                        const staffByRole = roles.map((role) => ({
+                          role,
+                          members: filteredStaff.filter((s) => s.role === role),
+                        })).filter((g) => g.members.length > 0);
+
+                        return staffByRole.map((group) => (
+                          <>
+                            {/* Role header row */}
+                            <tr key={`header-${group.role}`} className="bg-muted/30">
+                              <td
+                                colSpan={visibleDays.length + 2}
+                                className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground py-1 px-3 sticky left-0 border-t border-border"
+                              >
+                                {group.role}
                               </td>
-                              {visibleDays.map((day) => {
-                                const key = `${day}-${shift}`;
-                                const assignments = schedule[key] || [];
-                                const filtered = filterAssignments(assignments);
-                                const required = getRequired(shift);
-                                const isShort = assignments.length < required;
-                                const ppIdx = getPayPeriodIndex(day);
-
-                                // If filtering to open shifts only, skip cells that are fully staffed
-                                if (filterShiftFill === "open" && !isShort) {
-                                  return (
-                                    <td
-                                      key={day}
-                                      className={cn(
-                                        "p-1.5 align-top transition-colors",
-                                        viewMode === "week" && "p-2",
-                                        ppIdx % 2 === 1 && "bg-payperiod-b",
-                                      )}
-                                    >
-                                      <div className={cn("min-h-[1.5rem]", viewMode === "week" && "min-h-[3rem]")}>
-                                        <span className="text-[10px] text-muted-foreground/40 italic">filled</span>
-                                      </div>
-                                    </td>
-                                  );
+                            </tr>
+                            {group.members.map((member) => {
+                              // Find all shifts for this staff member across visible days
+                              const staffShifts: Record<number, string[]> = {};
+                              let totalShifts = 0;
+                              for (const day of visibleDays) {
+                                staffShifts[day] = [];
+                                for (const shift of shiftTypes) {
+                                  const key = `${day}-${shift}`;
+                                  const assignments = schedule[key] || [];
+                                  if (assignments.some((a) => a.staffId === member.id)) {
+                                    staffShifts[day].push(shift);
+                                    totalShifts++;
+                                  }
                                 }
+                              }
 
-                                return (
-                                  <td
-                                    key={day}
-                                    className={cn(
-                                      "p-1.5 align-top transition-colors",
-                                      viewMode === "week" && "p-2",
-                                      ppIdx % 2 === 1 && "bg-payperiod-b",
-                                      isShort && shift !== "On-Call" && !justMe && "border-l-2 border-destructive/30"
-                                    )}
-                                  >
-                                    <div className={cn("space-y-0.5", viewMode === "week" ? "min-h-[3rem]" : "min-h-[1.5rem]")}>
-                                      {filtered.map((a, i) => (
-                                        <TooltipProvider key={i} delayDuration={200}>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <div className={cn(
-                                                "font-medium px-1 py-0.5 rounded truncate flex items-center gap-0.5 group",
-                                                viewMode === "month" ? "text-[9px]" : "text-[11px] px-1.5",
-                                                roleColorMap[a.role],
-                                                justMe && a.staffId === SELF_ID && "ring-1 ring-primary/40",
-                                                isAdmin && isDraft ? "cursor-default" : "cursor-default"
-                                              )}>
-                                                <span className="truncate">
-                                                  {viewMode === "month" ? a.staffName.split(" ").slice(-1)[0].slice(0, 3) : a.staffName.split(" ").slice(-1)[0]}
-                                                </span>
+                              return (
+                                <tr key={member.id} className="border-t border-border/30 hover:bg-muted/20 transition-colors">
+                                  <td className="p-1.5 pl-3 sticky left-0 bg-card z-10 border-r border-border">
+                                    <div className="flex items-center gap-2">
+                                      <div className={cn("w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold text-white shrink-0", roleColorMap[member.role])}>
+                                        {member.initials || member.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-medium truncate leading-tight">{member.name}</p>
+                                        <p className="text-[10px] text-muted-foreground leading-tight">
+                                          {member.type === "PT" ? "Part-time" : ""}{member.type === "PT" ? ` · ${member.monthlyHours}h` : ""}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  {visibleDays.map((day) => {
+                                    const shifts = staffShifts[day];
+                                    const weekend = isWeekend(day);
+                                    const today = day === new Date().getDate() && isCurrent;
+                                    const ppIdx = getPayPeriodIndex(day);
+
+                                    // Shift abbreviation and color
+                                    const shiftLabel = (s: string) => {
+                                      switch (s) {
+                                        case "Morning": return "M";
+                                        case "Mid": return "D";
+                                        case "Evening": return "E";
+                                        case "On-Call": return "OC";
+                                        default: return s[0];
+                                      }
+                                    };
+                                    const shiftCellColor = (s: string) => {
+                                      switch (s) {
+                                        case "Morning": return "bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300";
+                                        case "Mid": return "bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300";
+                                        case "Evening": return "bg-indigo-100 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300";
+                                        case "On-Call": return "bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300";
+                                        default: return "bg-muted";
+                                      }
+                                    };
+
+                                    return (
+                                      <td
+                                        key={day}
+                                        className={cn(
+                                          "text-center p-0.5 border-l border-border/30",
+                                          weekend && "bg-muted/40",
+                                          today && "bg-secondary/5",
+                                          ppIdx % 2 === 1 && !weekend && "bg-muted/20",
+                                        )}
+                                      >
+                                        {shifts.length > 0 ? (
+                                          <div className="flex flex-col gap-0.5 items-center">
+                                            {shifts.map((s) => (
+                                              <div
+                                                key={s}
+                                                className={cn(
+                                                  "rounded font-bold leading-none group relative",
+                                                  viewMode === "month"
+                                                    ? "text-[10px] px-1 py-0.5 w-full"
+                                                    : "text-[11px] px-1.5 py-1 w-full",
+                                                  shiftCellColor(s)
+                                                )}
+                                              >
+                                                {shiftLabel(s)}
                                                 {isAdmin && isDraft && !isPast && (
                                                   <button
-                                                    onClick={(e) => { e.stopPropagation(); handleRemoveAssignment(day, shift, a.staffId); }}
-                                                    className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0"
+                                                    onClick={(e) => { e.stopPropagation(); handleRemoveAssignment(day, s as ShiftType, member.id); }}
+                                                    className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-destructive text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                                                   >
-                                                    <X className="w-3 h-3 text-destructive/70 hover:text-destructive" />
+                                                    <X className="w-2 h-2" />
                                                   </button>
                                                 )}
                                               </div>
-                                            </TooltipTrigger>
-                                            <TooltipContent side="top" className="text-xs">
-                                              <p className="font-semibold">{a.staffName}</p>
-                                              <p className="text-muted-foreground">{a.role} · {shift}</p>
-                                              {isAdmin && isDraft && <p className="text-[10px] text-destructive/70 mt-0.5">Hover to remove</p>}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
-                                      ))}
-                                      {isAdmin && isDraft && !isPast && (
-                                        <button
-                                          onClick={() => handleOpenAssign(day, shift)}
-                                          className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
-                                        >
-                                          <UserPlus className="w-3 h-3" />
-                                          {viewMode === "week" && <span>{isShort ? `Assign (${required - assignments.length} needed)` : "Add"}</span>}
-                                        </button>
-                                      )}
-                                      {!isDraft && isShort && !justMe && isAdmin && (
-                                        <button
-                                          onClick={() => handleOpenAssign(day, shift)}
-                                          className="flex items-center gap-0.5 text-[10px] text-primary hover:text-primary/80 transition-colors mt-0.5 cursor-pointer"
-                                        >
-                                          <UserPlus className="w-3 h-3" />
-                                          {viewMode === "week" && <span>Assign ({required - assignments.length} needed)</span>}
-                                        </button>
-                                      )}
-                                      {isShort && shift !== "On-Call" && !justMe && !isAdmin && viewMode === "week" && (
-                                        <div className="text-[10px] text-destructive/70 italic">
-                                          {required - assignments.length} needed
-                                        </div>
-                                      )}
-                                    </div>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <div className={cn(
+                                            "text-muted-foreground/20",
+                                            viewMode === "month" ? "text-[10px] py-0.5" : "text-[11px] py-1"
+                                          )}>
+                                            —
+                                          </div>
+                                        )}
+                                      </td>
+                                    );
+                                  })}
+                                  <td className="text-center font-semibold text-xs border-l border-border p-1.5 text-muted-foreground">
+                                    {totalShifts}
                                   </td>
-                                );
-                              })}
-                            </tr>
+                                </tr>
+                              );
+                            })}
+                          </>
+                        ));
+                      })()}
+
+                      {/* Coverage summary row */}
+                      <tr className="bg-muted/50 border-t-2 border-border">
+                        <td className="p-2 pl-3 sticky left-0 bg-muted/50 z-10 border-r border-border">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Coverage</p>
+                        </td>
+                        {visibleDays.map((day) => {
+                          let totalAssigned = 0;
+                          let totalRequired = 0;
+                          for (const shift of shiftTypes) {
+                            const key = `${day}-${shift}`;
+                            totalAssigned += (schedule[key] || []).length;
+                            totalRequired += getRequired(shift);
+                          }
+                          const isFull = totalAssigned >= totalRequired;
+                          const weekend = isWeekend(day);
+                          return (
+                            <td key={day} className={cn("text-center p-1 border-l border-border/30 text-[10px] font-bold", weekend && "bg-muted/40")}>
+                              <span className={isFull ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}>
+                                {totalAssigned}/{totalRequired}
+                              </span>
+                            </td>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
+                        <td className="border-l border-border" />
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </motion.div>
           )}
 
