@@ -422,16 +422,13 @@ const ClinicSettings = () => {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground mt-1">Clinic configuration & scheduling rules</p>
-        </div>
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
         <div className="flex items-center gap-2">
           <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-            <SelectTrigger className="w-60">
-              <div className="flex items-center gap-2">
+            <SelectTrigger className="w-full sm:w-60 h-9">
+              <div className="flex items-center gap-2 text-sm">
                 {selectedLocation === "global" ? (
                   <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                 ) : (
@@ -460,14 +457,16 @@ const ClinicSettings = () => {
       </div>
 
       <Tabs defaultValue="general" className="space-y-4">
-        <TabsList className="flex-wrap">
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="shift-rules">Shift Rules</TabsTrigger>
-          <TabsTrigger value="team-rules">Team Rules</TabsTrigger>
-          <TabsTrigger value="availability-priority">Availability</TabsTrigger>
-          <TabsTrigger value="staff-roster">Staff Roster</TabsTrigger>
-          <TabsTrigger value="coverage">Coverage</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <TabsList className="w-max sm:w-auto">
+            <TabsTrigger value="general" className="text-xs sm:text-sm">General</TabsTrigger>
+            <TabsTrigger value="shift-rules" className="text-xs sm:text-sm">Shifts</TabsTrigger>
+            <TabsTrigger value="team-rules" className="text-xs sm:text-sm">Rules</TabsTrigger>
+            <TabsTrigger value="availability-priority" className="text-xs sm:text-sm">Availability</TabsTrigger>
+            <TabsTrigger value="staff-roster" className="text-xs sm:text-sm">Roster</TabsTrigger>
+            <TabsTrigger value="coverage" className="text-xs sm:text-sm">Coverage</TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* General Settings */}
         <TabsContent value="general" className="space-y-4">
