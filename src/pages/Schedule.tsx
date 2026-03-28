@@ -730,9 +730,6 @@ const AdminSchedule = () => {
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={handleCreateManually}>
                   <PenLine className="w-3.5 h-3.5" />Create Manually
                 </Button>
-                <Button size="sm" className="bg-secondary text-secondary-foreground hover:bg-secondary/90 gap-1.5" onClick={() => setGenerateOpen(true)}>
-                  <Sparkles className="w-3.5 h-3.5" />AI Generate
-                </Button>
               </div>
             </div>
           )}
@@ -966,14 +963,6 @@ const AdminSchedule = () => {
                   </div>
                 </CardContent>
               </Card>
-              <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" skipPrompt />
-              <PublishScheduleDialog
-                open={publishOpen}
-                onOpenChange={setPublishOpen}
-                month={selectedMonth + 1}
-                year={CURRENT_YEAR}
-                monthLabel={monthInfo.label}
-              />
             </motion.div>
           )}
 
@@ -1161,6 +1150,16 @@ const AdminSchedule = () => {
 
       {/* AI Generation Upgrade Prompt */}
       <UpgradePrompt open={showAiUpgrade} onOpenChange={setShowAiUpgrade} type="ai_generations" />
+
+      {/* Dialogs — rendered outside conditional blocks so they're always available */}
+      <GenerateScheduleDialog open={generateOpen} onOpenChange={setGenerateOpen} onGenerate={handleGenerate} mode="admin" skipPrompt />
+      <PublishScheduleDialog
+        open={publishOpen}
+        onOpenChange={setPublishOpen}
+        month={selectedMonth + 1}
+        year={CURRENT_YEAR}
+        monthLabel={monthInfo.label}
+      />
     </motion.div>
   );
 };
