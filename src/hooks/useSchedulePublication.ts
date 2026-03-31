@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOrganization } from "@/hooks/useOrganization";
 import { useToast } from "@/hooks/use-toast";
 
 export type PublicationScope = "global" | "location" | "role" | "employment_type" | "individual";
@@ -18,6 +19,8 @@ export interface SchedulePublication {
 // Hook for managing schedule publications (admin)
 export function useSchedulePublications(month: number, year: number) {
   const { user } = useAuth();
+  const { data: org } = useOrganization();
+  const orgId = org?.organizationId;
   const { toast } = useToast();
   const [publications, setPublications] = useState<SchedulePublication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,10 +100,11 @@ export function useSchedulePublications(month: number, year: number) {
       preferencesCount: number;
       openShifts: number;
     }) => {
-      if (!user) return;
+      if (!user || !orgId) return;
       try {
         const { error } = await supabase.from("schedule_publications").upsert(
           {
+            organization_id: orgId,
             month,
             year,
             scope_type: scopeType,
@@ -108,7 +112,7 @@ export function useSchedulePublications(month: number, year: number) {
             published_by: user.id,
             published_at: new Date().toISOString(),
           },
-          { onConflict: "year,month,scope_type,scope_value" }
+          { onConflict: "organization_id,year,month,scope_type,scope_value" }
         );
         if (error) throw error;
         await load();
@@ -151,7 +155,7 @@ export function useSchedulePublications(month: number, year: number) {
         toast({ title: "Error publishing", description: err.message, variant: "destructive" });
       }
     },
-    [user, month, year, load, toast]
+    [user, orgId, month, year, load, toast]
   );
 
   const unpublish = useCallback(
