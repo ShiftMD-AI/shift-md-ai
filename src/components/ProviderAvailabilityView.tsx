@@ -19,6 +19,9 @@ import { getDaysInMonth, getDay, format, addMonths } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { staffMembers } from "@/lib/mockData";
 import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { hoursForShift } from "@/lib/shiftHours";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
 
@@ -201,6 +204,24 @@ General notes: ${generalNotes || "None"}
   const unavailableCount = entries.filter((e) => e.type === "unavailable").length;
   const preferredCount = entries.filter((e) => e.type === "preferred").length;
 
+  // Hours tally vs. monthly minimum
+  const { data: allStaff = [] } = useStaffMembers();
+  const myStaff = useMemo(
+    () => allStaff.find((s) => s.userId === user?.id),
+    [allStaff, user?.id]
+  );
+  const targetHours = myStaff?.monthlyHours ?? 160;
+  const selectedHours = useMemo(
+    () =>
+      entries
+        .filter((e) => e.type === "available" || e.type === "preferred")
+        .reduce((sum, e) => sum + hoursForShift(e.shift), 0),
+    [entries]
+  );
+  const hoursRemaining = Math.max(0, targetHours - selectedHours);
+  const meetsMinimum = selectedHours >= targetHours;
+  const pct = Math.min(100, Math.round((selectedHours / Math.max(targetHours, 1)) * 100));
+
   if (loading || lockLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -282,6 +303,39 @@ General notes: ${generalNotes || "None"}
           </Button>
         </motion.div>
       )}
+
+      {/* Hours progress vs. monthly minimum */}
+      <div
+        className={cn(
+          "rounded-lg border px-4 py-3 space-y-2 transition-colors",
+          meetsMinimum
+            ? "border-status-covered/40 bg-status-covered/10"
+            : "border-status-partial/40 bg-status-partial/10"
+        )}
+      >
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Clock className={cn("w-4 h-4", meetsMinimum ? "text-status-covered" : "text-status-partial")} />
+            <span>
+              <span className="font-semibold">{selectedHours}</span>
+              <span className="text-muted-foreground"> / {targetHours} hrs picked</span>
+            </span>
+          </div>
+          {meetsMinimum ? (
+            <Badge className="text-[10px] bg-status-covered/20 text-status-covered border-status-covered/30">
+              Minimum met ✓
+            </Badge>
+          ) : (
+            <span className="text-xs font-medium text-status-partial">
+              {hoursRemaining} hrs to go
+            </span>
+          )}
+        </div>
+        <Progress
+          value={pct}
+          className={cn("h-1.5", !meetsMinimum && "[&>div]:bg-status-partial")}
+        />
+      </div>
 
       {/* Summary chips */}
       <div className="flex flex-wrap gap-2">
