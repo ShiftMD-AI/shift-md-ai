@@ -11,7 +11,7 @@ export function useSchedulePreferences() {
     queryKey: ["schedule-preferences", orgInfo?.organizationId],
     queryFn: async () => {
       if (!orgInfo?.organizationId) return [];
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("schedule_preferences")
         .select("*")
         .eq("organization_id", orgInfo.organizationId)
@@ -39,7 +39,7 @@ export function useAddPreference() {
       day_of_week?: number;
     }) => {
       if (!orgInfo?.organizationId) throw new Error("No organization");
-      const { error } = await supabase.from("schedule_preferences").upsert(
+      const { error } = await (supabase as any).from("schedule_preferences").upsert(
         {
           organization_id: orgInfo.organizationId,
           ...pref,
