@@ -19,6 +19,9 @@ import { getDaysInMonth, getDay, format, addMonths } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { staffMembers } from "@/lib/mockData";
 import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
+import { useStaffMembers } from "@/hooks/useStaffMembers";
+import { hoursForShift } from "@/lib/shiftHours";
 
 const locations = ["Main Clinic", "Satellite Office", "Urgent Care", "Telehealth"];
 
