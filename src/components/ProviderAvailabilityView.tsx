@@ -204,6 +204,24 @@ General notes: ${generalNotes || "None"}
   const unavailableCount = entries.filter((e) => e.type === "unavailable").length;
   const preferredCount = entries.filter((e) => e.type === "preferred").length;
 
+  // Hours tally vs. monthly minimum
+  const { data: allStaff = [] } = useStaffMembers();
+  const myStaff = useMemo(
+    () => allStaff.find((s) => s.userId === user?.id),
+    [allStaff, user?.id]
+  );
+  const targetHours = myStaff?.monthlyHours ?? 160;
+  const selectedHours = useMemo(
+    () =>
+      entries
+        .filter((e) => e.type === "available" || e.type === "preferred")
+        .reduce((sum, e) => sum + hoursForShift(e.shift), 0),
+    [entries]
+  );
+  const hoursRemaining = Math.max(0, targetHours - selectedHours);
+  const meetsMinimum = selectedHours >= targetHours;
+  const pct = Math.min(100, Math.round((selectedHours / Math.max(targetHours, 1)) * 100));
+
   if (loading || lockLoading) {
     return (
       <div className="flex items-center justify-center py-20">
