@@ -521,7 +521,6 @@ export type Database = {
           created_at: string
           id: string
           month: number
-          organization_id: string
           published_at: string
           published_by: string | null
           scope_type: Database["public"]["Enums"]["publication_scope"]
@@ -532,7 +531,6 @@ export type Database = {
           created_at?: string
           id?: string
           month: number
-          organization_id: string
           published_at?: string
           published_by?: string | null
           scope_type?: Database["public"]["Enums"]["publication_scope"]
@@ -543,7 +541,6 @@ export type Database = {
           created_at?: string
           id?: string
           month?: number
-          organization_id?: string
           published_at?: string
           published_by?: string | null
           scope_type?: Database["public"]["Enums"]["publication_scope"]
