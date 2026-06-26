@@ -930,12 +930,14 @@ const AdminSchedule = () => {
                     // Available this day = strong signal
                     if (avail?.available.has(targetDay)) { score += 10; tags.push("Available"); }
 
-                    // Needs more shifts to meet monthly hours target
+                    // Needs more hours to meet monthly target
                     const currentShifts = monthShiftCount.get(s.id) || 0;
-                    const targetShifts = Math.round(s.monthlyHours / 8);
-                    const deficit = targetShifts - currentShifts;
-                    if (deficit > 5) { score += 8; tags.push(`Needs ${deficit} more shifts`); }
-                    else if (deficit > 0) { score += 4; tags.push(`${deficit} shifts under target`); }
+                    const currentHours = currentShifts * 8;
+                    const targetHours = s.monthlyHours;
+                    const deficitHours = targetHours - currentHours;
+                    if (deficitHours >= 40) { score += 8; tags.push(`${currentHours}/${targetHours}h · ${deficitHours}h to go`); }
+                    else if (deficitHours > 0) { score += 4; tags.push(`${currentHours}/${targetHours}h · ${deficitHours}h to go`); }
+                    else { tags.push(`${currentHours}/${targetHours}h · Met`); }
 
                     // Not already working this day is preferred
                     if (!workingThisDay.has(s.id)) { score += 3; }
