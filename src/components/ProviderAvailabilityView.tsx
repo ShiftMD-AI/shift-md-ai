@@ -331,25 +331,72 @@ General notes: ${generalNotes || "None"}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Clock className={cn("w-4 h-4", meetsMinimum ? "text-status-covered" : "text-status-partial")} />
-            <span>
-              <span className="font-semibold">{selectedHours}</span>
-              <span className="text-muted-foreground"> / {targetHours} hrs picked</span>
-            </span>
-          </div>
-          {meetsMinimum ? (
-            <Badge className="text-[10px] bg-status-covered/20 text-status-covered border-status-covered/30">
-              Minimum met ✓
-            </Badge>
-          ) : (
-            <span className="text-xs font-medium text-status-partial">
-              {hoursRemaining} hrs to go
-            </span>
+      {/* Hours + Weekend progress */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div
+          className={cn(
+            "rounded-lg border px-4 py-3 space-y-2 transition-colors",
+            meetsMinimum
+              ? "border-status-covered/40 bg-status-covered/10"
+              : "border-status-partial/40 bg-status-partial/10"
           )}
+        >
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <Clock className={cn("w-4 h-4", meetsMinimum ? "text-status-covered" : "text-status-partial")} />
+              <span>
+                <span className="font-semibold">{selectedHours}</span>
+                <span className="text-muted-foreground"> / {targetHours} hrs picked</span>
+              </span>
+            </div>
+            {meetsMinimum ? (
+              <Badge className="text-[10px] bg-status-covered/20 text-status-covered border-status-covered/30">
+                Minimum met ✓
+              </Badge>
+            ) : (
+              <span className="text-xs font-medium text-status-partial">
+                {hoursRemaining} hrs to go
+              </span>
+            )}
+          </div>
+          <Progress
+            value={pct}
+            className={cn("h-1.5", !meetsMinimum && "[&>div]:bg-status-partial")}
+          />
         </div>
-        <Progress
-          value={pct}
-          className={cn("h-1.5", !meetsMinimum && "[&>div]:bg-status-partial")}
-        />
+
+        <div
+          className={cn(
+            "rounded-lg border px-4 py-3 space-y-2 transition-colors",
+            meetsWeekend
+              ? "border-status-covered/40 bg-status-covered/10"
+              : "border-status-partial/40 bg-status-partial/10"
+          )}
+        >
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <CalendarCheck className={cn("w-4 h-4", meetsWeekend ? "text-status-covered" : "text-status-partial")} />
+              <span>
+                <span className="font-semibold">{selectedWeekendShifts}</span>
+                <span className="text-muted-foreground"> / {targetWeekendShifts} weekend shifts</span>
+                <span className="text-muted-foreground text-xs"> (Fri–Sun)</span>
+              </span>
+            </div>
+            {meetsWeekend ? (
+              <Badge className="text-[10px] bg-status-covered/20 text-status-covered border-status-covered/30">
+                Minimum met ✓
+              </Badge>
+            ) : (
+              <span className="text-xs font-medium text-status-partial">
+                {weekendRemaining} to go
+              </span>
+            )}
+          </div>
+          <Progress
+            value={weekendPct}
+            className={cn("h-1.5", !meetsWeekend && "[&>div]:bg-status-partial")}
+          />
+        </div>
       </div>
 
       {/* Summary chips */}
