@@ -222,6 +222,21 @@ General notes: ${generalNotes || "None"}
   const meetsMinimum = selectedHours >= targetHours;
   const pct = Math.min(100, Math.round((selectedHours / Math.max(targetHours, 1)) * 100));
 
+  // Weekend shifts tally (Fri=5, Sat=6, Sun=0)
+  const targetWeekendShifts = (myStaff as any)?.minWeekendShifts ?? 2;
+  const selectedWeekendShifts = useMemo(
+    () =>
+      entries.filter((e) => {
+        if (e.type !== "available" && e.type !== "preferred") return false;
+        const dow = getDay(new Date(viewYear, viewMonth - 1, e.day));
+        return dow === 0 || dow === 5 || dow === 6;
+      }).length,
+    [entries, viewMonth, viewYear]
+  );
+  const weekendRemaining = Math.max(0, targetWeekendShifts - selectedWeekendShifts);
+  const meetsWeekend = selectedWeekendShifts >= targetWeekendShifts;
+  const weekendPct = Math.min(100, Math.round((selectedWeekendShifts / Math.max(targetWeekendShifts, 1)) * 100));
+
   if (loading || lockLoading) {
     return (
       <div className="flex items-center justify-center py-20">
