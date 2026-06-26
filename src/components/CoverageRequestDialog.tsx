@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { shiftIcons, shiftTimeFull } from "@/lib/constants";
 import {
   type ShiftType, type ShiftAssignment,
-  shiftTypes, shiftDurationHours,
+  shiftTypes, shiftDurationHours, shiftHourRanges,
   getAvailableHours, formatHour, staffMembers,
 } from "@/lib/mockData";
 

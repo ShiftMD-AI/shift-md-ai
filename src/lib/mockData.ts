@@ -11,7 +11,7 @@ export type {
 } from "@/lib/types";
 
 import type {
-  Role, ShiftType, LeaveType, PayPeriodCadence,
+  Role, ShiftType, LeaveType, PayPeriodCadence, RotationFrequency,
   StaffMember, ShiftAssignment, PayPeriod, OnCallSummary, LeaveRequest,
 } from "@/lib/types";
 
