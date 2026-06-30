@@ -24,7 +24,7 @@ const plans: PlanCard[] = [
     tier: "small",
     name: "Small Clinic",
     subtitle: "1–5 providers",
-    monthlyPrice: 49,
+    monthlyPrice: 98,
     features: [
       "AI schedule generation",
       "Mobile app for all staff",
@@ -37,7 +37,7 @@ const plans: PlanCard[] = [
     tier: "growing",
     name: "Growing Clinic",
     subtitle: "6–10 providers",
-    monthlyPrice: 79,
+    monthlyPrice: 158,
     features: [
       "Everything in Small",
       "Pay period reporting",
@@ -51,7 +51,7 @@ const plans: PlanCard[] = [
     tier: "mid",
     name: "Mid-Size",
     subtitle: "11–20 providers",
-    monthlyPrice: 119,
+    monthlyPrice: 238,
     features: [
       "Everything in Growing",
       "Master schedule view",
@@ -64,7 +64,7 @@ const plans: PlanCard[] = [
     tier: "large",
     name: "Large Group",
     subtitle: "21–40 providers",
-    monthlyPrice: 169,
+    monthlyPrice: 338,
     features: [
       "Everything in Mid-Size",
       "Multi-location support",
@@ -77,7 +77,7 @@ const plans: PlanCard[] = [
     tier: "enterprise",
     name: "Enterprise",
     subtitle: "41+ providers",
-    monthlyPrice: 219,
+    monthlyPrice: 438,
     features: [
       "Everything included",
       "Unlimited locations",

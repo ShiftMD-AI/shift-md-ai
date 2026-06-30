@@ -38,11 +38,11 @@ interface PlanInfo {
 }
 
 const allPlans: PlanInfo[] = [
-  { tier: "small", name: "Small Clinic", price: "$49", perPerson: "~$9.80 per person", providers: "1–5 providers", features: ["AI schedule generation", "Mobile app for all staff", "On-call management", "Leave bank tracking", "Push notifications"] },
-  { tier: "growing", name: "Growing Clinic", price: "$79", perPerson: "~$7.90 per person", providers: "6–10 providers", features: ["Everything in Small", "Pay period reporting", "CSV payroll export", "Custom team rules (20)", "Rotation patterns"] },
-  { tier: "mid", name: "Mid-Size", price: "$119", perPerson: "~$6-7 per person", providers: "11–20 providers", features: ["Everything in Growing", "Master schedule view", "Role-based coverage map", "Priority support", "Dedicated onboarding call"] },
-  { tier: "large", name: "Large Group", price: "$169", perPerson: "~$4-8 per person", providers: "21–40 providers", features: ["Everything in Mid-Size", "Multi-location support", "Bulk availability entry", "Advanced analytics", "White-glove onboarding"] },
-  { tier: "enterprise", name: "Enterprise", price: "$219", perPerson: "~$4-5 per person", providers: "41+ providers", features: ["Everything included", "Unlimited locations", "API access", "Custom integrations", "Dedicated account manager"] },
+  { tier: "small", name: "Small Clinic", price: "$98", perPerson: "~$19.60 per person", providers: "1–5 providers", features: ["AI schedule generation", "Mobile app for all staff", "On-call management", "Leave bank tracking", "Push notifications"] },
+  { tier: "growing", name: "Growing Clinic", price: "$158", perPerson: "~$15.80 per person", providers: "6–10 providers", features: ["Everything in Small", "Pay period reporting", "CSV payroll export", "Custom team rules (20)", "Rotation patterns"] },
+  { tier: "mid", name: "Mid-Size", price: "$238", perPerson: "~$12-14 per person", providers: "11–20 providers", features: ["Everything in Growing", "Master schedule view", "Role-based coverage map", "Priority support", "Dedicated onboarding call"] },
+  { tier: "large", name: "Large Group", price: "$338", perPerson: "~$8-16 per person", providers: "21–40 providers", features: ["Everything in Mid-Size", "Multi-location support", "Bulk availability entry", "Advanced analytics", "White-glove onboarding"] },
+  { tier: "enterprise", name: "Enterprise", price: "$438", perPerson: "~$8-10 per person", providers: "41+ providers", features: ["Everything included", "Unlimited locations", "API access", "Custom integrations", "Dedicated account manager"] },
 ];
 
 const contactMethods = [
@@ -417,7 +417,7 @@ const MyProfile = () => {
                       />
                     </div>
                     <p className="text-[10px] text-muted-foreground">
-                      {planLimits.availableLicenses} seat{planLimits.availableLicenses !== 1 ? "s" : ""} remaining · $12/mo per additional
+                      {planLimits.availableLicenses} seat{planLimits.availableLicenses !== 1 ? "s" : ""} remaining · $24/mo per additional
                     </p>
                   </div>
                   {/* Locations */}
@@ -440,7 +440,7 @@ const MyProfile = () => {
                       />
                     </div>
                     <p className="text-[10px] text-muted-foreground">
-                      {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} remaining · $99/mo per additional
+                      {planLimits.availableLocations} location{planLimits.availableLocations !== 1 ? "s" : ""} remaining · $198/mo per additional
                     </p>
                   </div>
                   {/* AI Schedule Generations */}
@@ -520,14 +520,14 @@ const MyProfile = () => {
                   <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
                     <div>
                       <p className="text-sm font-medium">Additional Location</p>
-                      <p className="text-xs text-muted-foreground">$99/mo per extra location</p>
+                      <p className="text-xs text-muted-foreground">$198/mo per extra location</p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddLocationDialog(true)}><Plus className="w-3.5 h-3.5" />Add</Button>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
                     <div>
                       <p className="text-sm font-medium">Additional User</p>
-                      <p className="text-xs text-muted-foreground">$12/mo per extra seat</p>
+                      <p className="text-xs text-muted-foreground">$24/mo per extra seat</p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddUserDialog(true)}>
                       <UserPlus className="w-3.5 h-3.5" />Add
@@ -599,7 +599,7 @@ const MyProfile = () => {
               <CardContent className="p-4 flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <p className="text-sm font-medium">Need additional locations?</p>
-                  <p className="text-xs text-muted-foreground">Add extra clinic locations for $99/mo each</p>
+                  <p className="text-xs text-muted-foreground">Add extra clinic locations for $198/mo each</p>
                 </div>
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddLocationDialog(true)}>
                   <MapPin className="w-3.5 h-3.5" />Add Location
@@ -610,7 +610,7 @@ const MyProfile = () => {
               <CardContent className="p-4 flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <p className="text-sm font-medium">Need additional users?</p>
-                  <p className="text-xs text-muted-foreground">Add extra team members for $12/mo each</p>
+                  <p className="text-xs text-muted-foreground">Add extra team members for $24/mo each</p>
                 </div>
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowAddUserDialog(true)}>
                   <UserPlus className="w-3.5 h-3.5" />Add User
@@ -626,7 +626,7 @@ const MyProfile = () => {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-secondary" />Add User — $12/mo
+              <UserPlus className="w-5 h-5 text-secondary" />Add User — $24/mo
             </DialogTitle>
             <DialogDescription>
               Each additional user seat includes:
@@ -659,7 +659,7 @@ const MyProfile = () => {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-secondary" />Add Location — $99/mo
+              <MapPin className="w-5 h-5 text-secondary" />Add Location — $198/mo
             </DialogTitle>
             <DialogDescription>
               Each additional clinic location includes:

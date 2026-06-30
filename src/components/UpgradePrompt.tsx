@@ -28,11 +28,11 @@ const PLAN_NAMES: Record<string, string> = {
   enterprise: "Enterprise",
 };
 const PLAN_PRICES: Record<string, string> = {
-  small: "$49",
-  growing: "$79",
-  mid: "$119",
-  large: "$169",
-  enterprise: "$219",
+  small: "$98",
+  growing: "$158",
+  mid: "$238",
+  large: "$338",
+  enterprise: "$438",
 };
 
 const CONFIG: Record<UpgradeType, {
@@ -66,7 +66,7 @@ const CONFIG: Record<UpgradeType, {
     getUpgradeText: (t) => `Upgrade to ${PLAN_NAMES[t]}`,
     addOnKey: "add_user",
     addOnLabel: "Add a Seat",
-    addOnPrice: "$12/mo",
+    addOnPrice: "$24/mo",
   },
   locations: {
     icon: MapPin,
@@ -76,7 +76,7 @@ const CONFIG: Record<UpgradeType, {
     getUpgradeText: (t) => `Upgrade to ${PLAN_NAMES[t]}`,
     addOnKey: "add_location",
     addOnLabel: "Add a Location",
-    addOnPrice: "$99/mo",
+    addOnPrice: "$198/mo",
   },
 };
 

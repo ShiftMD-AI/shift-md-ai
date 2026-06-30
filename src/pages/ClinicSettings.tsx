@@ -1434,7 +1434,7 @@ const ClinicInfoTab = () => {
               <h3 className="font-semibold">Location Limit Reached</h3>
             </div>
             <p className="text-sm text-muted-foreground">
-              Your <span className="font-medium capitalize">{planLimits.tier}</span> plan includes {planLimits.planLocations} location(s). Add more for $99/mo each.
+              Your <span className="font-medium capitalize">{planLimits.tier}</span> plan includes {planLimits.planLocations} location(s). Add more for $198/mo each.
             </p>
             <ul className="text-xs text-muted-foreground space-y-1.5 ml-1">
               <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-primary" /> Separate scheduling per site</li>

@@ -93,7 +93,7 @@ const Landing = () => {
           </div>
           <div className="hidden md:block w-px h-8 bg-border" />
           <div>
-            <p className="text-2xl font-bold tracking-tight">$49</p>
+            <p className="text-2xl font-bold tracking-tight">$98</p>
             <p className="text-xs text-muted-foreground">per month for small clinics</p>
           </div>
         </div>
@@ -261,7 +261,7 @@ const Landing = () => {
               <div className="rounded-xl border border-border bg-card px-6 py-5 text-center">
                 <p className="text-xs text-muted-foreground mb-1">Starting at</p>
                 <p className="text-3xl font-bold tracking-tight">
-                  $49<span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  $98<span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">for 1–5 providers</p>
               </div>
@@ -269,7 +269,7 @@ const Landing = () => {
               <div className="rounded-xl border border-border bg-card px-6 py-5 text-center">
                 <p className="text-xs text-muted-foreground mb-1">Enterprise</p>
                 <p className="text-3xl font-bold tracking-tight">
-                  $219<span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  $438<span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">for 41+ providers</p>
               </div>

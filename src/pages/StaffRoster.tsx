@@ -133,7 +133,7 @@ const StaffRoster = () => {
             onClick={() => setShowUpgradeDialog(true)}
           >
             <UserPlus className="w-4 h-4" />
-            Add User — $12/mo
+            Add User — $24/mo
           </Button>
         </div>
       </motion.div>
